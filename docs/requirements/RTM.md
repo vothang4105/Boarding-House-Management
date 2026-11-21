@@ -119,6 +119,23 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ---
 
+### 2.9. Ma Trận Ánh Xạ 48 Yêu Cầu Chức Năng sang 10 Use Cases Chính (FR to Use Case Mapping)
+
+| Nhóm Phân Hệ | Dải Yêu Cầu FR | Mã Use Case Chính | Tên Use Case & Tài Liệu Đặc Tả |
+| :--- | :--- | :---: | :--- |
+| **Nhà & Phòng** | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06 | **UC-01** | Quản lý Dãy trọ, Phòng & Sơ đồ phòng Grid (`01_rooms_and_contracts.md`) |
+| **Khách vãng lai** | Đăng ký xem phòng trống (Guest) | **UC-02** | Đăng ký & Xử lý Đơn xem phòng (`01_rooms_and_contracts.md`) |
+| **Khách thuê & HĐ** | FR-07, FR-08, FR-09, FR-12 | **UC-03** | Tạo Hồ sơ Khách thuê & Ký Hợp đồng Mới (`01_rooms_and_contracts.md`) |
+| **Khách thuê & HĐ** | FR-10, FR-13, FR-14 | **UC-04** | Gia hạn Hợp đồng & Nhắc Hết hạn Tự động (`01_rooms_and_contracts.md`) |
+| **Khách thuê & HĐ** | FR-11 | **UC-05** | Chấm dứt Hợp đồng Trước hạn & Xử lý Hoàn/Phạt Cọc (`01_rooms_and_contracts.md`) |
+| **Chỉ số Điện Nước**| FR-15, FR-16, FR-17, FR-18, FR-20 | **UC-06** | Nhập Chỉ số Điện Offline & Tự động Đồng bộ (`02_billing_tickets_auth.md`) |
+| **Hóa đơn Dịch vụ** | FR-19, FR-21, FR-22, FR-23, FR-24, FR-27, FR-28, FR-29 | **UC-07** | Tự động Sinh Hóa đơn Hàng tháng & Quản lý Phụ thu (`02_billing_tickets_auth.md`) |
+| **Thanh toán SePay**| FR-25, FR-26 (CR-01) | **UC-08** | Thanh toán Hóa đơn qua SePay VietQR / Tiền mặt & Đối soát (`02_billing_tickets_auth.md`) |
+| **Sự cố & Bảo trì** | FR-30, FR-31, FR-32, FR-33, FR-34, FR-35 | **UC-09** | Báo cáo & Xử lý Sự cố / Bảo trì (`02_billing_tickets_auth.md`) |
+| **Quản trị & Báo cáo**| FR-36, FR-37, FR-38, FR-39, FR-40, FR-41, FR-42, FR-43, FR-44, FR-45, FR-46, FR-47, FR-48 | **UC-10** | Quản trị Tài khoản, Phân quyền BR-14 & Xem Dashboard/Báo cáo (`02_billing_tickets_auth.md`) |
+
+---
+
 ## 3. Ma Trận Truy Vết Quy Tắc Nghiệp Vụ (BR-01 đến BR-14)
 
 | Mã BR | Tên Quy Tắc Nghiệp Vụ | Nội Dung Ràng Buộc Kỹ Thuật | Áp Dụng Cho FR | Cơ Chế Thực Thi Trong Hệ Thống |

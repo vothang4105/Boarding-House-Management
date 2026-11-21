@@ -1088,3 +1088,83 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - [x] Snapshot toàn bộ giá dịch vụ trên `Invoices` (`BR-01` – `BR-05`).
   - [x] Composite Indexes: `Rooms(BuildingId, Status)`, `Invoices(BillingMonth, Status)`, `Notifications(UserId, IsRead)`.
   - [x] Sơ đồ vector `docs/diagrams/erd.svg` chuẩn draw.io và mã DBML `docs/diagrams/erd.dbml`.
+
+
+## [DAY-012] - 2026-11-22 - Vẽ Use Case Diagram Chuẩn UML & Viết Đặc tả 10 Use Case Chính (Bám sát ERD CP-01)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-012
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), bài viết quy chuẩn UML trên Viblo (`obA46PBXLKv`), `docs/planning/daily-plans/DAY-012.md`
+- **Mốc bàn giao:** Use Case Diagram & Đặc tả 10 Use Cases chính (chuẩn bị cho CP-02)
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Tạo nhánh Làm việc (08:30 – 09:00)
+- Tạo nhánh làm việc: `docs/cp2-usecases-flows` từ nhánh `develop`.
+- Chuyển 4 thẻ công việc Ngày 12 sang cột `Today`:
+  1. *Vẽ Use Case Diagram chuẩn bộ ký hiệu UML (4 Actors + System, 8 Modules, Boundary, Include/Extend/Generalization)*
+  2. *Viết đặc tả UC-01 đến UC-05 (Cụm Nhà, Phòng, Đơn xem phòng, Khách thuê, Hợp đồng)*
+  3. *Viết đặc tả UC-06 đến UC-10 (Cụm Điện Offline, Hóa đơn SePay, Sự cố, Dashboard & Phân quyền BR-14)*
+  4. *Tự nghiệm thu, cập nhật Ma trận truy vết (RTM) & Commit bằng tiếng Việt*
+
+#### Task 2: Deep Work 1 – Vẽ Use Case Diagram Tổng thể Chuẩn UML (09:00 – 10:30)
+- Thiết lập tệp mã nguồn PlantUML `docs/diagrams/use-case-overview.puml`.
+- Xuất sơ đồ vector trực quan `docs/diagrams/use-case-overview.svg` tuân thủ 100% bộ ký hiệu UML Use Case theo chuẩn kiểm thử phần mềm trên Viblo:
+  - **Human Actors:** Vẽ bằng hình người que (Stick figure: `Owner`, `Manager`, `Tenant`, `Guest`) đứng bên ngoài ranh giới hệ thống.
+  - **System Actors:** Vẽ bằng hộp `<<system>>` (`System Scheduler`, `SePay Gateway`, `Email Service`).
+  - **System Boundary:** Khung chữ nhật bao quanh toàn bộ hệ thống MBHMS, phân chia 8 phân hệ nghiệp vụ.
+  - **Use Cases:** Vẽ bằng hình bầu dục (Oval).
+  - **Relationships:**
+    - `<<include>>`: Nét đứt có mũi tên hở trỏ sang Use Case bắt buộc.
+    - `<<extend>>`: Nét đứt có mũi tên hở trỏ về Use Case cơ sở kèm điểm mở rộng / điều kiện rẽ nhánh.
+    - `Generalization`: Nét liền có đầu tam giác rỗng (`Owner`, `Manager` kế thừa `Staff`; `VietQR`, `Cash` kế thừa `Thanh toán hóa đơn`).
+
+#### Task 3: Deep Work 2 – Viết Đặc tả UC-01 đến UC-05 (10:30 – 12:30)
+- Hoàn thành tệp `docs/use-cases/01_rooms_and_contracts.md` với cấu trúc 4 phần chuẩn mực (Actors, Target Tables, Main Flow, Alternative/Exception Flows):
+  - **UC-01:** Quản lý Dãy trọ, Phòng & Sơ đồ phòng Grid (`FR-01` đến `FR-06`, `BR-14`, `NFR-01`, `NFR-05`).
+  - **UC-02:** Đăng ký & Xử lý Đơn xem phòng trống (`ViewingRequests`, `NFR-07`, `NFR-08`).
+  - **UC-03:** Tạo Hồ sơ Khách thuê & Ký Hợp đồng Mới (`FR-07` đến `FR-09`, `FR-12`, `BR-06`, `BR-09`, `BR-10`, `BR-12`, `BR-13`, `NFR-06`).
+  - **UC-04:** Gia hạn Hợp đồng & Nhắc Hết hạn Tự động (`FR-10`, `FR-13`, `FR-14`).
+  - **UC-05:** Chấm dứt Hợp đồng Trước hạn & Xử lý Hoàn/Phạt Cọc (`FR-11`, `BR-11`, `NFR-11`).
+
+#### Task 4: Deep Work 3 – Viết Đặc tả UC-06 đến UC-10 (13:30 – 16:30)
+- Hoàn thành tệp `docs/use-cases/02_billing_tickets_auth.md` với cấu trúc 4 phần chuẩn mực:
+  - **UC-06:** Nhập Chỉ số Điện Offline & Tự động Đồng bộ (`FR-15` đến `FR-20`, `BR-01`, `NFR-09` Dexie.js).
+  - **UC-07:** Tự động Sinh Hóa đơn Hàng tháng & Quản lý Phụ thu (`FR-21` đến `FR-24`, `FR-27` đến `FR-29`, `BR-01` đến `BR-05`, `BR-07`, `BR-08`, `NFR-02`, `NFR-11`).
+  - **UC-08:** Thanh toán Hóa đơn qua SePay VietQR / Tiền mặt & Đối soát (`FR-25`, `FR-26`, `CR-01` chống lặp webhook).
+  - **UC-09:** Báo cáo & Xử lý Sự cố / Bảo trì (`FR-30` đến `FR-35`).
+  - **UC-10:** Quản trị Tài khoản, Phân quyền BR-14 & Xem Dashboard/Báo cáo (`FR-36` đến `FR-48`, `BR-14`, `NFR-01`, `NFR-04`, `NFR-05`).
+
+#### Task 5: Tự Nghiệm thu, Cập nhật RTM & Commit (16:30 – 17:30)
+- Cập nhật ma trận truy vết [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) bổ sung mục `2.9` ánh xạ 48 yêu cầu chức năng sang 10 Use Cases chính.
+- Kiểm toán phạm vi file: `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-012.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- Kiểm tra Quality Gate: Solution Backend và Frontend biên dịch sạch 0 Errors, 0 Warnings và 17/17 Unit Tests PASS.
+- Commit toàn bộ mã nguồn và tài liệu trên nhánh `docs/cp2-usecases-flows`.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-012.md` | Kế hoạch thực hiện chi tiết Ngày 12 chuẩn bộ ký hiệu Viblo |
+| ✅ Create | `docs/diagrams/use-case-overview.puml` | Mã nguồn sơ đồ PlantUML Use Case tổng thể |
+| ✅ Create | `docs/diagrams/use-case-overview.svg` | Sơ đồ Use Case vector trực quan chuẩn UML 2.5 (Stick figure, Oval, Boundary) |
+| ✅ Create | `docs/use-cases/01_rooms_and_contracts.md` | Đặc tả chi tiết 4 phần cho UC-01 đến UC-05 |
+| ✅ Create | `docs/use-cases/02_billing_tickets_auth.md` | Đặc tả chi tiết 4 phần cho UC-06 đến UC-10 |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung mục 2.9 ánh xạ 48 FRs sang 10 Use Cases |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 12 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-012.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu DoD:** Đạt **12/12 tiêu chí (100%)**.
