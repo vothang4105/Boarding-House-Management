@@ -26,11 +26,11 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 ### 2.1. Module 1: Quản lý Nhà & Phòng (Room & Building Management)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-01** | Tạo/sửa/xóa Dãy trọ | **[M]** | Owner | `Building`, `BuildingManager` | BR-14 | Sprint 1 / Ngày 38 | API CRUD Test + UI Form Test |
+| **FR-01** | Tạo/sửa/xóa Dãy trọ | **[M]** | Owner | `Building` (ManagerId) | BR-14 | Sprint 1 / Ngày 38 | API CRUD Test + UI Form Test |
 | **FR-02** | Tạo/sửa/xóa Phòng trọ | **[M]** | Owner, Manager | `Room`, `Building` | BR-10, BR-14 | Sprint 1 / Ngày 38 | API CRUD Test + Role Scope Check |
 | **FR-03** | Hỗ trợ 3 loại phòng: Đơn (1), Đôi (2), Gia đình (3-4) | **[M]** | Owner | `Room` (RoomType, MaxTenants) | BR-06, BR-10 | Sprint 1 / Ngày 38 | Unit test logic kiểm tra sức chứa phòng |
 | **FR-04** | 4 trạng thái phòng: Trống, Đang thuê, Đặt cọc, Bảo trì | **[M]** | Owner, Manager | `Room` (Status) | BR-10 | Sprint 1 / Ngày 38 | State transition validation test |
-| **FR-05** | Sơ đồ phòng dạng Grid màu theo trạng thái | **[M]** | Owner, Manager | `Room`, `Building` | BR-14 | Sprint 1 / Ngày 39 | UI component render test trên mobile & desktop |
+| **FR-05** | Sơ đồ phòng dạng Grid màu theo trạng thái | **[M]** | Owner, Manager | `Room`, `Building` | BR-14, NFR-01 | Sprint 1 / Ngày 39 | UI component render test trên mobile & desktop |
 | **FR-06** | Upload tối đa 5 ảnh/phòng ($\le$ 5MB/ảnh) | **[S]** | Owner, Manager | `RoomImage`, Supabase Storage | - | Sprint 1 / Ngày 39 | Integration test upload file + chặn file > 5MB |
 
 ---
@@ -79,11 +79,11 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 ### 2.5. Module 5: Sự Cố & Bảo Trì (Ticket & Issue Management)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-30** | Khách tạo ticket sự cố kèm tối đa 3 ảnh | **[M]** | Tenant | `Ticket`, `TicketImage` | BR-14 | Sprint 3 / Ngày 56 | Form validation test: chặn tải quá 3 ảnh, bắt buộc tiêu đề |
+| **FR-30** | Khách tạo ticket sự cố kèm tối đa 3 ảnh | **[M]** | Tenant | `Ticket` (ImageKey1-3) | BR-14 | Sprint 3 / Ngày 56 | Form validation test: chặn tải quá 3 ảnh, bắt buộc tiêu đề |
 | **FR-31** | 4 trạng thái ticket: Mới, Đang xử lý, Đã xử lý, Đã đóng | **[M]** | Hệ thống | `Ticket` (Status) | - | Sprint 3 / Ngày 57 | State transition test (OPEN -> PROCESSING -> RESOLVED -> CLOSED) |
 | **FR-32** | Xem danh sách ticket, lọc theo dãy/trạng thái | **[M]** | Owner, Manager | `Ticket`, `Building` | BR-14 | Sprint 3 / Ngày 57 | Query test kiểm tra Manager chỉ xem ticket dãy mình phụ trách |
 | **FR-33** | Bình luận và cập nhật tiến độ xử lý ticket | **[M]** | Owner, Manager | `TicketComment` | - | Sprint 3 / Ngày 57 | Real-time / Polling comment thread test |
-| **FR-34** | Đánh giá 1-5 sao sau khi ticket đóng | **[S]** | Tenant | `Ticket` (RatingStars, RatingComment) | - | Sprint 3 / Ngày 57 | UI rating component test + lưu điểm đánh giá |
+| **FR-34** | Đánh giá 1-5 sao sau khi ticket đóng | **[S]** | Tenant | `Ticket` (Rating, RatingComment) | - | Sprint 3 / Ngày 57 | UI rating component test + lưu điểm đánh giá |
 | **FR-35** | Thông báo tự động khi ticket được cập nhật | **[M]** | Hệ thống | `Notification`, Resend API | - | Sprint 3 / Ngày 58 | Event-driven notification test |
 
 ---
@@ -114,7 +114,7 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 | **FR-44** | Đăng ký tài khoản Khách thuê, gửi link kích hoạt qua email | **[M]** | Owner, Manager | `User`, `Tenant` | - | Sprint 1 / Ngày 37 | Token activation flow test |
 | **FR-45** | Đăng nhập bằng Email + Mật khẩu | **[M]** | Tất cả | `User` | NFR-04 | Sprint 1 / Ngày 36 | Test mã hóa Bcrypt (cost $\ge$ 10) + JWT token generation |
 | **FR-46** | Quên mật khẩu & Reset qua Email | **[M]** | Tất cả | `User`, `PasswordResetToken` | - | Sprint 1 / Ngày 36 | Security test: One-time token hết hạn sau 15 phút |
-| **FR-47** | Owner tạo tài khoản Manager, phân quyền theo Dãy trọ | **[M]** | Owner | `User`, `BuildingManager` | BR-14 | Sprint 1 / Ngày 37 | Test gán quyền dãy trọ cho Manager |
+| **FR-47** | Owner tạo tài khoản Manager, phân quyền theo Dãy trọ | **[M]** | Owner | `User`, `Building` (ManagerId) | BR-14 | Sprint 1 / Ngày 37 | Test gán quyền dãy trọ cho Manager qua Buildings.ManagerId |
 | **FR-48** | Đổi mật khẩu & Cập nhật thông tin cá nhân | **[M]** | Tất cả | `User` | NFR-04 | Sprint 1 / Ngày 36 | User profile update & password change test |
 
 ---
@@ -168,3 +168,18 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 - **Tổng số Quy tắc Nghiệp vụ:** 14/14 (100% bao phủ)
 - **Tổng số Yêu cầu Phi chức năng:** 13/13 (100% bao phủ)
 - **Tình trạng:** Sẵn sàng làm căn cứ cho việc thiết kế sơ đồ ERD, Use Case và mã nguồn từ Sprint 1.
+
+---
+
+## 6. Mốc Kiểm Soát Checkpoint 1: Mô Hình Dữ Liệu ERD (CP-01 Approved)
+
+- **Trạng thái:** ✅ **ĐÃ NGHIỆM THU (APPROVED - 2026-11-21)**
+- **Tài liệu bàn giao:**
+  - `docs/diagrams/erd.dbml`: Mã nguồn DBML 16 bảng thuộc 5 cụm logic.
+  - `docs/diagrams/erd.svg`: Sơ đồ vector trực quan phong cách draw.io.
+- **Quyết định kiến trúc chuẩn hóa (Pre-ERD Gate):**
+  - Chốt phân quyền dãy qua `Buildings.ManagerId` (BR-14) loại bỏ bảng trung gian dư thừa.
+  - Chốt bảng `ViewingRequests` cho vai trò Guest (Khách vãng lai).
+  - Snapshot trực tiếp đơn giá và số lượng dịch vụ trên `Invoices` (BR-01 đến BR-05).
+  - Áp dụng `Soft Delete` (`IsDeleted`) đồng bộ kết hợp bảng `AuditLogs` (NFR-11).
+  - Composite Indexes: `Rooms(BuildingId, Status)`, `Invoices(BillingMonth, Status)`, `Notifications(UserId, IsRead)`.
