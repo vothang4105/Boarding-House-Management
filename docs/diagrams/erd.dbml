@@ -1,0 +1,432 @@
+// Mini Boarding House Management System (MBHMS) - Database Design
+// Project: 3 Blocks, 64 Rooms, University Village Thu Duc
+// Architecture: Clean Architecture .NET 10 Web API + Next.js + PostgreSQL (Supabase)
+// Milestone: Checkpoint 1 (CP-01) - 16 Entities across 5 Logical Clusters
+// Generated Date: 2026-11-21
+
+Project MBHMS {
+  database_type: 'PostgreSQL'
+  Note: '''
+    # MBHMS Relational Database Schema
+    Quản lý 3 dãy nhà trọ (64 phòng) tại Làng Đại học Thủ Đức.
+    Hỗ trợ Offline-first Dexie.js, Thanh toán SePay VietQR Webhook, Phân quyền dãy cho Manager (BR-14).
+  '''
+}
+
+// ==========================================
+// CỤM 1: QUẢN TRỊ NGƯỜI DÙNG, NHÀ & PHÒNG
+// ==========================================
+
+Table Users {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  Email varchar(255) [not null, unique, note: 'Tài khoản đăng nhập hệ thống']
+  PasswordHash varchar(255) [not null, note: 'Mã hóa Bcrypt cost >= 10 (NFR-04)']
+  FullName varchar(150) [not null]
+  PhoneNumber varchar(20) [not null]
+  Role varchar(20) [not null, note: 'OWNER, MANAGER, TENANT']
+  ActivationToken varchar(255) [null, note: 'Token kích hoạt tài khoản qua email (FR-46)']
+  ResetPasswordToken varchar(255) [null, note: 'Token quên mật khẩu']
+  IsActive boolean [not null, default: true]
+  IsDeleted boolean [not null, default: false, note: 'Soft delete flag']
+  DeletedAt timestamptz [null]
+  CreatedAt timestamptz [not null, default: `now()`]
+  UpdatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    Email [unique]
+    Role
+  }
+}
+
+Table Buildings {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  Name varchar(100) [not null, note: 'Tên dãy: Dãy A, Dãy B, Dãy C']
+  Address varchar(255) [not null]
+  TotalRooms int [not null, default: 0, note: 'Tổng số phòng vật lý của dãy']
+  ManagerId uuid [not null, note: 'FK -> Users.Id: Quản lý trực tiếp phụ trách dãy (BR-14)']
+  IsDeleted boolean [not null, default: false]
+  DeletedAt timestamptz [null]
+  CreatedAt timestamptz [not null, default: `now()`]
+  UpdatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    ManagerId
+  }
+}
+
+Table Rooms {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  BuildingId uuid [not null, note: 'FK -> Buildings.Id']
+  RoomNumber varchar(20) [not null, note: 'Số phòng: A101, B202, C301']
+  AreaSquareMeters decimal(5,2) [not null, note: 'Diện tích m2']
+  BasePrice decimal(12,2) [not null, note: 'Giá thuê gốc VNĐ/tháng']
+  RoomType varchar(20) [not null, note: 'SINGLE, DOUBLE, FAMILY (BR-06)']
+  MaxOccupants int [not null, note: 'Sức chứa tối đa: 1, 2 hoặc 4 người']
+  Status varchar(20) [not null, note: 'EMPTY, OCCUPIED, DEPOSITED, MAINTENANCE (BR-10)']
+  IsDeleted boolean [not null, default: false]
+  DeletedAt timestamptz [null]
+  CreatedAt timestamptz [not null, default: `now()`]
+  UpdatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    (BuildingId, RoomNumber) [unique]
+    (BuildingId, Status) [name: 'idx_rooms_building_status', note: 'Tối ưu Dashboard & Sơ đồ phòng Grid < 3s (NFR-01)']
+    Status
+  }
+}
+
+Table RoomImages {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  RoomId uuid [not null, note: 'FK -> Rooms.Id']
+  ImageKey varchar(500) [not null, note: 'Supabase Storage key: public-rooms (<= 5MB/ảnh, tối đa 5 ảnh theo FR-06)']
+  IsPrimary boolean [not null, default: false, note: 'Ảnh đại diện chính của phòng']
+  DisplayOrder int [not null, default: 0]
+  CreatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    RoomId
+  }
+}
+
+Table ViewingRequests {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  RoomId uuid [not null, note: 'FK -> Rooms.Id: Phòng khách muốn xem']
+  GuestName varchar(150) [not null, note: 'Họ tên khách vãng lai']
+  GuestPhoneNumber varchar(20) [not null, note: 'SĐT liên lạc của khách']
+  GuestEmail varchar(255) [null]
+  PreferredTime timestamptz [not null, note: 'Thời gian hẹn xem phòng']
+  Status varchar(20) [not null, default: 'PENDING', note: 'PENDING, CONFIRMED, COMPLETED, CANCELLED']
+  CancelReason text [null, note: 'Lý do nếu lịch hẹn bị hủy']
+  Note text [null]
+  CreatedAt timestamptz [not null, default: `now()`]
+  UpdatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    RoomId
+    Status
+    PreferredTime
+  }
+}
+
+// ==========================================
+// CỤM 2: KHÁCH THUÊ & HỢP ĐỒNG
+// ==========================================
+
+Table Tenants {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  UserId uuid [null, note: 'FK -> Users.Id: Gắn với tài khoản đăng nhập khi đã kích hoạt']
+  FullName varchar(150) [not null]
+  PhoneNumber varchar(20) [not null]
+  Email varchar(255) [null]
+  DateOfBirth date [null]
+  IdentityNumber varchar(20) [not null, unique, note: 'CCCD 12 số duy nhất (BR-13)']
+  IdentityCardFrontKey varchar(500) [null, note: 'Supabase Private Storage key: private-documents (Signed URL NFR-06)']
+  IdentityCardBackKey varchar(500) [null, note: 'Supabase Private Storage key: private-documents (Signed URL NFR-06)']
+  PermanentAddress varchar(255) [null, note: 'Địa chỉ thường trú theo CCCD']
+  IsDeleted boolean [not null, default: false]
+  DeletedAt timestamptz [null]
+  CreatedAt timestamptz [not null, default: `now()`]
+  UpdatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    IdentityNumber [unique]
+    UserId
+  }
+}
+
+Table Contracts {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  ContractCode varchar(50) [not null, unique, note: 'Mã hợp đồng chuẩn: HD-A101-202611']
+  RoomId uuid [not null, note: 'FK -> Rooms.Id']
+  RepresentativeTenantId uuid [not null, note: 'FK -> Tenants.Id: Đại diện pháp lý thanh toán (BR-12)']
+  PreviousContractId uuid [null, note: 'FK -> Contracts.Id: Nối lịch sử gia hạn (FR-10)']
+  StartDate date [not null, note: 'Ngày bắt đầu thuê']
+  EndDate date [not null, note: 'Ngày hết hạn hợp đồng']
+  ActualEndDate date [null, note: 'Ngày thực tế kết thúc khi chấm dứt trước hạn (BR-11)']
+  MonthlyRent decimal(12,2) [not null, note: 'Giá thuê hàng tháng cố định trong hợp đồng']
+  DepositAmount decimal(12,2) [not null, note: 'Tiền đặt cọc (mặc định 1 tháng tiền phòng BR-09)']
+  VehicleCount int [not null, default: 0, note: 'Số xe máy đăng ký gửi xe (BR-05)']
+  SignedPdfKey varchar(500) [null, note: 'Supabase Private Storage key (<= 10MB, Signed URL FR-09, NFR-06)']
+  Status varchar(20) [not null, default: 'DRAFT', note: 'DRAFT, ACTIVE, EXPIRED, TERMINATED']
+  TerminationReason text [null, note: 'Lý do kết thúc hợp đồng']
+  RefundedDepositAmount decimal(12,2) [null, note: 'Tiền cọc hoàn trả theo mốc 30 ngày (BR-11)']
+  IsDeleted boolean [not null, default: false]
+  DeletedAt timestamptz [null]
+  CreatedAt timestamptz [not null, default: `now()`]
+  UpdatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    ContractCode [unique]
+    RoomId
+    RepresentativeTenantId
+    Status
+    (StartDate, EndDate)
+  }
+}
+
+Table ContractMembers {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  ContractId uuid [not null, note: 'FK -> Contracts.Id']
+  TenantId uuid [null, note: 'FK -> Tenants.Id: Nếu thành viên đã có hồ sơ lưu trú']
+  FullName varchar(150) [not null]
+  IdentityNumber varchar(20) [null, note: 'CCCD của thành viên ở cùng']
+  PhoneNumber varchar(20) [null]
+  Relationship varchar(50) [null, note: 'Quan hệ với người đại diện: Bạn học, Anh em, Đồng nghiệp']
+  JoinedAt date [not null, default: `CURRENT_DATE`, note: 'Dùng tính định mức sức chứa (BR-06) và nước/internet (BR-02, BR-03)']
+
+  indexes {
+    ContractId
+    TenantId
+  }
+}
+
+// ==========================================
+// CỤM 3: CHỈ SỐ ĐIỆN (OFFLINE-FIRST)
+// ==========================================
+
+Table ElectricityReadings {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  RoomId uuid [not null, note: 'FK -> Rooms.Id']
+  BillingMonth varchar(7) [not null, note: 'Tháng chốt chỉ số: YYYY-MM']
+  OldIndex int [not null, note: 'Chỉ số điện cũ']
+  NewIndex int [not null, note: 'Chỉ số điện mới (NewIndex >= OldIndex)']
+  UsageKwh int [not null, note: 'Điện tiêu thụ = NewIndex - OldIndex (FR-16, BR-01)']
+  MeterPhotoKey varchar(500) [null, note: 'Ảnh chụp công tơ phục vụ đối soát']
+  IsAbnormal boolean [not null, default: false, note: 'Cảnh báo tăng > 200% so với TB 3 tháng (FR-17)']
+  ClientSyncId uuid [not null, unique, note: 'Client-generated UUID chống ghi trùng lặp khi Sync Offline (FR-18, NFR-09)']
+  RecordedByUserId uuid [not null, note: 'FK -> Users.Id: Manager hoặc Owner ghi chỉ số']
+  RecordedAt timestamptz [not null, note: 'Thời điểm đo thực tế']
+  CreatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    (RoomId, BillingMonth) [unique, name: 'idx_readings_room_month', note: 'Chỉ có 1 bản ghi chỉ số cho mỗi phòng/tháng']
+    ClientSyncId [unique]
+    BillingMonth
+  }
+}
+
+// ==========================================
+// CỤM 4: HÓA ĐƠN & ĐỐI SOÁT SEPAY (CR-01)
+// ==========================================
+
+Table Invoices {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  InvoiceCode varchar(50) [not null, unique, note: 'Mã hóa đơn chuẩn: HD202611A101 - Dùng làm nội dung chuyển khoản VietQR (FR-25)']
+  ContractId uuid [not null, note: 'FK -> Contracts.Id']
+  RoomId uuid [not null, note: 'FK -> Rooms.Id']
+  BillingMonth varchar(7) [not null, note: 'Kỳ thanh toán: YYYY-MM']
+  
+  // Snapshots giá dịch vụ để không lệch dữ liệu lịch sử (BR-01 -> BR-05)
+  RoomPriceSnapshot decimal(12,2) [not null, note: 'Snapshot tiền phòng cố định']
+  ElectricityUsageKwh int [not null, note: 'Số kWh tiêu thụ']
+  ElectricityPriceSnapshot decimal(12,2) [not null, note: 'Snapshot đơn giá điện 3.500đ/kWh (BR-01)']
+  ElectricityAmount decimal(12,2) [not null, note: 'Thành tiền điện']
+  WaterOccupantsCount int [not null, note: 'Số nhân khẩu tính tiền nước']
+  WaterPriceSnapshot decimal(12,2) [not null, note: 'Snapshot đơn giá nước 100.000đ/người (BR-02)']
+  WaterAmount decimal(12,2) [not null, note: 'Thành tiền nước']
+  InternetOccupantsCount int [not null, note: 'Số người dùng mạng']
+  InternetPriceSnapshot decimal(12,2) [not null, note: 'Snapshot đơn giá mạng 50.000đ/người (BR-03)']
+  InternetAmount decimal(12,2) [not null, note: 'Thành tiền Internet']
+  WastePriceSnapshot decimal(12,2) [not null, note: 'Snapshot đơn giá rác 20.000đ/phòng (BR-04)']
+  WasteAmount decimal(12,2) [not null, note: 'Thành tiền rác']
+  VehicleCountSnapshot int [not null, note: 'Số xe máy giữ tại bãi']
+  ParkingPriceSnapshot decimal(12,2) [not null, note: 'Snapshot đơn giá gửi xe 100.000đ/xe (BR-05)']
+  ParkingAmount decimal(12,2) [not null, note: 'Thành tiền giữ xe']
+  ExtraFeesAmount decimal(12,2) [not null, default: 0, note: 'Tổng phụ thu/giảm trừ bổ sung (FR-23)']
+  TotalAmount decimal(12,2) [not null, note: 'Tổng tiền phải thanh toán VNĐ']
+
+  Status varchar(20) [not null, default: 'DRAFT', note: 'DRAFT, SENT, PAID, OVERDUE, CANCELLED']
+  DueDate date [not null, note: 'Hạn chót thanh toán ngày 05 tháng tiếp theo (BR-08)']
+  PaymentMethod varchar(20) [null, note: 'SEPAY_VIETQR, CASH']
+  PaidAt timestamptz [null, note: 'Thời điểm hóa đơn được thanh toán']
+  IsDeleted boolean [not null, default: false]
+  DeletedAt timestamptz [null]
+  CreatedAt timestamptz [not null, default: `now()`]
+  UpdatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    InvoiceCode [unique]
+    (BillingMonth, Status) [name: 'idx_invoices_month_status', note: 'Tối ưu Cronjob sinh 64 HĐ ngày 28 < 30s (NFR-02) và Báo cáo công nợ']
+    ContractId
+    RoomId
+    Status
+    DueDate
+  }
+}
+
+Table InvoiceExtraFees {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  InvoiceId uuid [not null, note: 'FK -> Invoices.Id']
+  FeeName varchar(150) [not null, note: 'Tên khoản phụ thu/chi phí sửa chữa (FR-23)']
+  Amount decimal(12,2) [not null, note: 'Số tiền phụ thu (dương) hoặc giảm trừ (âm)']
+  Description text [null]
+  CreatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    InvoiceId
+  }
+}
+
+Table PaymentTransactions {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  InvoiceId uuid [not null, note: 'FK -> Invoices.Id']
+  ExternalTransactionId varchar(100) [not null, unique, note: 'SePay transaction ID / Reference code chống trùng lặp Webhook (CR-01)']
+  Amount decimal(12,2) [not null, note: 'Số tiền thực tế chuyển khoản']
+  PaymentMethod varchar(20) [not null, note: 'SEPAY_VIETQR, CASH']
+  TransactionDate timestamptz [not null, note: 'Thời gian giao dịch ghi nhận tại ngân hàng/SePay']
+  GatewayResponsePayload text [null, note: 'Raw JSON payload từ SePay Webhook lưu đối soát']
+  CreatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    ExternalTransactionId [unique]
+    InvoiceId
+    TransactionDate
+  }
+}
+
+// ==========================================
+// CỤM 5: SỰ CỐ, THÔNG BÁO & AUDIT LOG
+// ==========================================
+
+Table Tickets {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  TicketCode varchar(50) [not null, unique, note: 'Mã sự cố: TK-202611-001']
+  RoomId uuid [not null, note: 'FK -> Rooms.Id: Phòng phát sinh sự cố']
+  TenantId uuid [not null, note: 'FK -> Tenants.Id: Người gửi yêu cầu']
+  Title varchar(200) [not null, note: 'Tiêu đề sự cố: Hỏng vòi nước, chập điện']
+  Description text [not null, note: 'Mô tả chi tiết']
+  Severity varchar(20) [not null, default: 'MEDIUM', note: 'LOW, MEDIUM, HIGH, URGENT']
+  Status varchar(20) [not null, default: 'NEW', note: 'NEW, IN_PROGRESS, RESOLVED, CLOSED (FR-31)']
+  ImageKey1 varchar(500) [null, note: 'Ảnh minh chứng 1 (tối đa 3 ảnh theo FR-30)']
+  ImageKey2 varchar(500) [null, note: 'Ảnh minh chứng 2']
+  ImageKey3 varchar(500) [null, note: 'Ảnh minh chứng 3']
+  Rating int [null, note: 'Đánh giá chất lượng 1-5 sao sau khi hoàn tất (FR-34)']
+  RatingComment text [null]
+  ResolvedAt timestamptz [null]
+  CreatedAt timestamptz [not null, default: `now()`]
+  UpdatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    TicketCode [unique]
+    RoomId
+    TenantId
+    Status
+    Severity
+  }
+}
+
+Table TicketComments {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  TicketId uuid [not null, note: 'FK -> Tickets.Id']
+  UserId uuid [not null, note: 'FK -> Users.Id: Người gửi phản hồi (Owner, Manager, Tenant)']
+  Content text [not null]
+  CreatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    TicketId
+    UserId
+  }
+}
+
+Table Notifications {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  UserId uuid [not null, note: 'FK -> Users.Id: Người nhận thông báo']
+  Title varchar(200) [not null]
+  Content text [not null]
+  Type varchar(50) [not null, note: 'INVOICE, TICKET, CONTRACT, SYSTEM']
+  IsRead boolean [not null, default: false]
+  CreatedAt timestamptz [not null, default: `now()`]
+
+  indexes {
+    (UserId, IsRead) [name: 'idx_notifications_user_read', note: 'Đếm nhanh số badge thông báo chưa đọc']
+    CreatedAt
+  }
+}
+
+Table AuditLogs {
+  Id uuid [pk, default: `gen_random_uuid()`]
+  EntityName varchar(100) [not null, note: 'Contract, Invoice (NFR-11)']
+  EntityId uuid [not null, note: 'Id của bản ghi bị thao tác']
+  Action varchar(20) [not null, note: 'INSERT, UPDATE, DELETE']
+  OldValues text [null, note: 'JSON snapshot dữ liệu cũ trước khi thay đổi']
+  NewValues text [null, note: 'JSON snapshot dữ liệu mới sau khi thay đổi']
+  PerformedByUserId uuid [null, note: 'FK -> Users.Id: Người thực hiện']
+  Timestamp timestamptz [not null, default: `now()`]
+
+  indexes {
+    (EntityName, EntityId)
+    PerformedByUserId
+    Timestamp
+  }
+}
+
+// ==========================================
+// LIÊN KẾT QUAN HỆ (FOREIGN KEYS & REFS)
+// ==========================================
+
+// Cụm 1
+Ref: Buildings.ManagerId > Users.Id [delete: restrict]
+Ref: Rooms.BuildingId > Buildings.Id [delete: cascade]
+Ref: RoomImages.RoomId > Rooms.Id [delete: cascade]
+Ref: ViewingRequests.RoomId > Rooms.Id [delete: cascade]
+
+// Cụm 2
+Ref: Tenants.UserId - Users.Id [delete: set null]
+Ref: Contracts.RoomId > Rooms.Id [delete: restrict]
+Ref: Contracts.RepresentativeTenantId > Tenants.Id [delete: restrict]
+Ref: Contracts.PreviousContractId - Contracts.Id [delete: set null]
+Ref: ContractMembers.ContractId > Contracts.Id [delete: cascade]
+Ref: ContractMembers.TenantId > Tenants.Id [delete: set null]
+
+// Cụm 3
+Ref: ElectricityReadings.RoomId > Rooms.Id [delete: restrict]
+Ref: ElectricityReadings.RecordedByUserId > Users.Id [delete: restrict]
+
+// Cụm 4
+Ref: Invoices.ContractId > Contracts.Id [delete: restrict]
+Ref: Invoices.RoomId > Rooms.Id [delete: restrict]
+Ref: InvoiceExtraFees.InvoiceId > Invoices.Id [delete: cascade]
+Ref: PaymentTransactions.InvoiceId > Invoices.Id [delete: cascade]
+
+// Cụm 5
+Ref: Tickets.RoomId > Rooms.Id [delete: restrict]
+Ref: Tickets.TenantId > Tenants.Id [delete: restrict]
+Ref: TicketComments.TicketId > Tickets.Id [delete: cascade]
+Ref: TicketComments.UserId > Users.Id [delete: cascade]
+Ref: Notifications.UserId > Users.Id [delete: cascade]
+Ref: AuditLogs.PerformedByUserId > Users.Id [delete: set null]
+
+// ==========================================
+// TABLE GROUPS (NHÓM BẢNG TRỰC QUAN HÓA)
+// ==========================================
+
+TableGroup user_property {
+  Users
+  Buildings
+  Rooms
+  RoomImages
+  ViewingRequests
+}
+
+TableGroup tenant_contract {
+  Tenants
+  Contracts
+  ContractMembers
+}
+
+TableGroup utilities {
+  ElectricityReadings
+}
+
+TableGroup billing_payment {
+  Invoices
+  InvoiceExtraFees
+  PaymentTransactions
+}
+
+TableGroup ops_audit {
+  Tickets
+  TicketComments
+  Notifications
+  AuditLogs
+}

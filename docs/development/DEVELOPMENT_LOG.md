@@ -1002,3 +1002,89 @@ Hoàn thành biên soạn tài liệu gồm 7 mục chính:
 
 **Đánh giá sẵn sàng bước sang Giai đoạn 2 (Ngày 11 – 25):**
 Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung mã nguồn Monorepo đã hoàn thành xuất sắc, ổn định 100%. Sẵn sàng bước sang **Giai đoạn 2: Phân tích nghiệp vụ sâu & Thiết kế Kiến trúc**, bắt đầu với **Ngày 11: Thiết kế Sơ đồ ERD hoàn chỉnh cho toàn bộ hệ thống**.
+
+
+## [DAY-011] - 2026-11-21 - Phân tích Dữ liệu Tiền Thiết kế & Vẽ Sơ đồ ERD Hoàn chỉnh (Chốt CP-01)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-011
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/planning/daily-plans/DAY-011.md`
+- **Mốc bàn giao:** Checkpoint 1 (CP-01 Approved)
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Thiết lập Nhánh Duyệt (08:30 – 09:00)
+- Tạo và chuyển sang nhánh làm việc riêng: `docs/cp1-erd` từ nhánh `develop`.
+- Chuyển 4 thẻ công việc Ngày 11 sang cột `Today`:
+  1. *Nghiệm thu tiền thiết kế (Pre-ERD Gate – chốt 16 thực thể & 4 điểm quyết định)*
+  2. *Viết mã DBML Cụm 1 & Cụm 2 (Tài khoản, Nhà, Phòng, Đơn xem phòng, Khách thuê & Hợp đồng)*
+  3. *Viết mã DBML Cụm 3, 4, 5 (Điện Offline, Hóa đơn & SePay, Sự cố, Thông báo, Audit Log) & Index*
+  4. *Chạy Checkpoint 1 (CP-01), xuất sơ đồ ERD & Merge PR*
+
+#### Task 2: Deep Work 1 – Nghiệm thu Tiền Thiết kế (Pre-ERD Gate) (09:00 – 10:30)
+Đã rà soát và chốt cứng 4 quyết định kiến trúc dữ liệu cốt lõi trước khi thiết kế:
+1. **Phân quyền dãy (BR-14):** Xác nhận chuẩn hóa `Buildings.ManagerId` (FK trỏ tới `Users.Id`). Mỗi dãy trọ có 1 Quản lý phụ trách trực tiếp; 1 Quản lý có thể quản lý $\ge 1$ dãy. Loại bỏ bảng trung gian `BuildingManager` dư thừa, tạo mỏ neo truy vết phân vùng dữ liệu: `Buildings -> Rooms -> Contracts, Invoices, Tickets, ViewingRequests`.
+2. **Khách vãng lai (Guest):** Bổ sung bảng `ViewingRequests` quản lý đặt lịch xem phòng với 4 trạng thái (`PENDING`, `CONFIRMED`, `COMPLETED`, `CANCELLED`) và cột `CancelReason`.
+3. **Snapshot giá dịch vụ (BR-01 – BR-05):** Lưu trực tiếp giá trị tiền từng mục (điện 3.500đ/kWh, nước 100.000đ/người, internet 50.000đ/người, rác 20.000đ/phòng, xe 100.000đ/xe) dạng snapshot trên từng dòng `Invoices` để bảo toàn tính lịch sử nếu sau này đổi đơn giá.
+4. **Cơ chế Soft Delete (`IsDeleted`):** Áp dụng đồng bộ cho các bảng nghiệp vụ chính (`Users`, `Buildings`, `Rooms`, `Tenants`, `Contracts`, `Invoices`) kết hợp bảng `AuditLogs` (`NFR-11`).
+
+#### Task 3: Deep Work 2 – Thiết kế DBML Cụm 1 & Cụm 2 (10:30 – 12:00)
+- Định nghĩa chi tiết 8 bảng đầu tiên trong `docs/diagrams/erd.dbml`:
+  - **Cụm 1: Quản trị Người dùng, Nhà & Phòng:** `Users` (Email UNIQUE, PasswordHash Bcrypt cost $\ge 10$, Role, ActivationToken), `Buildings` (ManagerId FK), `Rooms` (BuildingId FK, RoomType, MaxOccupants, Status, Area, BasePrice), `RoomImages` (tối đa 5 ảnh $\le 5\text{MB}$), `ViewingRequests` (Lịch hẹn xem phòng cho Guest).
+  - **Cụm 2: Khách thuê & Hợp đồng:** `Tenants` (IdentityNumber CCCD UNIQUE, Signed URL CCCD keys), `Contracts` (ContractCode UNIQUE, RepresentativeTenantId FK, PreviousContractId FK nối lịch sử, SignedPdfKey $\le 10\text{MB}$, RefundedDepositAmount), `ContractMembers` (Kiểm soát sức chứa BR-06 và tính định mức nước/net).
+
+#### Task 4: Deep Work 3 – Thiết kế DBML Cụm 3, 4, 5 & Đánh Index (13:30 – 16:00)
+- Định nghĩa 8 bảng còn lại trong `docs/diagrams/erd.dbml`:
+  - **Cụm 3: Chỉ số Điện (Offline-first):** `ElectricityReadings` (RoomId, BillingMonth UNIQUE cặp, OldIndex, NewIndex, UsageKwh, IsAbnormal cảnh báo $>200\%$, ClientSyncId UUID UNIQUE chống trùng khi sync offline, RecordedByUserId).
+  - **Cụm 4: Hóa đơn & Đối soát SePay (CR-01):** `Invoices` (InvoiceCode UNIQUE làm nội dung VietQR, snapshot giá dịch vụ BR-01 -> BR-05, DueDate ngày 5), `InvoiceExtraFees` (Phụ thu/chi phí sửa chữa), `PaymentTransactions` (ExternalTransactionId UNIQUE chống duplicate webhook SePay, raw JSON payload).
+  - **Cụm 5: Sự cố, Thông báo & Audit Log:** `Tickets` (TicketCode UNIQUE, 4 trạng thái, tối đa 3 ảnh, Rating 1-5 sao), `TicketComments` (Trao đổi phản hồi), `Notifications` (In-app notification badge), `AuditLogs` (Lưu vết sửa/xóa HĐ và Hóa đơn dạng JSON).
+- **Composite Indexes tối ưu hiệu năng:**
+  - `Rooms(BuildingId, Status)`: Tải Dashboard và Sơ đồ Grid 64 phòng $< 3$ giây (`NFR-01`).
+  - `Invoices(BillingMonth, Status)`: Cronjob sinh 64 hóa đơn ngày 28 $< 30$ giây (`NFR-02`).
+  - `Notifications(UserId, IsRead)`: Đếm nhanh số badge thông báo chưa đọc.
+
+#### Task 5: Checkpoint 1 (CP-01) – Tự Duyệt & Xuất Sơ đồ (16:00 – 17:00)
+- Hoàn thành tệp mã nguồn DBML: `docs/diagrams/erd.dbml`.
+- Xuất sơ đồ ERD trực quan định dạng vector: `docs/diagrams/erd.svg` theo phong cách draw.io (khung viền gọn gàng, mã màu phân cụm, đường nối trực giao, chú giải chi tiết PK/FK/UQ/IX).
+- Đối chiếu toàn bộ 5 tiêu chí CP-01 Checklist: Đạt 5/5 (100%).
+
+#### Task 6: Nghiệm thu Cuối ngày & Đóng dấu Git (17:00 – 17:30)
+- Kiểm toán phạm vi file: `powershell -File scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-011.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- Kiểm tra biên dịch & kiểm thử:
+  - Backend .NET 10: **0 Errors, 0 Warnings**.
+  - Kiểm thử Unit Tests: **17/17 Tests Passed (100%)**.
+  - Frontend Next.js: **Compiled successfully (0 Errors, 0 Warnings)**.
+- Tiến hành commit trên nhánh `docs/cp1-erd`, merge vào `develop` và gắn Git Tag mốc Checkpoint 1: **`cp-01-erd-approved`**.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-011.md` | Kế hoạch thực hiện chi tiết Ngày 11 |
+| ✅ Create | `docs/diagrams/erd.dbml` | Toàn bộ mã nguồn DBML cho 16 bảng |
+| ✅ Create | `docs/diagrams/erd.svg` | Sơ đồ ERD vector trực quan phong cách draw.io |
+| ✅ Modify | `docs/requirements/RTM.md` | Đồng bộ thực thể chuẩn hóa và bổ sung mốc CP-01 |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 11 |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate & CP-01 Checklist)
+
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-011.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu Checkpoint 1 (CP-01):**
+  - [x] Đủ khóa UNIQUE cho CCCD (`BR-13`), Email, `(RoomId, BillingMonth)`, `ClientSyncId` (Offline) và `ExternalTransactionId` (SePay).
+  - [x] Phân quyền dãy cho Manager (`BR-14`) truy vết trực tiếp từ `Buildings.ManagerId` xuống `Rooms`, `Contracts`, `Invoices`, `Tickets`, `ViewingRequests`.
+  - [x] Ảnh CCCD và file PDF hợp đồng chỉ lưu storage object key (Signed URL theo `NFR-06`).
+  - [x] Đủ bảng `AuditLogs` phục vụ ghi vết sửa/xóa Hợp đồng và Hóa đơn (`NFR-11`).
+  - [x] Snapshot toàn bộ giá dịch vụ trên `Invoices` (`BR-01` – `BR-05`).
+  - [x] Composite Indexes: `Rooms(BuildingId, Status)`, `Invoices(BillingMonth, Status)`, `Notifications(UserId, IsRead)`.
+  - [x] Sơ đồ vector `docs/diagrams/erd.svg` chuẩn draw.io và mã DBML `docs/diagrams/erd.dbml`.
