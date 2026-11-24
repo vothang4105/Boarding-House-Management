@@ -1168,3 +1168,102 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 - **Biên dịch Frontend:** `npm run build` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
 - **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-012.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
 - **Tiêu chí nghiệm thu DoD:** Đạt **12/12 tiêu chí (100%)**.
+
+
+## [DAY-013] - 2026-11-23 - Thiết Kế 3 Sequence Diagrams Bằng PlantUML & Xuất Vector SVG (Áp Dụng Chuẩn Ký Hiệu Viblo)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-013
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), 10 Use Cases (`01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`), bài viết kỹ thuật UML Sequence Diagram trên Viblo (`aWj53kQG56m`), `docs/planning/daily-plans/DAY-013.md`
+- **Mốc bàn giao:** 3 sơ đồ Sequence Diagrams cốt lõi (`seq_01_auth_rbac`, `seq_02_auto_billing`, `seq_03_sepay_payment`) kèm mã nguồn `.puml` và ảnh vector `.svg`.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Chuẩn hóa Ký hiệu PlantUML Chuẩn (08:30 – 09:00)
+- Tiếp tục làm việc trên nhánh `docs/cp2-usecases-flows`.
+- Thiết lập bảng quy ước ký hiệu PlantUML chuẩn hóa theo tài liệu kỹ thuật Viblo áp dụng đồng bộ cho cả 3 sơ đồ:
+  - Phân loại rõ ràng 4 loại đối tượng tham gia: `actor` (Người dùng/Nhân sự), `boundary` (Next.js UI), `participant` (Backend API / Background Worker / Cổng thanh toán / Email Service), `database` (PostgreSQL Database).
+  - Sử dụng thanh kích hoạt `activate` / `deactivate` biểu thị chính xác khoảng thời gian thực tế API/DB bận xử lý.
+  - Phân định rõ thông điệp đồng bộ (`->`, `-->` cho REST API / SQL Query) và thông điệp bất đồng bộ (`->>`, `-->>` cho Webhook / Event / Resend Email / Push Notification).
+  - Áp dụng các khối điều khiển tương tác UML: `alt ... else ... end` (rẽ nhánh kiểm tra), `loop ... end` (vòng lặp 64 phòng), `group ... end` (gom nhóm logic tính tiền/ghi vết audit), `opt ... end` (tùy chọn phụ thu).
+
+#### Task 2: Deep Work 1 – Sequence Diagram 1: Đăng nhập & Phân quyền (`seq_01_auth_rbac.puml` & `.svg`) (09:00 – 10:30)
+- Hoàn thành mã nguồn PlantUML `docs/diagrams/seq_01_auth_rbac.puml` và xuất ảnh vector `seq_01_auth_rbac.svg`:
+  - **Pha 1 (Đăng nhập & Cấp JWT Token):** Người dùng gửi POST `/api/auth/login` -> AuthAPI query DB -> khối `alt`:
+    - *Nhánh hợp lệ:* Xác thực mật khẩu Bcrypt với work factor $\ge 10$ (`NFR-04`), kiểm tra tài khoản `IsActive == true` (`FR-44`). Với Quản lý (`Role == MANAGER`), truy vấn `Buildings.ManagerId` để lấy danh sách `building_ids` được phân quyền (`BR-14`). Đóng gói JWT chứa claims `sub`, `email`, `role`, `building_ids` và trả về HTTP 200 OK.
+    - *Nhánh sai mật khẩu / tài khoản bị vô hiệu:* Trả về HTTP 401 Unauthorized kèm thông điệp tiếng Việt viền đỏ (`NFR-12`).
+  - **Pha 2 (Kiểm soát phân quyền API theo dãy BR-14, NFR-05):** Manager gửi `GET /api/buildings/{buildingId}/rooms` mang Bearer Token -> Middleware giải mã claims -> khối `alt`:
+    - *Hợp lệ:* `buildingId` thuộc danh sách `building_ids` được cấp (hoặc `Role == OWNER`) -> Cho phép truy vấn DB và trả về HTTP 200 OK danh sách phòng Grid 4 màu (`FR-04`).
+    - *Truy cập trái quyền:* Trả về mã lỗi HTTP **`403 Forbidden`** kèm thông báo `"Bạn không có quyền quản lý dãy trọ này"` (`BR-14`, `NFR-05`, `NFR-12`).
+
+#### Task 3: Deep Work 2 – Sequence Diagram 2: Sinh Hóa đơn Tự động ngày 28 (`seq_02_auto_billing.puml` & `.svg`) (10:30 – 12:30)
+- Hoàn thành mã nguồn PlantUML `docs/diagrams/seq_02_auto_billing.puml` và xuất ảnh vector `seq_02_auto_billing.svg`:
+  - **Pha 1 (Cronjob sinh hóa đơn nháp lúc 00:00:00 ngày 28 - BR-07):** Hangfire kích hoạt `GenerateMonthlyInvoicesAsync(currentMonth)` (`FR-21`) -> Lấy danh sách hợp đồng hiệu lực (`Status == ACTIVE`) và bản ghi chỉ số điện tháng từ `ElectricityReadings`.
+  - Khối `loop`: Duyệt qua 64 phòng (hoàn tất $< 30$ giây theo `NFR-02`), khối `group` tính toán snapshot đơn giá:
+    - Tiền phòng cố định = `Contract.MonthlyRent`.
+    - Tiền điện = `UsageKwh * 3.500đ/kWh` (`BR-01`).
+    - Tiền nước = `Số người * 100.000đ/người` (`BR-02`).
+    - Tiền Internet = `Số người * 50.000đ/người` (`BR-03`).
+    - Tiền rác = `20.000đ/phòng` (`BR-04`).
+    - Tiền xe máy = `Số xe * 100.000đ/xe` (`BR-05`).
+    - Tổng tiền `TotalAmount` = tổng 6 mục snapshot.
+    - Sinh mã `InvoiceCode` (VD: `HD202611A101`), lưu hóa đơn vào DB với trạng thái `Status = 'DRAFT'` (`FR-27`) và hạn nộp `DueDate` là 23:59:59 ngày 05 tháng tiếp theo (`BR-08`).
+  - **Pha 2 (Rà soát & Phát hành hóa đơn - FR-22, FR-23):** Staff xem danh sách hóa đơn nháp, khối `opt` bổ sung phụ thu/giảm trừ vào `InvoiceExtraFees` cập nhật lại tổng tiền. Bấm "Phát hành hóa đơn hàng loạt" -> DB cập nhật `Status = 'SENT'`, `PublishedAt = now()` (`FR-24`).
+  - **Pha 3 (Phát thông báo & Gửi email bất đồng bộ):** Bắn sự kiện bất đồng bộ (`->>`) `InvoicesBatchPublishedEvent` -> Tạo bản ghi `Notifications` trong DB -> Gọi API Resend gửi email kèm link VietQR (`->>`) và đẩy thông báo In-app real-time tới Mobile của Khách thuê (`FR-36`, `FR-37`).
+
+#### Task 4: Deep Work 3 – Sequence Diagram 3: Thanh toán SePay VietQR & Webhook (`seq_03_sepay_payment.puml` & `.svg`) (13:30 – 16:00)
+- Hoàn thành mã nguồn PlantUML `docs/diagrams/seq_03_sepay_payment.puml` và xuất ảnh vector `seq_03_sepay_payment.svg`:
+  - **Pha 1 (Sinh mã VietQR động NAPAS247 - FR-25):** Tenant bấm "Thanh toán ngay" trên Mobile -> PaymentAPI lấy thông tin `InvoiceCode`, `TotalAmount` và số tài khoản Chủ trọ -> Trả về URL tạo ảnh VietQR động chuẩn NAPAS247 để Tenant quét mã trên App ngân hàng.
+  - **Pha 2 (Chuyển khoản & Đối soát tự động 24/7 qua SePay Webhook - FR-26, CR-01):**
+    - Tenant chuyển khoản thành công -> SePay bắn Webhook bất đồng bộ (`->>`) tới `POST /api/webhooks/sepay` (kèm Bearer ApiKey Header).
+    - PaymentAPI xác thực API Key, kiểm tra ràng buộc `UNIQUE(ExternalTransactionId)` trong bảng `PaymentTransactions`.
+    - Khối `alt`:
+      - *Giao dịch hợp lệ:* Bóc tách `InvoiceCode` từ nội dung chuyển khoản -> Tìm thấy hóa đơn `SENT` / `OVERDUE` và `amount_in >= TotalAmount` -> Khối `group` DB Transaction: Lưu `PaymentTransactions`, đổi `Invoices.Status = 'PAID'`, ghi nhật ký hệ thống `AuditLogs` (`NFR-11`). Sau đó bắn sự kiện bất đồng bộ thông báo real-time tới Tenant và Quản lý, phản hồi HTTP 200 OK cho SePay.
+      - *Webhook gửi lại trùng lặp (Duplicate Webhook):* Phát hiện `ExternalTransactionId` đã tồn tại -> Ngay lập tức bỏ qua logic cộng tiền và phản hồi HTTP 200 OK cho SePay để chống cộng tiền 2 lần.
+      - *Giao dịch sai mã hoặc thiếu tiền:* Lưu vết vào `UnresolvedTransactions`, gửi cảnh báo cho Chủ trọ và không đổi trạng thái hóa đơn.
+  - **Pha 3 (Luồng phụ thu Tiền mặt trực tiếp - CASH - FR-25):** Tenant nộp tiền mặt -> Quản lý bấm "Xác nhận thu tiền mặt" trên ứng dụng -> PaymentAPI cập nhật `Invoices.Status = 'PAID'`, `PaymentMethod = 'CASH'`, tạo `PaymentTransactions` và ghi nhật ký `AuditLogs` (`NFR-11`).
+
+#### Task 5: Tự Nghiệm thu, Cập nhật RTM & Hoàn tất Quality Gate (16:00 – 17:30)
+- Bổ sung Mục `2.10. Ma Trận Ánh Xạ Sequence Diagrams sang Kiến Trúc Kỹ Thuật` vào [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- Kiểm toán phạm vi file: `powershell -File scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-013.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- Kiểm tra Quality Gate:
+  - Backend Solution: **0 Errors, 0 Warnings**.
+  - Unit Tests: **17/17 Tests Passed (100%)**.
+  - Frontend Next.js: Biên dịch hoàn tất thành công.
+  - 3 sơ đồ Vector SVG: Kiểm tra phân tích XML bằng `xml.etree.ElementTree` đạt 100% chuẩn XML hợp lệ.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-013.md` | Kế hoạch thực hiện chi tiết Ngày 13 (Sequence Diagrams Viblo standard) |
+| ✅ Create | `docs/diagrams/seq_01_auth_rbac.puml` | Mã nguồn PlantUML Sequence Diagram 01: Đăng nhập & Phân quyền Manager Scope |
+| ✅ Create | `docs/diagrams/seq_01_auth_rbac.svg` | Bản vẽ vector SVG Sequence Diagram 01 phong cách draw.io trực quan |
+| ✅ Create | `docs/diagrams/seq_02_auto_billing.puml` | Mã nguồn PlantUML Sequence Diagram 02: Sinh Hóa đơn Tự động ngày 28 |
+| ✅ Create | `docs/diagrams/seq_02_auto_billing.svg` | Bản vẽ vector SVG Sequence Diagram 02 phong cách draw.io trực quan |
+| ✅ Create | `docs/diagrams/seq_03_sepay_payment.puml` | Mã nguồn PlantUML Sequence Diagram 03: Thanh toán SePay VietQR & Webhook |
+| ✅ Create | `docs/diagrams/seq_03_sepay_payment.svg` | Bản vẽ vector SVG Sequence Diagram 03 phong cách draw.io trực quan |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung mục 2.10 ma trận ánh xạ 3 Sequence Diagrams sang kiến trúc kỹ thuật |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 13 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-013.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Kiểm tra cú pháp XML Vector SVG:** Cả 3 tệp `.svg` vượt qua kiểm tra `xml.etree.ElementTree` với 0 lỗi cú pháp.
+- **Tiêu chí nghiệm thu DoD:** Đạt **15/15 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 14 (DAY-014)
+- 3 sơ đồ Sequence Diagrams bắt buộc đã hoàn thiện đầy đủ cả mã nguồn `.puml` và bản vẽ vector `.svg`, thể hiện chi tiết luồng xử lý kỹ thuật, mã lỗi 403 Forbidden theo `BR-14`, quy trình sinh hóa đơn ngày 28 và đối soát SePay Webhook chống trùng theo `CR-01`.
+- Sẵn sàng chuyển tiếp sang **Ngày 14 (DAY-014):** Thiết kế 2 sơ đồ luồng quy trình nghiệp vụ BPMN 2.0 (BPMN 1: Quy trình Tiếp nhận Khách thuê Mới & Ký Hợp đồng; BPMN 2: Quy trình Chốt Điện Nước & Thu Tiền Cuối Tháng) để hoàn thiện gói thiết kế quy trình trước khi chốt Checkpoint 2 (CP-02).

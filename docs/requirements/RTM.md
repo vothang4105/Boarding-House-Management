@@ -136,6 +136,16 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ---
 
+### 2.10. Ma Trận Ánh Xạ Sequence Diagrams sang Kiến Trúc Kỹ Thuật (Sequence Diagram Mapping)
+
+| Mã Sơ Đồ | Tên Quy Trình Tuần Tự | Phân Hệ Phụ Trách | Yêu Cầu FR Bao Phủ | Ràng Buộc BR & NFR | Tệp Mã Nguồn PlantUML & Bản Vẽ Vector |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **SEQ-01** | Đăng nhập, Xác thực JWT & Phân quyền Manager Scope | Module 8: Auth & RBAC | FR-44, FR-45, FR-47, FR-48 | BR-14, NFR-04 (Bcrypt $\ge$ 10), NFR-05 (403 Forbidden), NFR-12 | `docs/diagrams/seq_01_auth_rbac.puml`<br>`docs/diagrams/seq_01_auth_rbac.svg` |
+| **SEQ-02** | Sinh Hóa đơn Tự động ngày 28 & Phát hành Hàng tháng | Module 4: Hóa đơn & Phụ thu | FR-21, FR-22, FR-23, FR-24, FR-27, FR-28 | BR-01..05 (Snapshot giá), BR-07 (00:00 ngày 28), BR-08 (Hạn ngày 05), NFR-02 (< 30s) | `docs/diagrams/seq_02_auto_billing.puml`<br>`docs/diagrams/seq_02_auto_billing.svg` |
+| **SEQ-03** | Thanh toán SePay VietQR & Webhook Đối soát Tự động | Module 4: Thanh toán Trực tuyến | FR-25, FR-26, FR-27, CR-01 | CR-01 (NAPAS247 VietQR), NFR-11 (Ghi vết AuditLogs), Chống trùng `ExternalTransactionId` | `docs/diagrams/seq_03_sepay_payment.puml`<br>`docs/diagrams/seq_03_sepay_payment.svg` |
+
+---
+
 ## 3. Ma Trận Truy Vết Quy Tắc Nghiệp Vụ (BR-01 đến BR-14)
 
 | Mã BR | Tên Quy Tắc Nghiệp Vụ | Nội Dung Ràng Buộc Kỹ Thuật | Áp Dụng Cho FR | Cơ Chế Thực Thi Trong Hệ Thống |
