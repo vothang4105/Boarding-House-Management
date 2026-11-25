@@ -146,6 +146,15 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ---
 
+### 2.11. Ma Trận Ánh Xạ Sơ Đồ Quy Trình BPMN 2.0 (BPMN Mapping)
+
+| Mã BPMN | Tên Quy Trình Nghiệp Vụ | Swimlanes (Tác Nhân) | Yêu Cầu FR Bao Phủ | Ràng Buộc BR & NFR | Tệp Nguồn `.bpmn` & Bản Vẽ Vector `.svg` |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **BPMN-01** | Quy trình Tiếp nhận Khách thuê Mới & Ký Hợp đồng | Guest, Manager/Owner, Hệ thống MBHMS, Tenant | FR-04, FR-07, FR-08, FR-09, FR-12, FR-14, FR-36, FR-44, FR-45 | BR-05, BR-06, BR-10, BR-12, BR-13, BR-14, NFR-06, NFR-07, NFR-12 | `docs/diagrams/bpmn_01_onboarding.bpmn`<br>`docs/diagrams/bpmn_01_onboarding.svg` |
+| **BPMN-02** | Quy trình Chốt Chỉ số Điện Offline, Sinh Hóa đơn & Thanh toán SePay | Manager/Owner, Hệ thống MBHMS, Tenant, Cổng SePay | FR-15..FR-19, FR-21..FR-29, FR-36, FR-37, CR-01 | BR-01..05, BR-07, BR-08, BR-09, BR-14, CR-01, NFR-02, NFR-09, NFR-11, NFR-12, NFR-13 | `docs/diagrams/bpmn_02_monthly_billing.bpmn`<br>`docs/diagrams/bpmn_02_monthly_billing.svg` |
+
+---
+
 ## 3. Ma Trận Truy Vết Quy Tắc Nghiệp Vụ (BR-01 đến BR-14)
 
 | Mã BR | Tên Quy Tắc Nghiệp Vụ | Nội Dung Ràng Buộc Kỹ Thuật | Áp Dụng Cho FR | Cơ Chế Thực Thi Trong Hệ Thống |

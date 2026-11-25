@@ -1267,3 +1267,72 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 ### 5. Đánh giá sẵn sàng cho Ngày 14 (DAY-014)
 - 3 sơ đồ Sequence Diagrams bắt buộc đã hoàn thiện đầy đủ cả mã nguồn `.puml` và bản vẽ vector `.svg`, thể hiện chi tiết luồng xử lý kỹ thuật, mã lỗi 403 Forbidden theo `BR-14`, quy trình sinh hóa đơn ngày 28 và đối soát SePay Webhook chống trùng theo `CR-01`.
 - Sẵn sàng chuyển tiếp sang **Ngày 14 (DAY-014):** Thiết kế 2 sơ đồ luồng quy trình nghiệp vụ BPMN 2.0 (BPMN 1: Quy trình Tiếp nhận Khách thuê Mới & Ký Hợp đồng; BPMN 2: Quy trình Chốt Điện Nước & Thu Tiền Cuối Tháng) để hoàn thiện gói thiết kế quy trình trước khi chốt Checkpoint 2 (CP-02).
+
+
+## [DAY-014] - 2026-11-26 - Vẽ 2 Sơ Đồ BPMN 2.0 Đầu Tiên (Nhận Khách Mới & Chốt Tiền Cuối Tháng)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-014
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), 10 Use Cases (`01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`), `docs/planning/daily-plans/DAY-014.md`
+- **Mốc bàn giao:** 2/5 sơ đồ BPMN 2.0 cốt lõi (`bpmn_01_onboarding` & `bpmn_02_monthly_billing`) gồm cả tệp nguồn `.bpmn` (chuẩn XML BPMN 2.0) và ảnh vector `.svg`.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Chốt Quy ước BPMN 2.0 (08:30 – 09:00)
+- Tiếp tục thực hiện trên nhánh `docs/cp2-usecases-flows`.
+- Chốt bộ quy ước BPMN 2.0 đồng bộ:
+  - **Pools & Swimlanes:** Phân tách rõ trách nhiệm theo từng vai trò (`Guest`, `Manager/Owner`, `Hệ thống MBHMS`, `Tenant`, `Cổng SePay`).
+  - **Events:** Start Event, End Event, Timer Event (đồng hồ cho mốc `00:00` ngày 28, sau `23:59` ngày 05, quá hạn 3 ngày theo `Asia/Ho_Chi_Minh` – `NFR-13`), Message Event (phong bì cho Email Resend, In-app Alert, SePay Webhook).
+  - **Gateways:** Exclusive Gateway (`X`) cho rẽ nhánh điều kiện nghiệp vụ và Parallel Gateway (`+`) cho các tác vụ thực thi song song.
+
+#### Task 2: Deep Work 1 – Vẽ BPMN 1: Quy trình Nhận khách mới (`bpmn_01_onboarding.bpmn` & `.svg`) (09:00 – 12:00)
+- Hoàn thành tệp chuẩn BPMN 2.0 XML `docs/diagrams/bpmn_01_onboarding.bpmn` và bản vẽ vector `docs/diagrams/bpmn_01_onboarding.svg` với **4 Swimlanes** (`Guest`, `Manager/Owner [BR-14]`, `Hệ thống MBHMS`, `Tenant`):
+  - **Chặng 1 (Đăng ký & Xem phòng - UC-02):** Guest gửi yêu cầu xem phòng `EMPTY` ($\le 3$ chạm `NFR-07`) $\rightarrow$ Hệ thống lưu `ViewingRequests (PENDING)` và bắn In-app Alert (`FR-36`) $\rightarrow$ Manager xác nhận (`CONFIRMED`) và dẫn xem (`COMPLETED`) $\rightarrow$ Gateway (`X`) xử lý 3 nhánh: Hủy (`CANCELLED` kèm `CancelReason`), Đặt cọc giữ chỗ (`Rooms.Status = DEPOSITED`), hoặc Thuê ngay.
+  - **Chặng 2 (Lập Hồ sơ Khách thuê - FR-07, BR-13, NFR-06):** Nhập hồ sơ & ảnh CCCD 2 mặt $\rightarrow$ Gateway (`X`) kiểm tra `Tenants.IdentityNumber` duy nhất (`BR-13`) để tái sử dụng hoặc tạo mới $\rightarrow$ Lưu ảnh CCCD vào `private-documents` qua Signed URL (`NFR-06`).
+  - **Chặng 3 (Ký Hợp đồng & Kích hoạt Tài khoản):** Lập hợp đồng (`RepresentativeTenantId` `BR-12`, `ContractMembers`, `VehicleCount` `BR-05`, `DepositAmount` `BR-06`) $\rightarrow$ Gateway (`X`) kiểm tra sức chứa (`BR-10`: Đơn 1 / Đôi 2 / Gia đình tối đa 4) báo lỗi tiếng Việt (`NFR-12`) nếu vượt $\rightarrow$ Tải PDF ký ($\le 10\text{MB}$ `FR-09`) & kích hoạt `Contracts.Status = ACTIVE` $\rightarrow$ **Parallel Gateway (`+`)**: đổi `Rooms = OCCUPIED` (`FR-12`) + cảnh báo đơn Pending khác **song song** tạo `Users (TENANT)` + gửi Email kích hoạt (`FR-44`) $\rightarrow$ Khách thuê đăng nhập (`FR-45`) xem hợp đồng chỉ đọc (`FR-14`).
+
+#### Task 3: Deep Work 2 – Vẽ BPMN 2: Quy trình Chốt tiền cuối tháng (`bpmn_02_monthly_billing.bpmn` & `.svg`) (13:30 – 16:30)
+- Hoàn thành tệp chuẩn BPMN 2.0 XML `docs/diagrams/bpmn_02_monthly_billing.bpmn` và bản vẽ vector `docs/diagrams/bpmn_02_monthly_billing.svg` với **4 Swimlanes** (`Manager/Owner [BR-14]`, `Hệ thống MBHMS`, `Tenant`, `Cổng SePay [CR-01]`):
+  - **Chặng 1 (Nhập Chỉ số Điện Offline-first):** Manager nhập `NewIndex >= OldIndex` (`FR-15`) $\rightarrow$ Gateway (`X`) Offline lưu IndexedDB (`Dexie.js`) kèm `ClientSyncId` & Auto-Sync (`FR-18`, `NFR-09`) vs Online gửi API $\rightarrow$ Tính `UsageKwh = New - Old` (`FR-16`) $\rightarrow$ Gateway (`X`) cảnh báo nếu tăng $> 200\%$ TB 3 tháng (`FR-17`).
+  - **Chặng 2 (Tự động Sinh & Gửi Hóa đơn):** **Timer Event** `00:00` ngày 28 (UTC+7 – `BR-07`, `NFR-13`) $\rightarrow$ Hangfire Cronjob sinh 64 hóa đơn $< 30\text{s}$ (`NFR-02`) kèm snapshot 6 khoản (`BR-01`..`BR-05`) sang trạng thái `DRAFT` (`FR-21`, `FR-22`) $\rightarrow$ Gateway (`X`) thêm phụ thu `InvoiceExtraFees` & ghi `AuditLogs` (`FR-23`, `NFR-11`) $\rightarrow$ Phát hành `SENT` (`FR-27`), **Parallel Gateway (`+`)** bắn đồng thời Email Resend & In-app Alert (`FR-24`, `FR-36`, `FR-37`).
+  - **Chặng 3 (Thanh toán SePay/Tiền mặt & Xử lý Quá hạn):** Khách thuê xem/in PDF (`FR-29`, `NFR-12`) $\rightarrow$ Gateway (`X`) chọn SePay VietQR (`CR-01`) quét QR động $\rightarrow$ SePay bắn Webhook (`FR-26`) kiểm tra API Key & `UNIQUE(ExternalTransactionId)` xử lý 3 nhánh (Hợp lệ đổi `PAID`, Trùng lặp bỏ qua idempotent, Thiếu/sai mã lưu giao dịch treo xử lý thủ công) hoặc nhánh Tiền mặt (`CASH` – `FR-25`) đều ghi `AuditLogs` (`NFR-11`) $\rightarrow$ **Timer Event** sau `23:59` ngày 05 (`BR-08`) tự chuyển `OVERDUE` (không phạt lãi v1.0 – `BR-09`, `FR-28`) $\rightarrow$ **Timer Event** quá hạn 3 ngày tự gửi Email nhắc nợ (`FR-37`).
+
+#### Task 4: Đối chiếu Chéo, Cập nhật RTM, Kiểm toán Scope & Commit (16:30 – 17:30)
+- Bổ sung Mục `2.11. Ma Trận Ánh Xạ Sơ Đồ Quy Trình BPMN 2.0` vào [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- Kiểm tra tự động 100% các tệp `.bpmn` và `.svg` không chứa từ khóa `VNPay` và hợp lệ chuẩn XML.
+- Chạy Scope Audit & Quality Gate Build/Test đạt 100%.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-014.md` | Kế hoạch thực hiện chi tiết Ngày 14 (2 sơ đồ BPMN 2.0 đầu tiên) |
+| ✅ Create | `docs/diagrams/bpmn_01_onboarding.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Tiếp nhận Khách mới |
+| ✅ Create | `docs/diagrams/bpmn_01_onboarding.svg` | Bản vẽ vector SVG: Quy trình Tiếp nhận Khách mới (4 Swimlanes) |
+| ✅ Create | `docs/diagrams/bpmn_02_monthly_billing.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Chốt tiền Cuối tháng |
+| ✅ Create | `docs/diagrams/bpmn_02_monthly_billing.svg` | Bản vẽ vector SVG: Quy trình Chốt tiền Cuối tháng (Offline + SePay) |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung mục 2.11 ánh xạ BPMN-01 & BPMN-02 vào ma trận truy vết |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 14 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Kiểm tra chuẩn XML (`.bpmn` & `.svg`):** Cả 4 tệp (`bpmn_01_onboarding.bpmn/.svg` và `bpmn_02_monthly_billing.bpmn/.svg`) vượt qua kiểm tra `xml.etree.ElementTree` với 0 lỗi cú pháp; xác minh 0 kết quả chứa `VNPay`.
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build --prefix frontend` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-014.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu DoD:** Đạt **12/12 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 15 (DAY-015)
+- Đã hoàn tất 2/5 sơ đồ BPMN 2.0 quan trọng nhất (Onboarding và Monthly Billing tích hợp Offline-first & SePay VietQR).
+- Sẵn sàng chuyển sang **Ngày 15 (DAY-015):** Thiết kế 3 sơ đồ BPMN 2.0 còn lại (*Xử lý sự cố Tickets, Gia hạn hợp đồng, Chấm dứt hợp đồng trước hạn*) và tiến hành nghiệm thu tổng thể **Checkpoint 2 (CP-02)** để khóa toàn bộ Use Cases, Sequence Diagrams và BPMN Flows.
