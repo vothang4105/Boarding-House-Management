@@ -1408,3 +1408,5 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 ### 5. Đánh giá sẵn sàng cho Ngày 16 (DAY-016)
 - Cụm tài liệu Use Cases (1 diagram + 10 đặc tả), Sequence Diagrams (3 sơ đồ) và BPMN 2.0 (5 sơ đồ) đã vượt qua kiểm duyệt **Checkpoint 2 (`cp-02-flows-approved`)** và hợp nhất sạch sẽ vào nhánh `develop`.
 - Sẵn sàng bước sang **Ngày 16 (DAY-016):** Thiết kế Low-fi Wireframes cho **Chủ trọ (Owner)** và **Quản lý dãy (Manager)** trên Figma (hoặc cấu trúc wireframes), bám sát 100% luồng nghiệp vụ đã chốt ở CP-02.
+
+- **Cập nhật trạng thái Git (2026-11-26):** Đã commit trọn bộ sản phẩm Ngày 15 (`5d514e9`) trên nhánh `docs/cp2-usecases-flows`. Bước merge vào `develop` và gắn tag `cp-02-flows-approved` được **tạm hoãn theo chỉ đạo của Tech Lead/User** (*"Chưa vội merge, để mai tôi kiểm tra lại"*).
