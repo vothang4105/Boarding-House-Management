@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2720 945" width="2720" height="945" style="background-color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+
+<defs>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08" />
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706" />
+    </marker>
+</defs>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.8" fill="#F1F5F9" />
+</pattern>
+<rect width="100%" height="100%" fill="url(#grid)" />
+
+
+<g transform="translate(30, 18)">
+    <rect x="0" y="0" width="2660" height="66" rx="8" fill="#1E293B" filter="url(#shadow)"/>
+    <rect x="0" y="0" width="8" height="66" rx="3" fill="#DC2626" />
+    <text x="24" y="28" fill="#FFFFFF" font-size="18" font-weight="700">MBHMS - BPMN 2.0 DIAGRAM 03: QUY TRÌNH BÁO CÁO &amp; XỬ LÝ SỰ CỐ / BẢO TRÌ (INCIDENT TICKETS)</text>
+    <text x="24" y="49" fill="#94A3B8" font-size="12.5">Bao phủ: UC-09 | FR-30, FR-31, FR-32, FR-33, FR-34 (1–5 sao), FR-35, FR-36, FR-37 | Quy tắc: BR-14 (Manager Scope), NFR-07 (&lt;= 3 chạm), NFR-08 (&gt;= 360px)</text>
+    <rect x="2470" y="16" width="170" height="34" rx="6" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+    <text x="2555" y="38" fill="#FCA5A5" font-size="12" font-weight="700" text-anchor="middle">BPMN 2.0 Standard</text>
+</g>
+
+<rect x="30" y="100" width="40" height="760" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+<text x="55" y="480" fill="#FFFFFF" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(-90, 55, 480)">HỆ THỐNG QUẢN LÝ NHÀ TRỌ MINI (MBHMS) - POOL XỬ LÝ SỰ CỐ</text>
+<rect x="70" y="100" width="2620" height="210" fill="#FAF5FF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="100" width="80" height="210" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="100" width="6" height="210" fill="#7C3AED"/>
+<g transform="rotate(-90, 113, 205.0)">
+<text x="113" y="201.5" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">Khách thuê</text>
+<text x="113" y="216.5" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">(Tenant)</text>
+</g>
+<rect x="70" y="310" width="2620" height="310" fill="#F0FDF4" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="310" width="80" height="310" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="310" width="6" height="310" fill="#059669"/>
+<g transform="rotate(-90, 113, 465.0)">
+<text x="113" y="461.5" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">Hệ thống MBHMS</text>
+<text x="113" y="476.5" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">(.NET 10 &amp; Resend)</text>
+</g>
+<rect x="70" y="620" width="2620" height="240" fill="#EFF6FF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="620" width="80" height="240" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="620" width="6" height="240" fill="#2563EB"/>
+<g transform="rotate(-90, 113, 740.0)">
+<text x="113" y="729.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">Quản lý / Chủ trọ</text>
+<text x="113" y="744.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">(Manager / Owner)</text>
+<text x="113" y="759.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">[BR-14]</text>
+</g>
+<circle cx="193" cy="200" r="18" fill="#ECFDF5" stroke="#16A34A" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="193" y="234" fill="#0F172A" font-size="10.2" font-weight="600" text-anchor="middle">Phát hiện</text>
+<text x="193" y="246" fill="#0F172A" font-size="10.2" font-weight="600" text-anchor="middle">sự cố</text>
+<rect x="250" y="162" width="185" height="76" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="264" cy="174" r="4" fill="none" stroke="#7C3AED" stroke-width="1.5"/>
+<path d="M 258 184 C 258 179, 270 179, 270 184" fill="none" stroke="#7C3AED" stroke-width="1.5"/>
+<text x="346.5" y="190.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Gửi báo cáo sự cố</text>
+<text x="346.5" y="204.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(&lt;= 3 chạm NFR-07, &gt;= 360px</text>
+<text x="346.5" y="217.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">NFR-08, &lt;= 3 ảnh FR-30)</text>
+<rect x="460" y="385" width="180" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="474" cy="399" r="5" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="474" cy="399" r="2" fill="#059669"/>
+<text x="554.0" y="409.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Lưu Tickets (Status = NEW,</text>
+<text x="554.0" y="423.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Severity, ImageKey1..3)</text>
+<text x="554.0" y="436.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(FR-31)</text>
+<circle cx="693" cy="419" r="18" fill="#FFFBEB" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="693" cy="419" r="14.5" fill="none" stroke="#D97706" stroke-width="1.2"/>
+<rect x="685" y="414" width="16" height="10" fill="#D97706" rx="1"/>
+<polyline points="685,414 693,420 701,414" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="693" y="452" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">In-app Alert (FR-36)</text>
+<text x="693" y="464" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">Manager (BR-14) &amp; Owner</text>
+<rect x="710" y="695" width="180" height="68" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="724" cy="707" r="4" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<path d="M 718 717 C 718 712, 730 712, 730 717" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<text x="804.0" y="719.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Lọc Ticket theo dãy,</text>
+<text x="804.0" y="733.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">trạng thái &amp; mức độ</text>
+<text x="804.0" y="746.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(BR-14, FR-32)</text>
+<rect x="935" y="695" width="190" height="68" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="949" cy="707" r="4" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<path d="M 943 717 C 943 712, 955 712, 955 717" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<text x="1034.0" y="719.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Chuyển IN_PROGRESS &amp;</text>
+<text x="1034.0" y="733.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Thêm bình luận vào</text>
+<text x="1034.0" y="746.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">TicketComments (FR-33)</text>
+<rect x="945" y="385" width="175" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="959" cy="399" r="5" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="959" cy="399" r="2" fill="#059669"/>
+<text x="1036.5" y="416.25" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Cập nhật Tickets &amp;</text>
+<text x="1036.5" y="429.75" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">TicketComments vào DB</text>
+<polygon points="1180,395 1204,419 1180,443 1156,419" fill="#FFFBEB" stroke="#059669" stroke-width="2" filter="url(#shadow)"/>
+<line x1="1180" y1="409" x2="1180" y2="429" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+<line x1="1170" y1="419" x2="1190" y2="419" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+<text x="1180" y="387" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Gửi đồng thời</text>
+<circle cx="1263" cy="373" r="18" fill="#FFFBEB" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="1263" cy="373" r="14.5" fill="none" stroke="#D97706" stroke-width="1.2"/>
+<rect x="1255" y="368" width="16" height="10" fill="#D97706" rx="1"/>
+<polyline points="1255,368 1263,374 1271,368" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="1263" y="345" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">In-app (FR-36)</text>
+<circle cx="1263" cy="463" r="18" fill="#FFFBEB" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="1263" cy="463" r="14.5" fill="none" stroke="#D97706" stroke-width="1.2"/>
+<rect x="1255" y="458" width="16" height="10" fill="#D97706" rx="1"/>
+<polyline points="1255,458 1263,464 1271,458" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="1263" y="496" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">Email (FR-35, FR-37)</text>
+<polygon points="1350,395 1374,419 1350,443 1326,419" fill="#FFFBEB" stroke="#059669" stroke-width="2" filter="url(#shadow)"/>
+<line x1="1350" y1="409" x2="1350" y2="429" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+<line x1="1340" y1="419" x2="1360" y2="419" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+<polygon points="1420,705 1444,729 1420,753 1396,729" fill="#FFFBEB" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+<line x1="1412" y1="721" x2="1428" y2="737" stroke="#D97706" stroke-width="2.8" stroke-linecap="round"/>
+<line x1="1428" y1="721" x2="1412" y2="737" stroke="#D97706" stroke-width="2.8" stroke-linecap="round"/>
+<text x="1420" y="685" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Đã khắc phục</text>
+<text x="1420" y="697" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">xong?</text>
+<rect x="1515" y="695" width="185" height="68" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="1529" cy="707" r="4" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<path d="M 1523 717 C 1523 712, 1535 712, 1535 717" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<text x="1611.5" y="719.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Chuyển Status =</text>
+<text x="1611.5" y="733.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">RESOLVED -&gt; CLOSED</text>
+<text x="1611.5" y="746.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(FR-31)</text>
+<rect x="1745" y="385" width="185" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="1759" cy="399" r="5" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="1759" cy="399" r="2" fill="#059669"/>
+<text x="1841.5" y="416.25" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Lưu Tickets CLOSED</text>
+<text x="1841.5" y="429.75" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">&amp; ResolvedAt</text>
+<circle cx="1993" cy="419" r="18" fill="#FFFBEB" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="1993" cy="419" r="14.5" fill="none" stroke="#D97706" stroke-width="1.2"/>
+<rect x="1985" y="414" width="16" height="10" fill="#D97706" rx="1"/>
+<polyline points="1985,414 1993,420 2001,414" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="1993" y="452" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">Thông báo Ticket</text>
+<text x="1993" y="464" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">đã đóng (FR-35)</text>
+<polygon points="2070,176 2094,200 2070,224 2046,200" fill="#FFFBEB" stroke="#7C3AED" stroke-width="2" filter="url(#shadow)"/>
+<line x1="2062" y1="192" x2="2078" y2="208" stroke="#7C3AED" stroke-width="2.8" stroke-linecap="round"/>
+<line x1="2078" y1="192" x2="2062" y2="208" stroke="#7C3AED" stroke-width="2.8" stroke-linecap="round"/>
+<text x="2070" y="238" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Đánh giá 1–5 sao?</text>
+<text x="2070" y="250" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">(FR-34)</text>
+<circle cx="2268" cy="146" r="18" fill="#F8FAFC" stroke="#64748B" stroke-width="4.2" filter="url(#shadow)"/>
+<text x="2268" y="180" fill="#0F172A" font-size="10.2" font-weight="700" text-anchor="middle">Kết thúc</text>
+<text x="2268" y="192" fill="#0F172A" font-size="10.2" font-weight="700" text-anchor="middle">(Bỏ qua)</text>
+<rect x="2175" y="210" width="180" height="66" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2189" cy="222" r="4" fill="none" stroke="#7C3AED" stroke-width="1.5"/>
+<path d="M 2183 232 C 2183 227, 2195 227, 2195 232" fill="none" stroke="#7C3AED" stroke-width="1.5"/>
+<text x="2269.0" y="233.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Chấm điểm 1–5 sao &amp;</text>
+<text x="2269.0" y="247.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Nhập RatingComment</text>
+<text x="2269.0" y="260.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(FR-34)</text>
+<rect x="2390" y="385" width="175" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2404" cy="399" r="5" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="2404" cy="399" r="2" fill="#059669"/>
+<text x="2481.5" y="409.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Lưu Rating &amp;</text>
+<text x="2481.5" y="423.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">RatingComment</text>
+<text x="2481.5" y="436.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">vào Tickets</text>
+<circle cx="2628" cy="419" r="18" fill="#ECFDF5" stroke="#059669" stroke-width="4.2" filter="url(#shadow)"/>
+<text x="2628" y="453" fill="#0F172A" font-size="10.2" font-weight="700" text-anchor="middle">Hoàn tất xử lý</text>
+<text x="2628" y="465" fill="#0F172A" font-size="10.2" font-weight="700" text-anchor="middle">&amp; Đánh giá</text>
+<polyline points="211,200 250,200" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="435,200 550,200 550,385" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="640,419 675,419" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="693,437 693,729 710,729" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="890,729 935,729" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1030,695 1030,453" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1120,419 1155,419" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1180,394 1180,373 1245,373" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1180,444 1180,463 1245,463" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1281,373 1350,373 1350,394" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1281,463 1350,463 1350,444" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1375,419 1420,419 1420,704" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1420,754 1420,818 1030,818 1030,763" fill="none" stroke="#D97706" stroke-width="1.7" marker-end="url(#arrowAmber)" stroke-linejoin="round"/>
+<rect x="1120.0" y="808" width="210.0" height="18" rx="4" fill="#FFFFFF" stroke="#D97706" stroke-width="0.6" opacity="0.95"/>
+<text x="1225" y="821" fill="#D97706" font-size="9.8" font-weight="700" text-anchor="middle">Chưa xong (Cập nhật tiến độ tiếp)</text>
+<polyline points="1445,729 1515,729" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<rect x="1453.0" y="702" width="54.0" height="18" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="0.6" opacity="0.95"/>
+<text x="1480" y="715" fill="#059669" font-size="9.8" font-weight="700" text-anchor="middle">Đã xong</text>
+<polyline points="1700,729 1837,729 1837,453" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1930,419 1975,419" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1993,401 1993,200 2045,200" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="2070,175 2070,146 2250,146" fill="none" stroke="#64748B" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<rect x="2131.0" y="136" width="48.0" height="18" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="0.6" opacity="0.95"/>
+<text x="2155" y="149" fill="#64748B" font-size="9.8" font-weight="700" text-anchor="middle">Bỏ qua</text>
+<polyline points="2095,200 2135,200 2135,243 2175,243" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<rect x="2105.0" y="212" width="60.0" height="18" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="0.6" opacity="0.95"/>
+<text x="2135" y="225" fill="#059669" font-size="9.8" font-weight="700" text-anchor="middle">Đánh giá</text>
+<polyline points="2355,243 2477,243 2477,385" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="2565,419 2610,419" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+
+<g transform="translate(30, 880)">
+    <rect x="0" y="0" width="2660" height="45" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="20" y="27" fill="#334155" font-size="11.5" font-weight="600">MBHMS BPMN 2.0 • Vòng đời Ticket 4 trạng thái: NEW → IN_PROGRESS → RESOLVED → CLOSED • Hỗ trợ đính kèm tối đa 3 ảnh &amp; Đánh giá 1–5 sao</text>
+    <text x="2640" y="27" fill="#059669" font-size="11.5" font-weight="700" text-anchor="end">Khớp ERD CP-01 (Tickets, TicketComments, Notifications) &amp; BR-14</text>
+</g>
+
+</svg>

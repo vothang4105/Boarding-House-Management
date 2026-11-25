@@ -1336,3 +1336,75 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 ### 5. Đánh giá sẵn sàng cho Ngày 15 (DAY-015)
 - Đã hoàn tất 2/5 sơ đồ BPMN 2.0 quan trọng nhất (Onboarding và Monthly Billing tích hợp Offline-first & SePay VietQR).
 - Sẵn sàng chuyển sang **Ngày 15 (DAY-015):** Thiết kế 3 sơ đồ BPMN 2.0 còn lại (*Xử lý sự cố Tickets, Gia hạn hợp đồng, Chấm dứt hợp đồng trước hạn*) và tiến hành nghiệm thu tổng thể **Checkpoint 2 (CP-02)** để khóa toàn bộ Use Cases, Sequence Diagrams và BPMN Flows.
+
+
+## [DAY-015] - 2026-11-26 - Vẽ 3 Sơ Đồ BPMN 2.0 Còn Lại & Chốt Checkpoint 2 (CP-02)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-015
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), 10 Use Cases (`01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`), `docs/planning/daily-plans/DAY-015.md`
+- **Mốc bàn giao:** Hoàn thiện trọn bộ 5/5 sơ đồ BPMN 2.0, nghiệm thu **Checkpoint 2 (CP-02)**, merge vào `develop` và gắn Git Tag **`cp-02-flows-approved`**.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Chốt Mục tiêu Ngày 15 (08:30 – 09:00)
+- Tiếp tục thực hiện trên nhánh `docs/cp2-usecases-flows`, thiết lập danh sách 4 công việc Ngày 15 sang trạng thái thực thi.
+
+#### Task 2: Deep Work 1 – Vẽ BPMN 3 (Xử lý sự cố) & BPMN 4 (Gia hạn hợp đồng) (09:00 – 12:00)
+- **BPMN 3 – Quy trình Báo cáo & Xử lý Sự cố (`bpmn_03_ticket_handling.bpmn` & `.svg`):**
+  - **3 Swimlanes:** `Khách thuê (Tenant)`, `Hệ thống MBHMS`, `Quản lý / Chủ trọ (Manager/Owner - BR-14)`.
+  - Mô hình hóa từ gửi báo cáo sự cố ($\le 3$ chạm `NFR-07`, từ `360px` `NFR-08`, tối đa 3 ảnh `FR-30`) $\rightarrow$ Lưu `Tickets (NEW)` & bắn In-app Alert (`FR-36`) $\rightarrow$ Lọc ticket theo dãy `BR-14` (`FR-32`), chuyển `IN_PROGRESS` và vòng lặp cập nhật bình luận `TicketComments` (`FR-33`) gửi song song Email + In-app (`FR-35`, `FR-37`) $\rightarrow$ `RESOLVED` $\rightarrow$ `CLOSED` $\rightarrow$ Gateway (`X`) đánh giá chất lượng `1–5` sao (`FR-34`).
+- **BPMN 4 – Quy trình Gia hạn Hợp đồng (`bpmn_04_contract_renewal.bpmn` & `.svg`):**
+  - **3 Swimlanes:** `Hệ thống MBHMS (Hangfire Cronjob & API)`, `Quản lý / Chủ trọ (Manager/Owner - BR-14)`, `Khách thuê (Tenant)`.
+  - Mô hình hóa **Timer Event** hằng ngày (`Asia/Ho_Chi_Minh` – `NFR-13`) quét hợp đồng `ACTIVE` còn $\le 30$ ngày (`FR-13`) $\rightarrow$ **Parallel Gateway (`+`)** nhắc đồng thời qua Email (`FR-37`) & In-app (`FR-36`) $\rightarrow$ Gateway (`X`) Khách có đồng ý gia hạn? (Không: ghi nhận chờ trả phòng; Có: tạo bản ghi `Contracts` mới nối tiếp qua `PreviousContractId` giữ lịch sử – `FR-10`, tải PDF ký $\le 10\text{MB}$ via Signed URL – `FR-09`, `NFR-06`, Tenant xem chỉ đọc `FR-14`).
+
+#### Task 3: Deep Work 2 – Vẽ BPMN 5 (Chấm dứt hợp đồng) & Xuất Bản vẽ (13:30 – 15:30)
+- **BPMN 5 – Quy trình Chấm dứt Hợp đồng (`bpmn_05_contract_termination.bpmn` & `.svg`):**
+  - **3 Swimlanes:** `Khách thuê (Tenant)`, `Quản lý / Chủ trọ (Manager/Owner - BR-14)`, `Hệ thống MBHMS`.
+  - Mô hình hóa nhập `TerminationReason` & `ActualEndDate` (`FR-11`) $\rightarrow$ Tính số ngày báo trước theo `Asia/Ho_Chi_Minh` (`NFR-13`) $\rightarrow$ Gateway (`X`) mốc 30 ngày (`BR-11`): hoàn `100%` cọc (`RefundedDepositAmount = DepositAmount`) hoặc phạt `50%` (`DepositAmount * 50%`) $\rightarrow$ Rà soát công nợ/hóa đơn chưa trả $\rightarrow$ **Parallel Gateway (`+`)** chạy đồng thời 3 tác vụ: cập nhật `Contracts = TERMINATED`, ghi `AuditLogs` (`OldValues`/`NewValues` – `NFR-11`), giải phóng `Rooms` về `EMPTY`/`MAINTENANCE` (`FR-04`) + gửi thông báo thanh lý (`FR-36`).
+
+#### Task 4: Checkpoint 2 (CP-02) – Kiểm duyệt Cụm Luồng Nghiệp vụ & Cập nhật RTM (15:30 – 17:00)
+- **Kiểm đếm Deliverables CP-02:** Đủ `1 Use Case Diagram (.puml/.svg) + 10 Use Cases` (Ngày 12), `3 Sequence Diagrams (.puml/.svg)` (Ngày 13), và `5 BPMN 2.0 Diagrams (.bpmn/.svg)` (Ngày 14–15).
+- **Đồng nhất SePay (`CR-01`):** Quét toàn bộ thư mục `docs/diagrams/`, `docs/use-cases/` và `docs/requirements/RTM.md` xác nhận **0 kết quả chứa `VNPay`**.
+- **Đối soát ngược ERD (`erd.dbml`):** Tất cả thực thể, cột (`PreviousContractId`, `ActualEndDate`, `TerminationReason`, `RefundedDepositAmount`, `TicketComments`, `Rating`, `ClientSyncId`, `ExternalTransactionId`, `AuditLogs`) đã đồng bộ 100% với CP-01, không phát sinh thiếu sót.
+- **Cập nhật RTM:** Bổ sung `BPMN-03`, `BPMN-04`, `BPMN-05` vào Mục `2.11` và thêm **Mục 7: Mốc Kiểm Soát Checkpoint 2 (CP-02 Approved)** vào [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+
+#### Task 5: Nghiệm thu Cuối ngày, Merge vào `develop` & Đóng dấu Git Tag `cp-02-flows-approved` (17:00 – 17:30)
+- Hoàn tất Quality Gate, Scope Audit, commit trên `docs/cp2-usecases-flows`, merge `--no-ff` vào `develop` và tạo Git Tag **`cp-02-flows-approved`**.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-015.md` | Kế hoạch thực hiện chi tiết Ngày 15 (3 BPMN còn lại & CP-02) |
+| ✅ Create | `docs/diagrams/bpmn_03_ticket_handling.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Xử lý Sự cố / Bảo trì |
+| ✅ Create | `docs/diagrams/bpmn_03_ticket_handling.svg` | Bản vẽ vector SVG: Quy trình Xử lý Sự cố (3 Swimlanes) |
+| ✅ Create | `docs/diagrams/bpmn_04_contract_renewal.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Gia hạn Hợp đồng |
+| ✅ Create | `docs/diagrams/bpmn_04_contract_renewal.svg` | Bản vẽ vector SVG: Quy trình Gia hạn Hợp đồng (Timer 30 ngày) |
+| ✅ Create | `docs/diagrams/bpmn_05_contract_termination.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Chấm dứt Hợp đồng |
+| ✅ Create | `docs/diagrams/bpmn_05_contract_termination.svg` | Bản vẽ vector SVG: Quy trình Chấm dứt Hợp đồng (BR-11, AuditLogs) |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung BPMN-03..05 (Mục 2.11) & Mốc Checkpoint 2 (Mục 7) |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 15 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate & CP-02 Checklist)
+
+- **Kiểm tra chuẩn XML (`.bpmn` & `.svg`) & Từ khóa `CR-01`:** Toàn bộ 10 tệp BPMN (`.bpmn`/`.svg`) hợp lệ XML (0 lỗi cú pháp); 0 kết quả chứa `VNPay` trên toàn bộ tài liệu CP-02.
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build --prefix frontend` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-015.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu DoD & CP-02:** Đạt **11/11 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 16 (DAY-016)
+- Cụm tài liệu Use Cases (1 diagram + 10 đặc tả), Sequence Diagrams (3 sơ đồ) và BPMN 2.0 (5 sơ đồ) đã vượt qua kiểm duyệt **Checkpoint 2 (`cp-02-flows-approved`)** và hợp nhất sạch sẽ vào nhánh `develop`.
+- Sẵn sàng bước sang **Ngày 16 (DAY-016):** Thiết kế Low-fi Wireframes cho **Chủ trọ (Owner)** và **Quản lý dãy (Manager)** trên Figma (hoặc cấu trúc wireframes), bám sát 100% luồng nghiệp vụ đã chốt ở CP-02.

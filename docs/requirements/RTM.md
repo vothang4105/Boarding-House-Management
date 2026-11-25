@@ -152,6 +152,9 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **BPMN-01** | Quy trình Tiếp nhận Khách thuê Mới & Ký Hợp đồng | Guest, Manager/Owner, Hệ thống MBHMS, Tenant | FR-04, FR-07, FR-08, FR-09, FR-12, FR-14, FR-36, FR-44, FR-45 | BR-05, BR-06, BR-10, BR-12, BR-13, BR-14, NFR-06, NFR-07, NFR-12 | `docs/diagrams/bpmn_01_onboarding.bpmn`<br>`docs/diagrams/bpmn_01_onboarding.svg` |
 | **BPMN-02** | Quy trình Chốt Chỉ số Điện Offline, Sinh Hóa đơn & Thanh toán SePay | Manager/Owner, Hệ thống MBHMS, Tenant, Cổng SePay | FR-15..FR-19, FR-21..FR-29, FR-36, FR-37, CR-01 | BR-01..05, BR-07, BR-08, BR-09, BR-14, CR-01, NFR-02, NFR-09, NFR-11, NFR-12, NFR-13 | `docs/diagrams/bpmn_02_monthly_billing.bpmn`<br>`docs/diagrams/bpmn_02_monthly_billing.svg` |
+| **BPMN-03** | Quy trình Báo cáo & Xử lý Sự cố / Bảo trì | Tenant, Hệ thống MBHMS, Manager/Owner | FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-36, FR-37 | BR-14, NFR-07, NFR-08 | `docs/diagrams/bpmn_03_ticket_handling.bpmn`<br>`docs/diagrams/bpmn_03_ticket_handling.svg` |
+| **BPMN-04** | Quy trình Nhắc Hết hạn & Gia hạn Hợp đồng Thuê phòng | Hệ thống MBHMS, Manager/Owner, Tenant | FR-09, FR-10, FR-13, FR-14, FR-36, FR-37 | BR-14, NFR-06, NFR-13 | `docs/diagrams/bpmn_04_contract_renewal.bpmn`<br>`docs/diagrams/bpmn_04_contract_renewal.svg` |
+| **BPMN-05** | Quy trình Chấm dứt Hợp đồng & Hoàn / Phạt Tiền Cọc | Tenant, Manager/Owner, Hệ thống MBHMS | FR-04, FR-11, FR-36 | BR-11, BR-14, NFR-11, NFR-13 | `docs/diagrams/bpmn_05_contract_termination.bpmn`<br>`docs/diagrams/bpmn_05_contract_termination.svg` |
 
 ---
 
@@ -219,3 +222,17 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
   - Snapshot trực tiếp đơn giá và số lượng dịch vụ trên `Invoices` (BR-01 đến BR-05).
   - Áp dụng `Soft Delete` (`IsDeleted`) đồng bộ kết hợp bảng `AuditLogs` (NFR-11).
   - Composite Indexes: `Rooms(BuildingId, Status)`, `Invoices(BillingMonth, Status)`, `Notifications(UserId, IsRead)`.
+
+---
+
+## 7. Mốc Kiểm Soát Checkpoint 2: Cụm Luồng Nghiệp Vụ & Tương Tác Hệ Thống (CP-02 Approved)
+
+- **Trạng thái:** ✅ **ĐÃ NGHIỆM THU (APPROVED - 2026-11-26)** | **Git Tag:** `cp-02-flows-approved`
+- **Tài liệu bàn giao hoàn chỉnh (Ngày 12 – Ngày 15):**
+  - **Use Case Diagram & Đặc tả:** `docs/diagrams/use-case-overview.puml/.svg` và 10 Use Cases (`docs/use-cases/01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`).
+  - **3 Sequence Diagrams (PlantUML + SVG):** `seq_01_auth_rbac`, `seq_02_auto_billing`, `seq_03_sepay_payment`.
+  - **5 BPMN 2.0 Diagrams (`.bpmn` + `.svg`):** `bpmn_01_onboarding`, `bpmn_02_monthly_billing`, `bpmn_03_ticket_handling`, `bpmn_04_contract_renewal`, `bpmn_05_contract_termination`.
+- **Kết quả kiểm duyệt CP-02:**
+  - 100% tên bảng, cột và enum trạng thái khớp hoàn toàn với `docs/diagrams/erd.dbml` (CP-01), không phát sinh bảng/cột bị thiếu.
+  - 100% đồng nhất sang **SePay VietQR & Webhook (`CR-01`)** (0 từ khóa `VNPay` trong toàn bộ hồ sơ thiết kế).
+  - Bao phủ trọn vẹn các ngoại lệ trọng yếu: sức chứa 1/2/4 (`BR-10`), phạt cọc 50% trước 30 ngày (`BR-11`), đổi `Rooms -> OCCUPIED` (`FR-12`), sinh hóa đơn ngày 28 `< 30s` (`BR-07`, `NFR-02`), quá hạn sau ngày 05 (`BR-08`), và nhập điện Offline `Dexie.js` (`ClientSyncId`, `NFR-09`).

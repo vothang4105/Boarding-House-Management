@@ -1,0 +1,350 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_TicketHandling"
+                  targetNamespace="http://mbhms.local/bpmn/ticket-handling">
+  <bpmn:collaboration id="Collaboration_TicketHandling">
+    <bpmn:participant id="Participant_MBHMS_Tickets"
+                      name="Quy trình Báo cáo &amp; Xử lý Sự cố / Bảo trì (MBHMS)"
+                      processRef="Process_TicketHandling" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_TicketHandling" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Tickets">
+      <bpmn:lane id="Lane_Tenant" name="Khách thuê (Tenant)">
+        <bpmn:flowNodeRef>Start_IssueFound</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CreateTicket</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_WantRating</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_SkipRating</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitRating</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_System" name="Hệ thống MBHMS">
+        <bpmn:flowNodeRef>Task_SaveTicketNew</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Msg_NotifyNewTicket</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateTicketNotify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_NotifySplit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Msg_LoopInApp</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Msg_LoopEmail</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_NotifyJoin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SaveClosed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Msg_NotifyClosed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SaveRating</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_TicketRated</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Staff" name="Quản lý / Chủ trọ (Manager/Owner - BR-14)">
+        <bpmn:flowNodeRef>Task_FilterReviewTicket</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_InProgressComment</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_IssueFixed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ResolveAndClose</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_IssueFound" name="Phát hiện sự cố phòng">
+      <bpmn:outgoing>Flow_01</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:userTask id="Task_CreateTicket" name="Gửi báo cáo sự cố (&lt;=3 chạm NFR-07, &gt;=360px NFR-08, tối đa 3 ảnh FR-30)">
+      <bpmn:incoming>Flow_01</bpmn:incoming>
+      <bpmn:outgoing>Flow_02</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="Task_SaveTicketNew" name="Lưu Tickets (Status = NEW, Severity, ImageKey1..3 - FR-31)">
+      <bpmn:incoming>Flow_02</bpmn:incoming>
+      <bpmn:outgoing>Flow_03</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:intermediateThrowEvent id="Msg_NotifyNewTicket" name="Bắn In-app Alert tới Manager (BR-14) &amp; Owner (FR-36)">
+      <bpmn:incoming>Flow_03</bpmn:incoming>
+      <bpmn:outgoing>Flow_04</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_NewTicket" />
+    </bpmn:intermediateThrowEvent>
+
+    <bpmn:userTask id="Task_FilterReviewTicket" name="Lọc danh sách Ticket theo dãy/trạng thái/mức độ (BR-14, FR-32)">
+      <bpmn:incoming>Flow_04</bpmn:incoming>
+      <bpmn:outgoing>Flow_05</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:userTask id="Task_InProgressComment" name="Chuyển Status = IN_PROGRESS &amp; Thêm bình luận TicketComments (FR-33)">
+      <bpmn:incoming>Flow_05</bpmn:incoming>
+      <bpmn:incoming>Flow_LoopBack</bpmn:incoming>
+      <bpmn:outgoing>Flow_06</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="Task_UpdateTicketNotify" name="Cập nhật Tickets &amp; TicketComments vào DB">
+      <bpmn:incoming>Flow_06</bpmn:incoming>
+      <bpmn:outgoing>Flow_07</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:parallelGateway id="Gw_NotifySplit" name="Gửi thông báo đồng thời">
+      <bpmn:incoming>Flow_07</bpmn:incoming>
+      <bpmn:outgoing>Flow_BrInApp</bpmn:outgoing>
+      <bpmn:outgoing>Flow_BrEmail</bpmn:outgoing>
+    </bpmn:parallelGateway>
+
+    <bpmn:intermediateThrowEvent id="Msg_LoopInApp" name="Gửi In-app Notification (FR-36)">
+      <bpmn:incoming>Flow_BrInApp</bpmn:incoming>
+      <bpmn:outgoing>Flow_JnInApp</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_LoopInApp" />
+    </bpmn:intermediateThrowEvent>
+
+    <bpmn:intermediateThrowEvent id="Msg_LoopEmail" name="Gửi Email cập nhật tiến độ qua Resend (FR-35, FR-37)">
+      <bpmn:incoming>Flow_BrEmail</bpmn:incoming>
+      <bpmn:outgoing>Flow_JnEmail</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_LoopEmail" />
+    </bpmn:intermediateThrowEvent>
+
+    <bpmn:parallelGateway id="Gw_NotifyJoin" name="Đồng bộ">
+      <bpmn:incoming>Flow_JnInApp</bpmn:incoming>
+      <bpmn:incoming>Flow_JnEmail</bpmn:incoming>
+      <bpmn:outgoing>Flow_08</bpmn:outgoing>
+    </bpmn:parallelGateway>
+
+    <bpmn:exclusiveGateway id="Gw_IssueFixed" name="Đã khắc phục xong?">
+      <bpmn:incoming>Flow_08</bpmn:incoming>
+      <bpmn:outgoing>Flow_LoopBack</bpmn:outgoing>
+      <bpmn:outgoing>Flow_FixedYes</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:userTask id="Task_ResolveAndClose" name="Chuyển Status = RESOLVED -&gt; CLOSED (FR-31)">
+      <bpmn:incoming>Flow_FixedYes</bpmn:incoming>
+      <bpmn:outgoing>Flow_09</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="Task_SaveClosed" name="Cập nhật Tickets (Status = CLOSED, ResolvedAt)">
+      <bpmn:incoming>Flow_09</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:intermediateThrowEvent id="Msg_NotifyClosed" name="Gửi thông báo Ticket đã đóng tới Khách thuê (FR-35)">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_NotifyClosed" />
+    </bpmn:intermediateThrowEvent>
+
+    <bpmn:exclusiveGateway id="Gw_WantRating" name="Đánh giá chất lượng? (FR-34)">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_SkipRating</bpmn:outgoing>
+      <bpmn:outgoing>Flow_DoRating</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:endEvent id="End_SkipRating" name="Kết thúc (Bỏ qua đánh giá)">
+      <bpmn:incoming>Flow_SkipRating</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:userTask id="Task_SubmitRating" name="Chấm điểm 1–5 sao &amp; Nhập RatingComment (FR-34)">
+      <bpmn:incoming>Flow_DoRating</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="Task_SaveRating" name="Lưu Rating &amp; RatingComment vào bảng Tickets">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="End_TicketRated" name="Hoàn tất xử lý &amp; đánh giá Ticket">
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_01" sourceRef="Start_IssueFound" targetRef="Task_CreateTicket" />
+    <bpmn:sequenceFlow id="Flow_02" sourceRef="Task_CreateTicket" targetRef="Task_SaveTicketNew" />
+    <bpmn:sequenceFlow id="Flow_03" sourceRef="Task_SaveTicketNew" targetRef="Msg_NotifyNewTicket" />
+    <bpmn:sequenceFlow id="Flow_04" sourceRef="Msg_NotifyNewTicket" targetRef="Task_FilterReviewTicket" />
+    <bpmn:sequenceFlow id="Flow_05" sourceRef="Task_FilterReviewTicket" targetRef="Task_InProgressComment" />
+    <bpmn:sequenceFlow id="Flow_06" sourceRef="Task_InProgressComment" targetRef="Task_UpdateTicketNotify" />
+    <bpmn:sequenceFlow id="Flow_07" sourceRef="Task_UpdateTicketNotify" targetRef="Gw_NotifySplit" />
+    <bpmn:sequenceFlow id="Flow_BrInApp" sourceRef="Gw_NotifySplit" targetRef="Msg_LoopInApp" />
+    <bpmn:sequenceFlow id="Flow_BrEmail" sourceRef="Gw_NotifySplit" targetRef="Msg_LoopEmail" />
+    <bpmn:sequenceFlow id="Flow_JnInApp" sourceRef="Msg_LoopInApp" targetRef="Gw_NotifyJoin" />
+    <bpmn:sequenceFlow id="Flow_JnEmail" sourceRef="Msg_LoopEmail" targetRef="Gw_NotifyJoin" />
+    <bpmn:sequenceFlow id="Flow_08" sourceRef="Gw_NotifyJoin" targetRef="Gw_IssueFixed" />
+    <bpmn:sequenceFlow id="Flow_LoopBack" name="Chưa xong (Phản hồi tiếp)" sourceRef="Gw_IssueFixed" targetRef="Task_InProgressComment" />
+    <bpmn:sequenceFlow id="Flow_FixedYes" name="Đã sửa xong" sourceRef="Gw_IssueFixed" targetRef="Task_ResolveAndClose" />
+    <bpmn:sequenceFlow id="Flow_09" sourceRef="Task_ResolveAndClose" targetRef="Task_SaveClosed" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Task_SaveClosed" targetRef="Msg_NotifyClosed" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Msg_NotifyClosed" targetRef="Gw_WantRating" />
+    <bpmn:sequenceFlow id="Flow_SkipRating" name="Bỏ qua" sourceRef="Gw_WantRating" targetRef="End_SkipRating" />
+    <bpmn:sequenceFlow id="Flow_DoRating" name="Đánh giá 1–5 sao" sourceRef="Gw_WantRating" targetRef="Task_SubmitRating" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="Task_SubmitRating" targetRef="Task_SaveRating" />
+    <bpmn:sequenceFlow id="Flow_13" sourceRef="Task_SaveRating" targetRef="End_TicketRated" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_TicketHandling">
+    <bpmndi:BPMNPlane id="BPMNPlane_TicketHandling" bpmnElement="Collaboration_TicketHandling">
+      <bpmndi:BPMNShape id="Shape_Part_Tickets" bpmnElement="Participant_MBHMS_Tickets" isHorizontal="true">
+        <dc:Bounds x="30" y="100" width="2660" height="760" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Tenant" bpmnElement="Lane_Tenant" isHorizontal="true">
+        <dc:Bounds x="70" y="100" width="2620" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_System" bpmnElement="Lane_System" isHorizontal="true">
+        <dc:Bounds x="70" y="310" width="2620" height="310" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Staff" bpmnElement="Lane_Staff" isHorizontal="true">
+        <dc:Bounds x="70" y="620" width="2620" height="240" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Start_IssueFound" bpmnElement="Start_IssueFound">
+        <dc:Bounds x="175" y="182" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CreateTicket" bpmnElement="Task_CreateTicket">
+        <dc:Bounds x="250" y="162" width="185" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SaveTicketNew" bpmnElement="Task_SaveTicketNew">
+        <dc:Bounds x="460" y="385" width="180" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Msg_NotifyNewTicket" bpmnElement="Msg_NotifyNewTicket">
+        <dc:Bounds x="675" y="401" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_FilterReviewTicket" bpmnElement="Task_FilterReviewTicket">
+        <dc:Bounds x="710" y="695" width="180" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_InProgressComment" bpmnElement="Task_InProgressComment">
+        <dc:Bounds x="935" y="695" width="190" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_UpdateTicketNotify" bpmnElement="Task_UpdateTicketNotify">
+        <dc:Bounds x="945" y="385" width="175" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_NotifySplit" bpmnElement="Gw_NotifySplit">
+        <dc:Bounds x="1155" y="394" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Msg_LoopInApp" bpmnElement="Msg_LoopInApp">
+        <dc:Bounds x="1245" y="355" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Msg_LoopEmail" bpmnElement="Msg_LoopEmail">
+        <dc:Bounds x="1245" y="445" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_NotifyJoin" bpmnElement="Gw_NotifyJoin">
+        <dc:Bounds x="1325" y="394" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_IssueFixed" bpmnElement="Gw_IssueFixed" isMarkerVisible="true">
+        <dc:Bounds x="1395" y="704" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ResolveAndClose" bpmnElement="Task_ResolveAndClose">
+        <dc:Bounds x="1515" y="695" width="185" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SaveClosed" bpmnElement="Task_SaveClosed">
+        <dc:Bounds x="1745" y="385" width="185" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Msg_NotifyClosed" bpmnElement="Msg_NotifyClosed">
+        <dc:Bounds x="1975" y="401" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_WantRating" bpmnElement="Gw_WantRating" isMarkerVisible="true">
+        <dc:Bounds x="2045" y="175" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_SkipRating" bpmnElement="End_SkipRating">
+        <dc:Bounds x="2250" y="128" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SubmitRating" bpmnElement="Task_SubmitRating">
+        <dc:Bounds x="2175" y="210" width="180" height="66" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SaveRating" bpmnElement="Task_SaveRating">
+        <dc:Bounds x="2390" y="385" width="175" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_TicketRated" bpmnElement="End_TicketRated">
+        <dc:Bounds x="2610" y="401" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Edge_T_01" bpmnElement="Flow_01">
+        <di:waypoint x="211" y="200" />
+        <di:waypoint x="250" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_02" bpmnElement="Flow_02">
+        <di:waypoint x="435" y="200" />
+        <di:waypoint x="550" y="200" />
+        <di:waypoint x="550" y="385" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_03" bpmnElement="Flow_03">
+        <di:waypoint x="640" y="419" />
+        <di:waypoint x="675" y="419" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_04" bpmnElement="Flow_04">
+        <di:waypoint x="693" y="437" />
+        <di:waypoint x="693" y="729" />
+        <di:waypoint x="710" y="729" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_05" bpmnElement="Flow_05">
+        <di:waypoint x="890" y="729" />
+        <di:waypoint x="935" y="729" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_06" bpmnElement="Flow_06">
+        <di:waypoint x="1030" y="695" />
+        <di:waypoint x="1030" y="453" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_07" bpmnElement="Flow_07">
+        <di:waypoint x="1120" y="419" />
+        <di:waypoint x="1155" y="419" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_BrInApp" bpmnElement="Flow_BrInApp">
+        <di:waypoint x="1180" y="394" />
+        <di:waypoint x="1180" y="373" />
+        <di:waypoint x="1245" y="373" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_BrEmail" bpmnElement="Flow_BrEmail">
+        <di:waypoint x="1180" y="444" />
+        <di:waypoint x="1180" y="463" />
+        <di:waypoint x="1245" y="463" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_JnInApp" bpmnElement="Flow_JnInApp">
+        <di:waypoint x="1281" y="373" />
+        <di:waypoint x="1350" y="373" />
+        <di:waypoint x="1350" y="394" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_JnEmail" bpmnElement="Flow_JnEmail">
+        <di:waypoint x="1281" y="463" />
+        <di:waypoint x="1350" y="463" />
+        <di:waypoint x="1350" y="444" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_08" bpmnElement="Flow_08">
+        <di:waypoint x="1375" y="419" />
+        <di:waypoint x="1420" y="419" />
+        <di:waypoint x="1420" y="704" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_LoopBack" bpmnElement="Flow_LoopBack">
+        <di:waypoint x="1420" y="754" />
+        <di:waypoint x="1420" y="815" />
+        <di:waypoint x="1030" y="815" />
+        <di:waypoint x="1030" y="763" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_FixedYes" bpmnElement="Flow_FixedYes">
+        <di:waypoint x="1445" y="729" />
+        <di:waypoint x="1515" y="729" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_09" bpmnElement="Flow_09">
+        <di:waypoint x="1700" y="729" />
+        <di:waypoint x="1837" y="729" />
+        <di:waypoint x="1837" y="453" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_10" bpmnElement="Flow_10">
+        <di:waypoint x="1930" y="419" />
+        <di:waypoint x="1975" y="419" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_11" bpmnElement="Flow_11">
+        <di:waypoint x="1993" y="401" />
+        <di:waypoint x="1993" y="200" />
+        <di:waypoint x="2045" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_SkipRating" bpmnElement="Flow_SkipRating">
+        <di:waypoint x="2070" y="175" />
+        <di:waypoint x="2070" y="146" />
+        <di:waypoint x="2250" y="146" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_DoRating" bpmnElement="Flow_DoRating">
+        <di:waypoint x="2070" y="225" />
+        <di:waypoint x="2070" y="243" />
+        <di:waypoint x="2175" y="243" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_12" bpmnElement="Flow_12">
+        <di:waypoint x="2355" y="243" />
+        <di:waypoint x="2477" y="243" />
+        <di:waypoint x="2477" y="385" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_T_13" bpmnElement="Flow_13">
+        <di:waypoint x="2565" y="419" />
+        <di:waypoint x="2610" y="419" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
