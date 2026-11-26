@@ -180,7 +180,7 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 | **WF-GS-01** | Danh sách Phòng trống Công khai & Bộ lọc | Guest | `360px` | FR-03, FR-04, UC-02 | BR-10, NFR-08, NFR-12 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` |
 | **WF-GS-02** | Chi tiết Phòng trống (5 ảnh, Giá dịch vụ, Sticky CTA) | Guest | `360px` | FR-06, UC-02 | BR-01–05, NFR-07, NFR-12 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` |
 | **WF-GS-03** | Form Đăng ký xem phòng & Trạng thái (Thành công / `AF-02`) | Guest | `360px` | UC-02 (`AF-02`) | NFR-07, NFR-13 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` |
-| **Hi-fi CP-03** | 10+ màn hình Hi-fi `shadcn/ui` & Chốt CP-03 | Tất cả | `1440px` + `360px` | Toàn hệ thống | DESIGN.md, CR-01, BR-14 | ⏳ *Kế hoạch Ngày 18* |
+| **Hi-fi CP-03** | 11 màn hình Hi-Fi `shadcn/ui` PNG 2x & Token Handoff | Tất cả | `1440px` + `360px` | Toàn hệ thống (FR-01–FR-48) | DESIGN.md, CR-01, BR-14, NFR-07, NFR-08, NFR-12 | ✅ **Hi-Fi 2x PNG Done (Ngày 18)**<br>`docs/design/mockups_hifi/01_login.png` – `11_guest_room_detail.png` |
 
 ---
 
@@ -262,3 +262,16 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
   - 100% tên bảng, cột và enum trạng thái khớp hoàn toàn với `docs/diagrams/erd.dbml` (CP-01), không phát sinh bảng/cột bị thiếu.
   - 100% đồng nhất sang **SePay VietQR & Webhook (`CR-01`)** (0 từ khóa `VNPay` trong toàn bộ hồ sơ thiết kế).
   - Bao phủ trọn vẹn các ngoại lệ trọng yếu: sức chứa 1/2/4 (`BR-10`), phạt cọc 50% trước 30 ngày (`BR-11`), đổi `Rooms -> OCCUPIED` (`FR-12`), sinh hóa đơn ngày 28 `< 30s` (`BR-07`, `NFR-02`), quá hạn sau ngày 05 (`BR-08`), và nhập điện Offline `Dexie.js` (`ClientSyncId`, `NFR-09`).
+
+---
+
+## 8. Mốc Kiểm Soát Checkpoint 3: Giao Diện Low-fi & 11 Mockup Hi-Fi (CP-03 Approved)
+
+- **Trạng thái:** ✅ **ĐÃ NGHIỆM THU (APPROVED - 2026-11-27)** | **Nhánh:** `docs/cp3-ui-ux` $\rightarrow$ hợp nhất `develop` (Git Tag: **`cp-03-ui-ux-approved`**)
+- **Tài liệu bàn giao hoàn chỉnh (Ngày 16 – Ngày 18):**
+  - **Low-fi Wireframes (11 bảng SVG + Figma Live):** `docs/design/wireframes_owner_manager/` (`6` bảng Owner/Manager) và `docs/design/wireframes_tenant_guest/` (`5` bảng Tenant/Guest).
+  - **11 Hi-Fi Mockups PNG 2x (`docs/design/mockups_hifi/`):** `01_login.png` đến `11_guest_room_detail.png` (chuẩn `Be Vietnam Pro`, `1440px` & `360px`, bộ Handoff thay thế Figma MCP).
+  - **Design System Tokens:** Khóa đầy đủ 8 Color Styles (`4 trạng thái phòng`, `4 trạng thái hóa đơn`) & bảng ánh xạ Tailwind/`shadcn/ui` trong `DESIGN.md` (Mục `7`) và `frontend/src/app/globals.css`.
+- **Kết quả kiểm duyệt CP-03:**
+  - `100%` màn hình mobile vừa vặn `360px`, không tràn ngang (`NFR-08`), thao tác chính $\le 3$ chạm (`NFR-07`).
+  - `100%` tiếng Việt chuẩn mực (0 mã kỹ thuật trên UI, tách riêng từng ô nhập liệu), tiền tệ `2.500.000₫` (`NFR-12`), đồng nhất **SePay VietQR (`CR-01`)**.

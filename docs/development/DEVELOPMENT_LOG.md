@@ -1531,3 +1531,26 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 - **XML & Clean UI Check:** `5/5` tệp `.svg` hợp lệ chuẩn XML; `0` nhãn kỹ thuật (`FR/BR/NFR`) trên UI; `0` từ khóa `VNPay`.
 - **Kiểm toán Scope:** `powershell -File scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-017.md` $\rightarrow$ **`[SCOPE AUDIT PASSED]`**.
 - **Carry-over / Hành động nối tiếp:** Kéo thả 5 tệp `.svg` trong `docs/design/wireframes_tenant_guest/` vào trang `03 - Tenant & Guest (360px)` trên Figma (`https://www.figma.com/design/RT38JpVcHl4c4frghFCTTn`) và nối dây Prototype thủ công nếu chưa nâng cấp gói Figma MCP trước khi bước sang **Ngày 18** (Mockup Hi-fi `shadcn/ui` & chốt CP-03).
+
+---
+
+## [DAY-018] - 2026-11-27: Hoàn thiện 11 Màn hình Mockup Hi-Fi (Không dùng MCP) & Chuẩn bị Chốt Checkpoint 3 (CP-03)
+
+- **Daily Plan:** [DAY-018.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-018.md)
+- **Branch:** `docs/cp3-ui-ux` *(Đang chờ User xem duyệt `day18_hifi_cp03_review.md` trước khi commit, merge vào `develop` và gắn tag `cp-03-ui-ux-approved`)*
+- **Thực hiện:**
+  1. **Đồng bộ Design Tokens & 8 Local Color Styles (`DESIGN.md`, `frontend/src/app/globals.css`):**
+     - Bổ sung 4 token trạng thái Hóa đơn (`--status-invoice-draft`, `--status-invoice-sent`, `--status-invoice-paid`, `--status-invoice-overdue`) vào `frontend/src/app/globals.css` song song 4 token trạng thái Phòng hiện có.
+     - Cập nhật Mục `3.3` và bổ sung Mục `7` (`Bảng Ánh Xạ Design Tokens & Figma Color Styles (CP-03 Handoff Thay Thế MCP)`) trong `DESIGN.md` làm bảng ánh xạ chuẩn khi làm việc không có Figma MCP.
+  2. **Xuất bộ 11 Màn hình Mockup Hi-Fi độ phân giải 2x (`docs/design/mockups_hifi/01_login.png` .. `11_guest_room_detail.png`):**
+     - Render bằng Headless Chrome (`--force-device-scale-factor=2`) sử dụng font `Be Vietnam Pro`, dữ liệu mẫu tiếng Việt 100% (3 dãy trọ Thủ Đức, `2.500.000₫`, SePay VietQR, không có mã đặc tả kỹ thuật trong UI text).
+     - Cụm Owner & Manager (6 màn hình): `01_login.png` (`2880x1800`), `02_owner_dashboard.png` (`2880x1800`), `03_room_grid.png` (`2880x1800`), `04_contract_detail_terminate.png` (`2880x1800`), `05_electricity_offline.png` (`720x1640`), `06_invoice_detail_debt.png` (`720x1720`).
+     - Cụm Tenant & Guest (5 màn hình): `07_tenant_home.png` (`720x1600`), `08_tenant_sepay_vietqr.png` (`720x1640`), `09_tenant_ticket_rating.png` (`720x1720`), `10_guest_room_list.png` (`720x1600`), `11_guest_room_detail.png` (`720x1720`).
+  3. **Cập nhật tài liệu & ma trận truy vết (`docs/design/README.md`, `docs/requirements/RTM.md`):**
+     - Cập nhật danh mục 11 màn hình Mockup Hi-Fi (PNG 2x Handoff Kit) trong `docs/design/README.md`.
+     - Cập nhật trạng thái `Hi-fi CP-03` ở Mục `2.12` và bổ sung Mục `8` (`CP-03 Ready for Review`) trong `docs/requirements/RTM.md`.
+- **Kiểm chứng:**
+  - `npm run build --prefix frontend`: **PASS** (`✓ Compiled successfully in 20.8s`, `Finished TypeScript in 16.0s`, `✓ Generating static pages using 9 workers (8/8) in 2.4s`).
+  - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-018.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+  - Soát trực quan toàn bộ `11/11` file PNG 2x và kiểm tra sạch mã quy chiếu kỹ thuật trên HTML nguồn (`0` matches).
+- **Nghiệm thu & Chốt CP-03 (2026-11-27):** Người dùng đã duyệt bộ 11 Mockup Hi-Fi; cập nhật `docs/requirements/RTM.md` (Mục 8: `CP-03 Approved`), hoàn tất tiêu chí DoD `DAY-018.md`, chuẩn bị commit trên `docs/cp3-ui-ux`, hợp nhất vào `develop` và gắn tag `cp-03-ui-ux-approved`.

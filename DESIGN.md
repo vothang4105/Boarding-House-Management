@@ -61,12 +61,13 @@ Phân định trực quan 4 trạng thái phòng trọ giúp chủ trọ và qu�
 
 ### 3.3. Màu Trạng Thái Hóa Đơn (`FR-27`)
 
-| Trạng thái | Badge Variant | Màu sắc | Quy tắc nghiệp vụ |
-| :--- | :--- | :--- | :--- |
-| **Chờ thanh toán** | `warning` | Amber (`#F59E0B`) | Hóa đơn đã xuất ngày 28 hàng tháng (`BR-07`) |
-| **Đã thanh toán** | `success` | Emerald (`#10B981`) | Đã thanh toán hoặc webhook SePay khớp mã (`FR-28`) |
-| **Quá hạn** | `destructive` | Rose/Red (`#EF4444`) | Quá ngày 05 tháng sau chưa thanh toán (`BR-08`) |
-| **Đã hủy** | `outline` | Slate Muted | Hóa đơn bị hủy do sai số điện nước |
+| Trạng thái | Badge Variant | Màu nền (Light) | Màu chữ / Viền | Quy tắc nghiệp vụ |
+| :--- | :--- | :--- | :--- | :--- |
+| **Nháp (`DRAFT`)** | `secondary` | `#F1F5F9` (`slate-100`) | `#475569` (`slate-600`) | Hóa đơn mới sinh ngày 28 chờ rà soát phụ thu (`FR-23`) |
+| **Đã gửi (`SENT`)** | `warning` | `#FFFBEB` (`amber-50`) | `#B45309` (`amber-700`) | Hóa đơn đã phát hành qua Email & In-app chờ thanh toán (`FR-24`) |
+| **Đã thanh toán (`PAID`)** | `success` | `#ECFDF5` (`emerald-50`) | `#047857` (`emerald-700`) | Đã nhận tiền mặt hoặc đối soát SePay Webhook (`CR-01`) |
+| **Quá hạn (`OVERDUE`)** | `destructive` | `#FEF2F2` (`rose-50`) | `#DC2626` (`red-600`) | Quá 23:59 ngày 05 tháng sau chưa thanh toán (`BR-08`) |
+| **Đã hủy (`CANCELLED`)** | `outline` | `#FFFFFF` (`white`) | `#64748B` (`slate-500`) | Hóa đơn bị hủy khi điều chỉnh sai sót *(phụ)* |
 
 ---
 
@@ -113,3 +114,36 @@ Phân định trực quan 4 trạng thái phòng trọ giúp chủ trọ và qu�
 - [x] Font chữ tiếng Việt hiển thị rõ nét, không lỗi khoảng cách dấu.
 - [x] Định dạng tiền tệ thống nhất `formatVND` xuất ra `2.500.000₫`.
 - [x] Tương thích mượt mà cả chế độ Trực tuyến lẫn Ngoại tuyến (IndexedDB).
+
+---
+
+## 7. Bảng Ánh Xạ Design Tokens & Figma Color Styles (CP-03 Handoff Thay Thế MCP)
+
+> Khóa đồng bộ 100% giữa Figma Hi-Fi Mockups (`docs/design/mockups_hifi/`), `DESIGN.md` và mã nguồn `frontend/src/app/globals.css` để triển khai **Sprint 1–3** không cần Figma MCP.
+
+### 7.1. Core Theme & Radius Tokens (`globals.css` + `shadcn/ui`)
+
+| Token Name | Figma Style / Variable | Hex / Value | CSS Variable (`globals.css`) | Class Tailwind Tương Ứng |
+| :--- | :--- | :--- | :--- | :--- |
+| **Primary** | `Brand / Primary` | `#2563EB` | `--primary: hsl(221.2 83.2% 53.3%)` | `bg-primary text-primary-foreground` |
+| **Background** | `Surface / Background` | `#FFFFFF` | `--background: hsl(0 0% 100%)` | `bg-background` |
+| **Foreground** | `Text / Foreground` | `#0F172A` | `--foreground: hsl(224 71.4% 4.1%)` | `text-foreground` |
+| **Muted Surface** | `Surface / Muted` | `#F8FAFC` / `#F1F5F9` | `--muted: hsl(220 14.3% 95.9%)` | `bg-muted text-muted-foreground` |
+| **Border / Input** | `Border / Default` | `#E2E8F0` | `--border: hsl(220 13% 91%)` | `border-border`, `border-input` |
+| **Destructive** | `Semantic / Danger` | `#EF4444` | `--destructive: hsl(0 84.2% 60.2%)` | `bg-destructive text-destructive-foreground` |
+| **Font Family** | `Typography / Primary` | `Be Vietnam Pro` | `--font-sans` (`next/font/google`) | `font-sans antialiased` |
+| **Card Radius** | `Radius / Card` | `12px` | `rounded-xl` (`calc(var(--radius) + 4px)`) | `rounded-xl border shadow-sm` |
+| **Button / Input Radius** | `Radius / Control` | `8px` / `6px` | `--radius: 0.5rem` (`8px`) | `rounded-lg` / `rounded-md` |
+
+### 7.2. 8 Local Color Styles (4 Trạng Thái Phòng + 4 Trạng Thái Hóa Đơn)
+
+| Nhóm | Color Style (Figma) | Nền (Background) | Chữ & Viền (Text / Border) | CSS Token (`globals.css`) | Class Badge (`shadcn/ui`) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Phòng `FR-04`** | `Room / Empty (Trống)` | `#ECFDF5` | `#047857` / `#A7F3D0` | `--status-available` | `variant="success"` (`bg-emerald-50 text-emerald-700 border-emerald-200`) |
+| **Phòng `FR-04`** | `Room / Occupied (Đang thuê)` | `#EFF6FF` | `#1D4ED8` / `#BFDBFE` | `--status-occupied` | `variant="info"` (`bg-blue-50 text-blue-700 border-blue-200`) |
+| **Phòng `FR-04`** | `Room / Deposited (Đặt cọc)` | `#FFFBEB` | `#B45309` / `#FDE68A` | `--status-reserved` | `variant="warning"` (`bg-amber-50 text-amber-700 border-amber-200`) |
+| **Phòng `FR-04`** | `Room / Maintenance (Bảo trì)` | `#FEF2F2` | `#B91C1C` / `#FECACA` | `--status-maintenance` | `bg-rose-50 text-rose-700 border-rose-200` |
+| **Hóa đơn `FR-27`** | `Invoice / Draft (Nháp)` | `#F1F5F9` | `#475569` / `#CBD5E1` | `--status-invoice-draft` | `variant="secondary"` (`bg-slate-100 text-slate-600 border-slate-200`) |
+| **Hóa đơn `FR-27`** | `Invoice / Sent (Đã gửi)` | `#FFFBEB` | `#B45309` / `#FDE68A` | `--status-invoice-sent` | `variant="warning"` (`bg-amber-50 text-amber-700 border-amber-200`) |
+| **Hóa đơn `FR-27`** | `Invoice / Paid (Đã trả)` | `#ECFDF5` | `#047857` / `#A7F3D0` | `--status-invoice-paid` | `variant="success"` (`bg-emerald-50 text-emerald-700 border-emerald-200`) |
+| **Hóa đơn `FR-27`** | `Invoice / Overdue (Quá hạn)` | `#FEF2F2` | `#DC2626` / `#FECACA` | `--status-invoice-overdue` | `bg-red-50 text-red-600 border-red-200` |

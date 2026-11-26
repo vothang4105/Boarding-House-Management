@@ -15,7 +15,7 @@
   2. `01 - Owner (1440px & 360px)` (`node-id=2:2`): Trọn bộ **6 màn hình** chiến lược của Chủ trọ (`WF-OW-03`, `WF-OW-04`, `WF-OW-05` Desktop `1440px` + `WF-OM-01`, `WF-OW-03`, `WF-OW-04` Mobile `360px`).
   3. `02 - Manager & Ops (360px)` (`node-id=2:3`): Trọn bộ **7 màn hình** vận hành Mobile-First `360px` cho Manager & Owner (`WF-OP-06a/b`, `WF-OP-07a/b`, `WF-OP-08`, `WF-OP-09`, `WF-OP-10`).
   4. `03 - Tenant & Guest (360px)` *(Bộ 5 sheet SVG chuẩn `360px` đã xuất sẵn tại `docs/design/wireframes_tenant_guest/` để kéo thả trực tiếp vào Figma do giới hạn MCP Starter trong phiên Ngày 17)*.
-  5. *Mở rộng tiếp theo:* `04 - Hi-fi Mockups shadcn/ui (Ngày 18 / CP-03)`.
+  5. `04 - Hi-Fi Mockups & Handoff Kit (Ngày 18 / CP-03)`: Trọn bộ **11 màn hình Hi-Fi PNG 2x** tại `docs/design/mockups_hifi/` (tương ứng `1440px` & `360px`, chuẩn `Be Vietnam Pro` + `shadcn/ui`, sẵn sàng hút sang Figma bằng `html.to.design` hoặc làm nguồn thị giác cho AI code **Sprint 1–3**).
 
 ### Quy chuẩn Khung lưới & Thang màu Low-fi
 | Hạng mục | Quy chuẩn áp dụng |
@@ -80,3 +80,23 @@
 | **Luồng 1 – Thanh toán SePay VietQR (`Tenant`)** | Chạm nút `Thanh toán ngay` trên thẻ hóa đơn Trang chủ | Mở thẳng màn hình `SePay VietQR` (chạm `Sao chép` / `Tải ảnh QR`) | *(Hoàn tất trong 1–2 chạm)* | **1–2 chạm** | ✅ Đạt ($\le 3$) |
 | **Luồng 2 – Tạo Ticket Sự cố (`Tenant`)** | Chạm tab `Sự cố` ở `BottomNav` | Chạm nút `+ Báo sự cố mới` | Điền form & chạm `Gửi báo cáo sự cố` | **3 chạm** | ✅ Đạt ($\le 3$) |
 | **Luồng 3 – Đăng ký Xem phòng (`Guest`)** | Chạm thẻ phòng trống muốn xem | Chạm nút `Đăng ký xem phòng` ở Sticky Bottom Bar | Điền form & chạm `Gửi đăng ký` | **3 chạm** | ✅ Đạt ($\le 3$) |
+
+---
+
+## 5. Bộ 11 Màn hình Mockup Hi-Fi (PNG 2x Handoff Kit – Ngày 18 / CP-03)
+
+> Các tệp PNG 2x dưới đây được xuất chuẩn hóa theo 8 Color Styles & Token tại [DESIGN.md](file:///d:/TaDuss/Boarding-House-Management/DESIGN.md) (Mục `7`) và [globals.css](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/globals.css), dùng làm tài liệu tham chiếu trực quan cho AI trong Sprint 1–3 mà không cần Figma MCP.
+
+| STT | Tệp PNG 2x (`docs/design/mockups_hifi/`) | Kích thước (2x) | Vai trò | Màn hình Hi-Fi & Thành phần Chính |
+| :---: | :--- | :---: | :---: | :--- |
+| 01 | [01_login.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/01_login.png) | `2880×1800` | Tất cả | Đăng nhập chung (`1440px` + `360px`), thông báo lỗi tiếng Việt, link Quên mật khẩu |
+| 02 | [02_owner_dashboard.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/02_owner_dashboard.png) | `2880×1800` | Owner | Dashboard Tổng quan (`1440px`), 4 KPI, biểu đồ cột Doanh thu 12 tháng, việc cần xử lý |
+| 03 | [03_room_grid.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/03_room_grid.png) | `2880×1800` | Owner, Manager | Sơ đồ phòng Grid 4 màu trạng thái (`1440px` 3 dãy + `360px` Manager khóa Dãy A theo `BR-14`) |
+| 04 | [04_contract_detail_terminate.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/04_contract_detail_terminate.png) | `2880×1800` | Owner, Manager | Chi tiết Hợp đồng (1 đại diện, sức chứa `2/2`, PDF) & Modal Chấm dứt hoàn `100%` / trừ `50%` cọc |
+| 05 | [05_electricity_offline.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/05_electricity_offline.png) | `720×1640` | Manager, Owner | Nhập chỉ số điện Offline-first (`360px`), banner Offline/chờ sync, cảnh báo `> 200%` |
+| 06 | [06_invoice_detail_debt.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/06_invoice_detail_debt.png) | `720×1720` | Manager, Owner | Chi tiết Hóa đơn 7 khoản mục (`360px`), phụ thu Nháp, nút `"Xác nhận đã đóng tiền mặt"`, SePay & Công nợ trễ hạn |
+| 07 | [07_tenant_home.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/07_tenant_home.png) | `720×1600` | Tenant | Trang chủ Khách thuê (`360px`), chuông badge `3`, thẻ Hóa đơn `2.500.000₫` + `"Thanh toán ngay"`, BottomNav 4 tab |
+| 08 | [08_tenant_sepay_vietqr.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/08_tenant_sepay_vietqr.png) | `720×1640` | Tenant | Thanh toán **SePay VietQR** (`360px`), QR động lớn, nút `"Sao chép"`, `"Tải ảnh QR"`, trạng thái chờ Webhook |
+| 09 | [09_tenant_ticket_rating.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/09_tenant_ticket_rating.png) | `720×1720` | Tenant | Form báo Sự cố (tối đa 3 ảnh) & Biến thể Ticket `Đã đóng` kèm đánh giá `1–5` sao (`360px`) |
+| 10 | [10_guest_room_list.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/10_guest_room_list.png) | `720×1600` | Guest | Danh sách phòng `Trống` công khai (`360px`), bộ lọc Dãy / Loại / Giá, thẻ 1 cột |
+| 11 | [11_guest_room_detail.png](file:///d:/TaDuss/Boarding-House-Management/docs/design/mockups_hifi/11_guest_room_detail.png) | `720×1720` | Guest | Chi tiết phòng `5` ảnh (`360px`), bảng đơn giá dịch vụ, Sticky CTA & Bottom Sheet đặt lịch |
