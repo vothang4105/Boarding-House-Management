@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 1040" width="920" height="1040" style="font-family: 'Be Vietnam Pro', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+  </marker>
+</defs>
+<rect width="920" height="1040" fill="#E2E8F0"/>
+<rect x="0" y="0" width="920" height="88" fill="#0F172A"/>
+<text x="48" y="38" fill="#FFFFFF" font-size="22" font-weight="700">SHEET 03: KHÁCH THUÊ — HỢP ĐỒNG &amp; LỊCH SỬ CHỈ SỐ ĐIỆN</text>
+<text x="48" y="66" fill="#CBD5E1" font-size="13" font-weight="400">Mobile 360px</text>
+<rect x="48" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="60" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Hợp đồng Thuê phòng (Mobile 360px)</text>
+<rect x="48" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="48" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="64" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Hợp đồng của tôi</text>
+<text x="64" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Phòng A102 • Dãy A</text>
+<rect x="348" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 363 183 L 377 183 L 375 176 A 5 5 0 0 0 365 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="370" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="382" cy="166" r="8" fill="#0F172A"/>
+<text x="382" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="48" y="904" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="56.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="93.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Trang chủ</text>
+<rect x="146.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="183.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hóa đơn</text>
+<rect x="236.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="273.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Sự cố</text>
+<rect x="326.0" y="910" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="363.0" y="941" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Hợp đồng</text>
+<rect x="64" y="224" width="328" height="330" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="78" y="250" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Hợp đồng HD-A102-202612</text>
+<rect x="282" y="234" width="96" height="24" rx="12" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="330.0" y="250.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Đang hiệu lực</text>
+<text x="78" y="282" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Phòng thuê</text>
+<text x="378" y="282" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">Phòng A102 • Dãy A (Đôi)</text>
+<text x="78" y="316" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Ngày bắt đầu</text>
+<text x="378" y="316" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">01/12/2026</text>
+<text x="78" y="350" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Ngày kết thúc</text>
+<text x="378" y="350" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">30/11/2027</text>
+<text x="78" y="384" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Giá thuê phòng</text>
+<text x="378" y="384" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">2.500.000₫ / tháng</text>
+<text x="78" y="418" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Tiền đặt cọc</text>
+<text x="378" y="418" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">2.500.000₫</text>
+<text x="78" y="452" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Xe máy đăng ký</text>
+<text x="378" y="452" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">1 xe</text>
+<line x1="78" y1="484" x2="378" y2="484" stroke="#CBD5E1" stroke-width="1"/>
+<text x="78" y="508" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Người đại diện: Nguyễn Minh Khôi</text>
+<text x="78" y="530" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Người ở cùng: Lê Hoàng Phúc</text>
+<rect x="64" y="570" width="328" height="48" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="228.0" y="599.0" fill="#FFFFFF" font-size="13" font-weight="600" text-anchor="middle">Xem / Tải bản PDF hợp đồng</text>
+<rect x="64" y="634" width="328" height="56" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="78" y="658" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">Chế độ chỉ đọc</text>
+<text x="78" y="676" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Liên hệ Quản lý dãy khi cần gia hạn hoặc thay đổi</text>
+<rect x="480" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="492" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Lịch sử Chỉ số Điện 12 tháng (Mobile 360px)</text>
+<rect x="480" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="480" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="496" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Chỉ số điện phòng A102</text>
+<text x="496" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Đơn giá: 3.500₫ / kWh</text>
+<rect x="780" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 795 183 L 809 183 L 807 176 A 5 5 0 0 0 797 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="802" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="814" cy="166" r="8" fill="#0F172A"/>
+<text x="814" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="480" y="904" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="488.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="525.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Trang chủ</text>
+<rect x="578.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="615.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hóa đơn</text>
+<rect x="668.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="705.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Sự cố</text>
+<rect x="758.0" y="910" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="795.0" y="941" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Hợp đồng</text>
+<rect x="496" y="224" width="328" height="196" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1"/>
+<text x="508" y="248" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Tiêu thụ 12 tháng gần nhất (kWh)</text>
+<rect x="510" y="305" width="17" height="85" rx="2" fill="#64748B"/>
+<text x="518.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">1</text>
+<rect x="535" y="300" width="17" height="90" rx="2" fill="#64748B"/>
+<text x="543.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">2</text>
+<rect x="560" y="294" width="17" height="96" rx="2" fill="#64748B"/>
+<text x="568.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">3</text>
+<rect x="585" y="286" width="17" height="104" rx="2" fill="#64748B"/>
+<text x="593.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">4</text>
+<rect x="610" y="288" width="17" height="102" rx="2" fill="#64748B"/>
+<text x="618.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">5</text>
+<rect x="635" y="281" width="17" height="109" rx="2" fill="#64748B"/>
+<text x="643.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">6</text>
+<rect x="660" y="276" width="17" height="114" rx="2" fill="#64748B"/>
+<text x="668.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">7</text>
+<rect x="685" y="284" width="17" height="106" rx="2" fill="#64748B"/>
+<text x="693.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">8</text>
+<rect x="710" y="291" width="17" height="99" rx="2" fill="#64748B"/>
+<text x="718.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">9</text>
+<rect x="735" y="286" width="17" height="104" rx="2" fill="#64748B"/>
+<text x="743.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">10</text>
+<rect x="760" y="281" width="17" height="109" rx="2" fill="#64748B"/>
+<text x="768.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">11</text>
+<rect x="785" y="295" width="17" height="95" rx="2" fill="#0F172A"/>
+<text x="793.5" y="408" fill="#64748B" font-size="9" font-weight="400" text-anchor="middle">12</text>
+<text x="496" y="444" fill="#0F172A" font-size="14" font-weight="700" text-anchor="start">Chi tiết từng kỳ</text>
+<rect x="496" y="458" width="328" height="72" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="508" y="482" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Tháng 11/2026</text>
+<text x="812" y="482" fill="#0F172A" font-size="13" font-weight="700" text-anchor="end">350.000₫</text>
+<text x="508" y="508" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Chỉ số: 1.240 -&gt; 1.340 • Tiêu thụ: 100 kWh</text>
+<rect x="496" y="540" width="328" height="72" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="508" y="564" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Tháng 10/2026</text>
+<text x="812" y="564" fill="#0F172A" font-size="13" font-weight="700" text-anchor="end">402.500₫</text>
+<text x="508" y="590" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Chỉ số: 1.125 -&gt; 1.240 • Tiêu thụ: 115 kWh</text>
+<rect x="496" y="622" width="328" height="72" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="508" y="646" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Tháng 09/2026</text>
+<text x="812" y="646" fill="#0F172A" font-size="13" font-weight="700" text-anchor="end">385.000₫</text>
+<text x="508" y="672" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Chỉ số: 1.015 -&gt; 1.125 • Tiêu thụ: 110 kWh</text>
+<rect x="496" y="704" width="328" height="72" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="508" y="728" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Tháng 08/2026</text>
+<text x="812" y="728" fill="#0F172A" font-size="13" font-weight="700" text-anchor="end">367.500₫</text>
+<text x="508" y="754" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Chỉ số: 910 -&gt; 1.015 • Tiêu thụ: 105 kWh</text>
+<line x1="408" y1="448" x2="480" y2="448" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="399.0" y="435.0" width="90" height="22" rx="11" fill="#0F172A"/>
+<text x="444.0" y="450.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Xem điện</text>
+</svg>

@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 1040" width="1340" height="1040" style="font-family: 'Be Vietnam Pro', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+  </marker>
+</defs>
+<rect width="1340" height="1040" fill="#E2E8F0"/>
+<rect x="0" y="0" width="1340" height="88" fill="#0F172A"/>
+<text x="48" y="38" fill="#FFFFFF" font-size="22" font-weight="700">SHEET 02: KHÁCH THUÊ — HÓA ĐƠN &amp; THANH TOÁN VIETQR</text>
+<text x="48" y="66" fill="#CBD5E1" font-size="13" font-weight="400">Mobile 360px</text>
+<rect x="48" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="60" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Danh sách Hóa đơn (Mobile 360px)</text>
+<rect x="48" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="48" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="64" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Hóa đơn của tôi</text>
+<text x="64" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Phòng A102 • Dãy A</text>
+<rect x="348" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 363 183 L 377 183 L 375 176 A 5 5 0 0 0 365 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="370" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="382" cy="166" r="8" fill="#0F172A"/>
+<text x="382" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="48" y="904" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="56.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="93.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Trang chủ</text>
+<rect x="146.0" y="910" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="183.0" y="941" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Hóa đơn</text>
+<rect x="236.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="273.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Sự cố</text>
+<rect x="326.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="363.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hợp đồng</text>
+<rect x="64" y="224" width="46.400000000000006" height="30" rx="15" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="87.2" y="243" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Tất cả</text>
+<rect x="115.4" y="224" width="89.60000000000001" height="30" rx="15" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="160.20000000000002" y="243" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Chờ thanh toán</text>
+<rect x="210.0" y="224" width="51.800000000000004" height="30" rx="15" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="235.9" y="243" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Quá hạn</text>
+<rect x="266.8" y="224" width="46.400000000000006" height="30" rx="15" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="290.0" y="243" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đã trả</text>
+<rect x="64" y="268" width="328" height="138" rx="10" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<text x="76" y="292" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">HD202611A102 • Tháng 11/2026</text>
+<text x="76" y="320" fill="#0F172A" font-size="18" font-weight="700" text-anchor="start">2.500.000₫</text>
+<text x="76" y="342" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Hạn: 05/12/2026</text>
+<rect x="274" y="316" width="106" height="24" rx="12" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="327.0" y="332.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Chờ thanh toán</text>
+<rect x="76" y="354" width="148.0" height="42" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="150.0" y="380.0" fill="#FFFFFF" font-size="11" font-weight="600" text-anchor="middle">Thanh toán ngay</text>
+<rect x="232.0" y="354" width="148.0" height="42" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="306.0" y="380.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Xem chi tiết</text>
+<rect x="64" y="418" width="328" height="138" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="76" y="442" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">HD202610A102 • Tháng 10/2026</text>
+<text x="76" y="470" fill="#0F172A" font-size="18" font-weight="700" text-anchor="start">2.480.000₫</text>
+<text x="76" y="492" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đã trả: 03/11/2026</text>
+<rect x="274" y="466" width="106" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="327.0" y="482.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đã thanh toán</text>
+<rect x="76" y="504" width="304" height="42" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="228.0" y="530.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Xem chi tiết / Xuất PDF</text>
+<rect x="64" y="568" width="328" height="138" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="76" y="592" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">HD202609A102 • Tháng 09/2026</text>
+<text x="76" y="620" fill="#0F172A" font-size="18" font-weight="700" text-anchor="start">2.450.000₫</text>
+<text x="76" y="642" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đã trả: 02/10/2026</text>
+<rect x="274" y="616" width="106" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="327.0" y="632.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đã thanh toán</text>
+<rect x="76" y="654" width="304" height="42" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="228.0" y="680.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Xem chi tiết / Xuất PDF</text>
+<rect x="480" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="492" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Chi tiết Hóa đơn (Mobile 360px)</text>
+<rect x="480" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="480" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="496" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">&lt; HD202611A102</text>
+<text x="496" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Tháng 11/2026 • Hạn 05/12/2026</text>
+<rect x="780" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 795 183 L 809 183 L 807 176 A 5 5 0 0 0 797 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="802" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="814" cy="166" r="8" fill="#0F172A"/>
+<text x="814" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="480" y="904" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="488.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="525.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Trang chủ</text>
+<rect x="578.0" y="910" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="615.0" y="941" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Hóa đơn</text>
+<rect x="668.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="705.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Sự cố</text>
+<rect x="758.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="795.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hợp đồng</text>
+<rect x="496" y="224" width="328" height="300" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="508" y="248" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Chi tiết các khoản mục</text>
+<text x="508" y="278" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Tiền phòng cố định</text>
+<text x="812" y="278" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">2.000.000₫</text>
+<text x="508" y="308" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Điện (100 kWh × 3.500₫)</text>
+<text x="812" y="308" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">350.000₫</text>
+<text x="508" y="338" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Nước (1 người × 100.000₫)</text>
+<text x="812" y="338" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">100.000₫</text>
+<text x="508" y="368" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Internet (1 người × 50.000₫)</text>
+<text x="812" y="368" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">50.000₫</text>
+<text x="508" y="398" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Rác (20.000₫/phòng)</text>
+<text x="812" y="398" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">20.000₫</text>
+<text x="508" y="428" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Giữ xe máy (0 xe)</text>
+<text x="812" y="428" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">0₫</text>
+<text x="508" y="458" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Phụ thu sửa khóa</text>
+<text x="812" y="458" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">0₫</text>
+<line x1="508" y1="480" x2="812" y2="480" stroke="#64748B" stroke-width="1"/>
+<text x="508" y="506" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">TỔNG THANH TOÁN:</text>
+<text x="812" y="506" fill="#0F172A" font-size="17" font-weight="700" text-anchor="end">2.520.000₫</text>
+<rect x="496" y="542" width="328" height="48" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="660.0" y="571.0" fill="#FFFFFF" font-size="14" font-weight="600" text-anchor="middle">Thanh toán VietQR ngay</text>
+<rect x="496" y="602" width="328" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="660.0" y="629.0" fill="#0F172A" font-size="13" font-weight="600" text-anchor="middle">In / Xuất PDF hóa đơn</text>
+<rect x="912" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="924" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Thanh toán SePay VietQR (Mobile 360px)</text>
+<rect x="912" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="912" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="928" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">&lt; Thanh toán VietQR</text>
+<text x="928" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">HD202611A102 • 2.500.000₫</text>
+<rect x="1212" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 1227 183 L 1241 183 L 1239 176 A 5 5 0 0 0 1229 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="1234" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="1246" cy="166" r="8" fill="#0F172A"/>
+<text x="1246" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="912" y="904" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="920.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="957.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Trang chủ</text>
+<rect x="1010.0" y="910" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="1047.0" y="941" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Hóa đơn</text>
+<rect x="1100.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="1137.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Sự cố</text>
+<rect x="1190.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="1227.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hợp đồng</text>
+<rect x="928" y="224" width="328" height="474" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+<text x="1092.0" y="250" fill="#0F172A" font-size="14" font-weight="700" text-anchor="middle">Quét mã VietQR để chuyển khoản</text>
+<rect x="994.0" y="266" width="196" height="196" rx="8" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<rect x="1014.0" y="286" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1066.0" y="286" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1118.0" y="286" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1040.0" y="312" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1092.0" y="312" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1144.0" y="312" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1014.0" y="338" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1066.0" y="338" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1118.0" y="338" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1040.0" y="364" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1092.0" y="364" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1144.0" y="364" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1014.0" y="390" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1066.0" y="390" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1118.0" y="390" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1040.0" y="416" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1092.0" y="416" width="20" height="20" rx="2" fill="#0F172A"/>
+<rect x="1144.0" y="416" width="20" height="20" rx="2" fill="#0F172A"/>
+<text x="1092.0" y="480" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Ngân hàng: MBBank — Chủ TK: Nguyễn Thị Lan</text>
+<rect x="940" y="496" width="304" height="38" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="950" y="519" fill="#0F172A" font-size="11" font-weight="700" text-anchor="start">Số tài khoản: 090123456789</text>
+<rect x="1164" y="500" width="72" height="30" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1200.0" y="520.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Sao chép</text>
+<rect x="940" y="540" width="304" height="38" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="950" y="563" fill="#0F172A" font-size="11" font-weight="700" text-anchor="start">Số tiền: 2.500.000₫</text>
+<rect x="1164" y="544" width="72" height="30" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1200.0" y="564.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Sao chép</text>
+<rect x="940" y="584" width="304" height="38" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="950" y="607" fill="#0F172A" font-size="11" font-weight="700" text-anchor="start">Nội dung CK: HD202611A102</text>
+<rect x="1164" y="588" width="72" height="30" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1200.0" y="608.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Sao chép</text>
+<rect x="940" y="634" width="304" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="1092.0" y="661.0" fill="#FFFFFF" font-size="13" font-weight="600" text-anchor="middle">Tải ảnh QR về máy</text>
+<rect x="928" y="712" width="328" height="108" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+<text x="942" y="738" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Đang chờ xác nhận chuyển khoản...</text>
+<text x="942" y="760" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Hóa đơn sẽ tự động cập nhật sang Đã thanh toán</text>
+<text x="942" y="778" fill="#475569" font-size="11" font-weight="400" text-anchor="start">ngay sau khi giao dịch chuyển khoản hoàn tất.</text>
+<rect x="942" y="788" width="240" height="24" rx="12" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="1062.0" y="804.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Trạng thái sau khi khớp: Đã thanh toán</text>
+<line x1="408" y1="438" x2="480" y2="438" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="397.0" y="425.0" width="94.0" height="22" rx="11" fill="#0F172A"/>
+<text x="444.0" y="440.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Xem chi tiết</text>
+<line x1="840" y1="568" x2="912" y2="568" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="831.0" y="555.0" width="90" height="22" rx="11" fill="#0F172A"/>
+<text x="876.0" y="570.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Thanh toán</text>
+</svg>

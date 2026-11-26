@@ -172,7 +172,15 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 | **WF-OP-08** | Nhập Chỉ số Điện Offline-first & Cảnh báo `> 200%` | Manager, Owner | `360px` | FR-15–FR-18, FR-20, UC-06 | BR-01, BR-14, NFR-07, NFR-09 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/05_ops_electricity_offline_first.svg` |
 | **WF-OP-09** | Hóa đơn (Nháp/Phụ thu/Tiền mặt/SePay/PDF) & Công nợ dãy | Manager, Owner | `360px` | FR-23–FR-25, FR-27, FR-29, FR-41 | BR-07, BR-08, BR-14, CR-01, NFR-12 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/06_ops_invoices_sepay_and_tickets.svg` |
 | **WF-OP-10** | Quản lý Sự cố / Ticket, 4 Trạng thái & Bình luận | Manager, Owner | `360px` | FR-31–FR-33, UC-09 | BR-14, NFR-07, NFR-08 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/06_ops_invoices_sepay_and_tickets.svg` |
-| **WF-TN / WF-GS** | Low-fi Wireframes Tenant & Guest (`<= 3` chạm) | Tenant, Guest | `360px` + `1440px` | FR-14, FR-25, FR-30, FR-34, UC-02 | CR-01, NFR-07, NFR-08 | ⏳ *Kế hoạch Ngày 17* |
+| **WF-TN-01** | Kích hoạt TK, Đăng nhập, Quên MK & Hồ sơ cá nhân | Tenant | `360px` | FR-44, FR-45, FR-46, FR-48 | NFR-04, NFR-08 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/01_tenant_auth_home_notifications.svg` |
+| **WF-TN-02** | Trang chủ Tenant (Thẻ hóa đơn hiện tại) & Thông báo | Tenant | `360px` | FR-36 | NFR-07, NFR-08, NFR-12 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/01_tenant_auth_home_notifications.svg` |
+| **WF-TN-03** | Hóa đơn (3 trạng thái), Chi tiết PDF & SePay VietQR | Tenant | `360px` | FR-25, FR-27, FR-29 | BR-01–05, BR-08, CR-01, NFR-07, NFR-12 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/02_tenant_invoices_sepay_vietqr.svg` |
+| **WF-TN-04** | Hợp đồng (Chỉ đọc + PDF) & Lịch sử Điện 12 tháng | Tenant | `360px` | FR-14, FR-20 | NFR-06, NFR-08 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/03_tenant_contract_electricity_history.svg` |
+| **WF-TN-05** | Ticket sự cố (3 ảnh), Bình luận & Đánh giá 1–5 sao | Tenant | `360px` | FR-30, FR-31, FR-34, FR-35 | NFR-07, NFR-08 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/04_tenant_tickets_and_rating.svg` |
+| **WF-GS-01** | Danh sách Phòng trống Công khai & Bộ lọc | Guest | `360px` | FR-03, FR-04, UC-02 | BR-10, NFR-08, NFR-12 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` |
+| **WF-GS-02** | Chi tiết Phòng trống (5 ảnh, Giá dịch vụ, Sticky CTA) | Guest | `360px` | FR-06, UC-02 | BR-01–05, NFR-07, NFR-12 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` |
+| **WF-GS-03** | Form Đăng ký xem phòng & Trạng thái (Thành công / `AF-02`) | Guest | `360px` | UC-02 (`AF-02`) | NFR-07, NFR-13 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` |
+| **Hi-fi CP-03** | 10+ màn hình Hi-fi `shadcn/ui` & Chốt CP-03 | Tất cả | `1440px` + `360px` | Toàn hệ thống | DESIGN.md, CR-01, BR-14 | ⏳ *Kế hoạch Ngày 18* |
 
 ---
 

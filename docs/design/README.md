@@ -14,7 +14,8 @@
   1. `00 - Cover & Low-fi Tokens` (`node-id=0:1`): Biến màu Low-fi Grayscale (`Low-Fi Grayscale`) & thư viện Component dùng chung (`LF/Button Primary`, `LF/Button Outline`, `LF/KPI Card`).
   2. `01 - Owner (1440px & 360px)` (`node-id=2:2`): Trọn bộ **6 màn hình** chiến lược của Chủ trọ (`WF-OW-03`, `WF-OW-04`, `WF-OW-05` Desktop `1440px` + `WF-OM-01`, `WF-OW-03`, `WF-OW-04` Mobile `360px`).
   3. `02 - Manager & Ops (360px)` (`node-id=2:3`): Trọn bộ **7 màn hình** vận hành Mobile-First `360px` cho Manager & Owner (`WF-OP-06a/b`, `WF-OP-07a/b`, `WF-OP-08`, `WF-OP-09`, `WF-OP-10`).
-  4. *Mở rộng tiếp theo:* `03 - Tenant & Guest (Ngày 17)` và `04 - Hi-fi Mockups shadcn/ui (Ngày 18 / CP-03)`.
+  4. `03 - Tenant & Guest (360px)` *(Bộ 5 sheet SVG chuẩn `360px` đã xuất sẵn tại `docs/design/wireframes_tenant_guest/` để kéo thả trực tiếp vào Figma do giới hạn MCP Starter trong phiên Ngày 17)*.
+  5. *Mở rộng tiếp theo:* `04 - Hi-fi Mockups shadcn/ui (Ngày 18 / CP-03)`.
 
 ### Quy chuẩn Khung lưới & Thang màu Low-fi
 | Hạng mục | Quy chuẩn áp dụng |
@@ -57,5 +58,25 @@
 | :--- | :---: | :---: | :---: |
 | Bộ lọc chuyển giữa 3 Dãy (`Dãy A`, `Dãy B`, `Dãy C`) | ✅ Hiển thị đầy đủ | ❌ Ẩn hoàn toàn (khóa cứng dãy `Buildings.ManagerId`) | ✅ Đạt `BR-14` |
 | Tab Dashboard 4 KPI & Báo cáo Doanh thu 12T / Lấp đầy / Xuất Excel | ✅ Hiển thị đầy đủ | ❌ Ẩn hoàn toàn | ✅ Đạt `BR-14` |
-| CRUD Dãy trọ (`FR-01`) & Tạo tài khoản Manager (`FR-47`) | ✅ Hiển thị đầy đủ | ❌ Ẩn hoàn toàn | ✅ Đạt `BR-14` |
+| **CRUD Dãy trọ (`FR-01`) & Tạo tài khoản Manager (`FR-47`)** | ✅ Hiển thị đầy đủ | ❌ Ẩn hoàn toàn | ✅ Đạt `BR-14` |
 | Sơ đồ phòng, Hợp đồng, Nhập điện Offline, Hóa đơn dãy, Ticket | ✅ Xem/thao tác 3 dãy | ✅ Chỉ trong dãy được phân công | ✅ Đạt `BR-14` |
+
+---
+
+## 4. Danh mục Bản vẽ Low-fi Wireframes – Cụm Tenant & Guest (Ngày 17)
+
+| Tệp Sơ đồ Luồng SVG | Mã Màn Hình | Vai trò | Breakpoint | Phạm vi Nghiệp vụ & Yêu cầu |
+| :--- | :--- | :---: | :---: | :--- |
+| [01_tenant_auth_home_notifications.svg](file:///d:/TaDuss/Boarding-House-Management/docs/design/wireframes_tenant_guest/01_tenant_auth_home_notifications.svg) | `WF-TN-01`, `WF-TN-02` | Tenant | `360px` | Kích hoạt lần đầu từ email (`FR-44`), Đăng nhập/Quên MK (`FR-45`, `FR-46`), Hồ sơ & Đổi MK (`FR-48`), Trang chủ + Thẻ hóa đơn tháng hiện tại + Chuông thông báo (`FR-36`) |
+| [02_tenant_invoices_sepay_vietqr.svg](file:///d:/TaDuss/Boarding-House-Management/docs/design/wireframes_tenant_guest/02_tenant_invoices_sepay_vietqr.svg) | `WF-TN-03` | Tenant | `360px` | Danh sách hóa đơn 3 trạng thái (`Chờ thanh toán`, `Quá hạn`, `Đã thanh toán` – ẩn Nháp `FR-27`), Chi tiết khoản mục & Xuất PDF (`FR-29`), Thanh toán **SePay VietQR** (QR động, nút Sao chép, Tải ảnh QR, đối soát Webhook `FR-25`, `CR-01`) |
+| [03_tenant_contract_electricity_history.svg](file:///d:/TaDuss/Boarding-House-Management/docs/design/wireframes_tenant_guest/03_tenant_contract_electricity_history.svg) | `WF-TN-04` | Tenant | `360px` | Hợp đồng chế độ Chỉ đọc + tải PDF qua Signed URL (`FR-14`, `NFR-06`) & Lịch sử chỉ số điện 12 tháng (`FR-20`) |
+| [04_tenant_tickets_and_rating.svg](file:///d:/TaDuss/Boarding-House-Management/docs/design/wireframes_tenant_guest/04_tenant_tickets_and_rating.svg) | `WF-TN-05` | Tenant | `360px` | Danh sách sự cố, Form báo sự cố tối đa 3 ảnh (`FR-30`), Chi tiết bình luận (`FR-31`, `FR-35`) & Đánh giá 1–5 sao khi Đã đóng (`FR-34`) |
+| [05_guest_public_portal_and_booking.svg](file:///d:/TaDuss/Boarding-House-Management/docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg) | `WF-GS-01`, `WF-GS-02`, `WF-GS-03` | Guest | `360px` | Danh sách phòng `Trống` công khai (`FR-03`, `FR-04`), Chi tiết 5 ảnh (`FR-06`) + Bảng giá dịch vụ + Sticky Bar, Form đặt lịch xem tách 5 ô + 2 trạng thái phản hồi (Thành công & Phòng vừa hết trống `AF-02` – `UC-02`) |
+
+### 4.1. Bảng Kiểm chứng Số lần Chạm – Luồng Tenant & Guest (`NFR-07`, `360px`)
+
+| Luồng Thao tác | Chạm 1 | Chạm 2 | Chạm 3 | Tổng số chạm | Kết luận `NFR-07` |
+| :--- | :--- | :--- | :--- | :---: | :---: |
+| **Luồng 1 – Thanh toán SePay VietQR (`Tenant`)** | Chạm nút `Thanh toán ngay` trên thẻ hóa đơn Trang chủ | Mở thẳng màn hình `SePay VietQR` (chạm `Sao chép` / `Tải ảnh QR`) | *(Hoàn tất trong 1–2 chạm)* | **1–2 chạm** | ✅ Đạt ($\le 3$) |
+| **Luồng 2 – Tạo Ticket Sự cố (`Tenant`)** | Chạm tab `Sự cố` ở `BottomNav` | Chạm nút `+ Báo sự cố mới` | Điền form & chạm `Gửi báo cáo sự cố` | **3 chạm** | ✅ Đạt ($\le 3$) |
+| **Luồng 3 – Đăng ký Xem phòng (`Guest`)** | Chạm thẻ phòng trống muốn xem | Chạm nút `Đăng ký xem phòng` ở Sticky Bottom Bar | Điền form & chạm `Gửi đăng ký` | **3 chạm** | ✅ Đạt ($\le 3$) |

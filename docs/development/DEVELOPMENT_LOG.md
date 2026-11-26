@@ -1482,3 +1482,52 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 ### 5. Đánh giá sẵn sàng cho Ngày 17 (DAY-017)
 - Cụm Low-fi Wireframes cho **Owner** và **Manager** đã hoàn chỉnh, sẵn sàng import trực tiếp vào Figma và chuyển tiếp sang **Ngày 17 (DAY-017):** Thiết kế Low-fi Wireframes cho **Khách thuê (`Tenant`)** và **Khách vãng lai (`Guest`)** (đảm bảo thanh toán SePay VietQR & báo sự cố $\le 3$ chạm theo `NFR-07`).
 - **Cập nhật bổ sung trước khi commit (2026-11-27):** Đã khởi tạo file Figma trực tiếp (`https://www.figma.com/design/RT38JpVcHl4c4frghFCTTn`, 3 trang `00`, `01`, `02`, font `Be Vietnam Pro`), loại bỏ toàn bộ nhãn giải thích kỹ thuật (`FR-*`, `BR-*`, `NFR-*`, `CR-01`) khỏi giao diện người dùng và tách riêng từng trường nhập liệu độc lập trên cả Figma lẫn 6 tệp `.svg` trước khi commit lên nhánh `docs/cp3-ui-ux`.
+
+
+## [DAY-017] - 2026-11-27 - Thiết Kế Low-fi Wireframes Cho Tenant & Guest (Mobile-First 360px)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-017
+- **Trạng thái:** PARTIALLY_COMPLETED *(Hoàn thiện 5/5 bảng SVG Low-fi chuẩn kéo thả vào Figma, RTM & kiểm chứng $\le 3$ chạm; đẩy trực tiếp lên Figma qua MCP tạm dừng do chạm hạn mức gói Figma Starter)*
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `PRODUCT.md`, `DESIGN.md`, `docs/requirements/RTM.md`, `docs/use-cases/01_rooms_and_contracts.md` (`UC-02`), `docs/use-cases/02_billing_tickets_auth.md`, `docs/planning/daily-plans/DAY-017.md`
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1 & 2: Deep Work 1 – Wireframes Luồng Khách thuê (`Tenant`, `360px`)
+- **`01_tenant_auth_home_notifications.svg` (`WF-TN-01`, `WF-TN-02`):** Kích hoạt tài khoản lần đầu từ email (`FR-44`), Hồ sơ cá nhân & Đổi mật khẩu (`FR-48` — tách riêng từng ô nhập), Trang chủ Tenant (`BottomNav` 4 tab: `Trang chủ`, `Hóa đơn`, `Sự cố`, `Hợp đồng`, Chuông thông báo `FR-36`, Thẻ Hóa đơn tháng `11/2026` nổi bật `2.500.000₫` + nút `"Thanh toán ngay"`).
+- **`02_tenant_invoices_sepay_vietqr.svg` (`WF-TN-03`):** Danh sách hóa đơn 3 trạng thái (`Chờ thanh toán`, `Quá hạn`, `Đã thanh toán`, ẩn Nháp `FR-27`), Chi tiết khoản mục & In/Xuất PDF (`FR-29`), Màn hình Thanh toán **SePay VietQR (`CR-01`)** hiển thị QR động, nút `"Sao chép"`, `"Tải ảnh QR"` và trạng thái đối soát Webhook tự động.
+- **`03_tenant_contract_electricity_history.svg` (`WF-TN-04`):** Hợp đồng thuê phòng chế độ Chỉ đọc + tải PDF qua Signed URL (`FR-14`, `NFR-06`) & Lịch sử chỉ số điện 12 tháng (`FR-20`).
+- **`04_tenant_tickets_and_rating.svg` (`WF-TN-05`):** Danh sách sự cố, Form báo sự cố tối đa 3 ảnh (`FR-30`), Chi tiết bình luận & Đánh giá 1–5 sao khi trạng thái chuyển `Đã đóng` (`FR-34`).
+
+#### Task 3: Deep Work 2 – Wireframes Luồng Khách vãng lai (`Guest`, Public `360px`)
+- **`05_guest_public_portal_and_booking.svg` (`WF-GS-01` – `WF-GS-03`):** Danh sách phòng trống công khai (bộ lọc Dãy, Loại phòng, Khoảng giá; thẻ dọc 1 cột), Chi tiết tối đa 5 ảnh (`FR-06`) + Bảng đơn giá dịch vụ minh bạch + Sticky Bottom Bar `"Đăng ký xem phòng"`, Form đặt lịch tách 5 ô (`Họ và tên`, `Số điện thoại`, `Ngày mong muốn xem`, `Giờ mong muốn xem`, `Ghi chú`) & 2 màn hình phản hồi (*Thành công* vs *Phòng vừa hết trống `AF-02`*).
+
+#### Task 4 & 5: Kiểm chứng Luồng $\le 3$ Chạm & Cập nhật Tài liệu
+- Kiểm chứng thiết kế 3 luồng cốt lõi đạt chuẩn `NFR-07`: **Thanh toán SePay VietQR (`1–2 chạm`)**, **Tạo Ticket sự cố (`3 chạm`)**, **Guest đăng ký xem phòng (`3 chạm`)**.
+- Cập nhật [docs/design/README.md](file:///d:/TaDuss/Boarding-House-Management/docs/design/README.md) và [docs/requirements/RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) (Mục `2.12`).
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-017.md` | Kế hoạch thực hiện chi tiết Ngày 17 |
+| ✅ Create | `docs/design/wireframes_tenant_guest/01_tenant_auth_home_notifications.svg` | Wireframe Kích hoạt TK, Hồ sơ, Trang chủ & Thông báo Tenant |
+| ✅ Create | `docs/design/wireframes_tenant_guest/02_tenant_invoices_sepay_vietqr.svg` | Wireframe Hóa đơn 3 trạng thái, Chi tiết PDF & SePay VietQR |
+| ✅ Create | `docs/design/wireframes_tenant_guest/03_tenant_contract_electricity_history.svg` | Wireframe Hợp đồng chỉ đọc & Lịch sử điện 12 tháng |
+| ✅ Create | `docs/design/wireframes_tenant_guest/04_tenant_tickets_and_rating.svg` | Wireframe Danh sách Ticket, Tạo mới (3 ảnh) & Đánh giá 1–5 sao |
+| ✅ Create | `docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` | Wireframe Portal Guest, Chi tiết 5 ảnh, Đặt lịch & Phản hồi `AF-02` |
+| ✅ Modify | `docs/design/README.md` | Bổ sung danh mục 5 bản vẽ Tenant & Guest và bảng kiểm chứng $\le 3$ chạm |
+| ✅ Modify | `docs/requirements/RTM.md` | Cập nhật trạng thái `WF-TN-01`..`WF-GS-03` tại Mục `2.12` |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 17 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Ghi chú chuyển tiếp Ngày 18
+- **XML & Clean UI Check:** `5/5` tệp `.svg` hợp lệ chuẩn XML; `0` nhãn kỹ thuật (`FR/BR/NFR`) trên UI; `0` từ khóa `VNPay`.
+- **Kiểm toán Scope:** `powershell -File scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-017.md` $\rightarrow$ **`[SCOPE AUDIT PASSED]`**.
+- **Carry-over / Hành động nối tiếp:** Kéo thả 5 tệp `.svg` trong `docs/design/wireframes_tenant_guest/` vào trang `03 - Tenant & Guest (360px)` trên Figma (`https://www.figma.com/design/RT38JpVcHl4c4frghFCTTn`) và nối dây Prototype thủ công nếu chưa nâng cấp gói Figma MCP trước khi bước sang **Ngày 18** (Mockup Hi-fi `shadcn/ui` & chốt CP-03).
