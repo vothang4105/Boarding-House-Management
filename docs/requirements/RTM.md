@@ -158,6 +158,24 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ---
 
+### 2.12. Ma Trận Truy Vết Wireframes & Giao Diện UI/UX (CP-03)
+
+| Mã Màn Hình | Cụm Màn Hình / Luồng | Vai Trò | Breakpoint | Yêu Cầu FR / UC Bao Phủ | Ràng Buộc BR & NFR | Trạng Thái & Tệp Thiết Kế |
+| :---: | :--- | :---: | :---: | :--- | :--- | :--- |
+| **WF-OM-01** | Đăng nhập, Quên mật khẩu & Hồ sơ | Owner, Manager | `1440px` + `360px` | FR-45, FR-46, FR-48 | NFR-04, NFR-08, NFR-12 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/01_owner_auth_shell_dashboard.svg` |
+| **WF-OM-02** | App Shell, Chuông Thông báo & Bộ chuyển Dãy | Owner (Full) / Manager (Khóa dãy) | `1440px` + `360px` | FR-36, UC-10 | BR-14, NFR-07 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/01_owner_auth_shell_dashboard.svg` |
+| **WF-OW-03** | Dashboard Tổng quan 4 KPI & Việc cần xử lý | Owner Only | `1440px` + `360px` | FR-39 | NFR-01, NFR-12 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/01_owner_auth_shell_dashboard.svg` |
+| **WF-OW-04** | Báo cáo Doanh thu 12T, Lấp đầy & Công nợ (`.xlsx`) | Owner Only | `1440px` + `360px` | FR-40, FR-41, FR-42, FR-43 | NFR-08, NFR-12 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/02_owner_reports_buildings_rbac.svg` |
+| **WF-OW-05** | Quản trị Dãy trọ, Tạo Manager & Thông báo chung | Owner Only | `1440px` + `360px` | FR-01, FR-47, FR-38 | BR-14 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/02_owner_reports_buildings_rbac.svg` |
+| **WF-OP-06** | Sơ đồ phòng Grid 4 trạng thái & Đơn xem phòng | Manager, Owner | `360px` + `1440px` | FR-02–FR-06, UC-01, UC-02 | BR-10, BR-14, NFR-07, NFR-08 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/03_ops_room_grid_and_viewing.svg` |
+| **WF-OP-07** | Hồ sơ Khách (CCCD), Tạo HĐ, Gia hạn & Chấm dứt HĐ | Manager, Owner | `360px` | FR-07–FR-12, UC-03–UC-05 | BR-05, BR-06, BR-10–BR-13, NFR-06 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/04_ops_tenants_and_contracts.svg` |
+| **WF-OP-08** | Nhập Chỉ số Điện Offline-first & Cảnh báo `> 200%` | Manager, Owner | `360px` | FR-15–FR-18, FR-20, UC-06 | BR-01, BR-14, NFR-07, NFR-09 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/05_ops_electricity_offline_first.svg` |
+| **WF-OP-09** | Hóa đơn (Nháp/Phụ thu/Tiền mặt/SePay/PDF) & Công nợ dãy | Manager, Owner | `360px` | FR-23–FR-25, FR-27, FR-29, FR-41 | BR-07, BR-08, BR-14, CR-01, NFR-12 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/06_ops_invoices_sepay_and_tickets.svg` |
+| **WF-OP-10** | Quản lý Sự cố / Ticket, 4 Trạng thái & Bình luận | Manager, Owner | `360px` | FR-31–FR-33, UC-09 | BR-14, NFR-07, NFR-08 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/06_ops_invoices_sepay_and_tickets.svg` |
+| **WF-TN / WF-GS** | Low-fi Wireframes Tenant & Guest (`<= 3` chạm) | Tenant, Guest | `360px` + `1440px` | FR-14, FR-25, FR-30, FR-34, UC-02 | CR-01, NFR-07, NFR-08 | ⏳ *Kế hoạch Ngày 17* |
+
+---
+
 ## 3. Ma Trận Truy Vết Quy Tắc Nghiệp Vụ (BR-01 đến BR-14)
 
 | Mã BR | Tên Quy Tắc Nghiệp Vụ | Nội Dung Ràng Buộc Kỹ Thuật | Áp Dụng Cho FR | Cơ Chế Thực Thi Trong Hệ Thống |

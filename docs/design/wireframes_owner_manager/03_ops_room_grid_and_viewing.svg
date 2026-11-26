@@ -1,0 +1,279 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2140 1060" width="2140" height="1060" style="font-family: 'Be Vietnam Pro', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+  </marker>
+</defs>
+<rect width="2140" height="1060" fill="#E2E8F0"/>
+<rect x="0" y="0" width="2140" height="88" fill="#0F172A"/>
+<text x="48" y="38" fill="#FFFFFF" font-size="22" font-weight="700">SHEET 03: SƠ ĐỒ PHÒNG &amp; ĐƠN ĐĂNG KÝ XEM PHÒNG</text>
+<text x="48" y="66" fill="#CBD5E1" font-size="13" font-weight="400">Mobile 360px &amp; Desktop 1440px</text>
+<rect x="48" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="60" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Sơ đồ phòng (Mobile 360px)</text>
+<rect x="48" y="148" width="360" height="840" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="48" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="64" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Sơ đồ phòng — Dãy A</text>
+<text x="64" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Quản lý: Trần Văn Minh</text>
+<rect x="348" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 363 183 L 377 183 L 375 176 A 5 5 0 0 0 365 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="370" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="382" cy="166" r="8" fill="#0F172A"/>
+<text x="382" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="48" y="924" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="56.0" y="930" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="93.0" y="961" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Phòng</text>
+<rect x="146.0" y="930" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="183.0" y="961" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Nhập điện</text>
+<rect x="236.0" y="930" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="273.0" y="961" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hóa đơn</text>
+<rect x="326.0" y="930" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="363.0" y="961" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Sự cố</text>
+<rect x="64.0" y="224" width="160.0" height="28" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="144.0" y="242" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Trống (3)</text>
+<rect x="232.0" y="224" width="160.0" height="28" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="312.0" y="242" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đang thuê (18)</text>
+<rect x="64.0" y="258" width="160.0" height="28" rx="6" fill="#F8FAFC" stroke="#64748B" stroke-width="1"/>
+<text x="144.0" y="276" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đặt cọc (2)</text>
+<rect x="232.0" y="258" width="160.0" height="28" rx="6" fill="#0F172A" stroke="#0F172A" stroke-width="1"/>
+<text x="312.0" y="276" fill="#FFFFFF" font-size="11" font-weight="600" text-anchor="middle">Bảo trì (1)</text>
+<text x="64" y="302" fill="#475569" font-size="11" font-weight="600" text-anchor="start">Loại phòng:</text>
+<rect x="64" y="310" width="57.0" height="30" rx="15" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="92.5" y="329" fill="#FFFFFF" font-size="11" font-weight="600" text-anchor="middle">Tất cả</text>
+<rect x="127.0" y="310" width="63.5" height="30" rx="15" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="158.75" y="329" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đơn (1)</text>
+<rect x="196.5" y="310" width="63.5" height="30" rx="15" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="228.25" y="329" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đôi (2)</text>
+<rect x="266.0" y="310" width="70.0" height="30" rx="15" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="301.0" y="329" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Gia đình</text>
+<rect x="64.0" y="352" width="159.0" height="114" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="74.0" y="376" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">A101</text>
+<text x="213.0" y="376" fill="#64748B" font-size="10" font-weight="600" text-anchor="end">Đơn</text>
+<text x="74.0" y="402" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">2.500.000₫</text>
+<rect x="74.0" y="420" width="139.0" height="28" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="143.5" y="438.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đang thuê</text>
+<rect x="233.0" y="352" width="159.0" height="114" rx="10" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
+<text x="243.0" y="376" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">A102</text>
+<text x="382.0" y="376" fill="#64748B" font-size="10" font-weight="600" text-anchor="end">Đôi</text>
+<text x="243.0" y="402" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="243.0" y="420" width="139.0" height="28" rx="12" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="312.5" y="438.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Trống • 2 đơn hẹn</text>
+<rect x="64.0" y="476" width="159.0" height="114" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="74.0" y="500" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">A103</text>
+<text x="213.0" y="500" fill="#64748B" font-size="10" font-weight="600" text-anchor="end">Đôi</text>
+<text x="74.0" y="526" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="74.0" y="544" width="139.0" height="28" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="143.5" y="562.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đặt cọc</text>
+<rect x="233.0" y="476" width="159.0" height="114" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="243.0" y="500" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">A104</text>
+<text x="382.0" y="500" fill="#64748B" font-size="10" font-weight="600" text-anchor="end">Gia đình</text>
+<text x="243.0" y="526" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">4.500.000₫</text>
+<rect x="243.0" y="544" width="139.0" height="28" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="312.5" y="562.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Bảo trì</text>
+<rect x="64.0" y="600" width="159.0" height="114" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="74.0" y="624" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">A105</text>
+<text x="213.0" y="624" fill="#64748B" font-size="10" font-weight="600" text-anchor="end">Đơn</text>
+<text x="74.0" y="650" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">2.500.000₫</text>
+<rect x="74.0" y="668" width="139.0" height="28" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="143.5" y="686.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đang thuê</text>
+<rect x="233.0" y="600" width="159.0" height="114" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="243.0" y="624" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">A106</text>
+<text x="382.0" y="624" fill="#64748B" font-size="10" font-weight="600" text-anchor="end">Đôi</text>
+<text x="243.0" y="650" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="243.0" y="668" width="139.0" height="28" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="312.5" y="686.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Trống</text>
+<rect x="480" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="492" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Chi tiết Phòng &amp; Đơn xem phòng (Mobile 360px)</text>
+<rect x="480" y="148" width="360" height="840" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="480" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="496" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">&lt; Phòng A102</text>
+<text x="496" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Đôi (2 người) • 22m² • 3.200.000₫</text>
+<rect x="780" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 795 183 L 809 183 L 807 176 A 5 5 0 0 0 797 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="802" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="814" cy="166" r="8" fill="#0F172A"/>
+<text x="814" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="480" y="924" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="488.0" y="930" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="525.0" y="961" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Phòng</text>
+<rect x="578.0" y="930" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="615.0" y="961" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Nhập điện</text>
+<rect x="668.0" y="930" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="705.0" y="961" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hóa đơn</text>
+<rect x="758.0" y="930" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="795.0" y="961" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Sự cố</text>
+<rect x="496" y="224" width="328" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="500" y="228" width="160.0" height="36" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="578.0" y="250" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Thông tin &amp; Ảnh</text>
+<rect x="660.0" y="228" width="160.0" height="36" rx="6" fill="#0F172A"/>
+<text x="742.0" y="250" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Đơn xem phòng (2)</text>
+<text x="496" y="292" fill="#0F172A" font-size="11" font-weight="600" text-anchor="start">Hình ảnh phòng (3/5 ảnh):</text>
+<rect x="496" y="302" width="74" height="56" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="504" y1="310" x2="562" y2="350" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="562" y1="310" x2="504" y2="350" stroke="#CBD5E1" stroke-width="1"/>
+<text x="533.0" y="334.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Ảnh 1</text>
+<rect x="578" y="302" width="74" height="56" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="586" y1="310" x2="644" y2="350" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="644" y1="310" x2="586" y2="350" stroke="#CBD5E1" stroke-width="1"/>
+<text x="615.0" y="334.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Ảnh 2</text>
+<rect x="660" y="302" width="74" height="56" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="668" y1="310" x2="726" y2="350" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="726" y1="310" x2="668" y2="350" stroke="#CBD5E1" stroke-width="1"/>
+<text x="697.0" y="334.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Ảnh 3</text>
+<rect x="742" y="302" width="74" height="56" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<text x="779" y="334" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">+ Tải ảnh</text>
+<text x="496" y="386" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Đơn đăng ký xem phòng:</text>
+<rect x="496" y="396" width="83.6" height="28" rx="14" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="537.8" y="414" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Chờ xác nhận</text>
+<rect x="584.6" y="396" width="48.8" height="28" rx="14" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="609.0" y="414" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đã hẹn</text>
+<rect x="638.4" y="396" width="48.8" height="28" rx="14" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="662.8" y="414" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đã xem</text>
+<rect x="692.1999999999999" y="396" width="48.8" height="28" rx="14" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="716.5999999999999" y="414" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đã hủy</text>
+<rect x="496" y="438" width="328" height="152" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="508" y="462" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">Trần Quốc Bảo • 0909 123 456</text>
+<text x="508" y="483" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Hẹn xem: 17:30 ngày 27/11/2026</text>
+<rect x="508" y="494" width="120" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="568.0" y="510.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Chờ xác nhận</text>
+<rect x="508" y="534" width="44" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<path d="M 523 549 L 527 549 L 529 554 L 526 556 A 10 10 0 0 0 530 560 L 532 557 L 537 559 L 537 563 A 3 3 0 0 1 533 565 C 526 564 522 558 521 552 A 3 3 0 0 1 523 549 Z" fill="none" stroke="#0F172A" stroke-width="1.6"/>
+<rect x="560" y="534" width="198" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="659.0" y="561.0" fill="#FFFFFF" font-size="11" font-weight="600" text-anchor="middle">Xác nhận lịch hẹn</text>
+<rect x="766" y="534" width="46" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="789.0" y="561.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Hủy</text>
+<rect x="496" y="602" width="328" height="152" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="508" y="626" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">Lê Minh Thư • 0918 765 432</text>
+<text x="508" y="647" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Hẹn xem: 09:00 ngày 28/11/2026</text>
+<rect x="508" y="658" width="120" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="568.0" y="674.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đã hẹn</text>
+<rect x="508" y="698" width="44" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<path d="M 523 713 L 527 713 L 529 718 L 526 720 A 10 10 0 0 0 530 724 L 532 721 L 537 723 L 537 727 A 3 3 0 0 1 533 729 C 526 728 522 722 521 716 A 3 3 0 0 1 523 713 Z" fill="none" stroke="#0F172A" stroke-width="1.6"/>
+<rect x="560" y="698" width="198" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="659.0" y="725.0" fill="#FFFFFF" font-size="11" font-weight="600" text-anchor="middle">Đánh dấu đã xem</text>
+<rect x="766" y="698" width="46" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="789.0" y="725.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Hủy</text>
+<rect x="912" y="114" width="1180" height="28" rx="6" fill="#0F172A"/>
+<text x="924" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Sơ đồ phòng &amp; Chi tiết (Desktop)</text>
+<rect x="912" y="148" width="1180" height="840" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="912" y="148" width="256" height="840" rx="0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="936" y="188" fill="#0F172A" font-size="17" font-weight="700" text-anchor="start">NHÀ TRỌ CHỊ LAN</text>
+<text x="936" y="206" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Chủ trọ • 3 dãy / 64 phòng</text>
+<line x1="912" y1="222" x2="1168" y2="222" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="924" y="240" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="940" y="266" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Tổng quan</text>
+<rect x="924" y="288" width="232" height="42" rx="8" fill="#0F172A"/>
+<text x="940" y="314" fill="#FFFFFF" font-size="13" font-weight="600" text-anchor="start">Sơ đồ phòng</text>
+<rect x="924" y="336" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="940" y="362" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Khách thuê &amp; Hợp đồng</text>
+<rect x="924" y="384" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="940" y="410" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Chỉ số điện</text>
+<rect x="924" y="432" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="940" y="458" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Hóa đơn &amp; Công nợ</text>
+<rect x="924" y="480" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="940" y="506" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Sự cố</text>
+<rect x="924" y="528" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="940" y="554" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Báo cáo Tài chính</text>
+<rect x="924" y="576" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="940" y="602" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Dãy trọ &amp; Quản lý</text>
+<rect x="924" y="624" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="940" y="650" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Thông báo chung</text>
+<line x1="912" y1="908" x2="1168" y2="908" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="928" y="926" width="44" height="44" rx="22" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="950" cy="943" r="5" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<path d="M 941 957 A 9 9 0 0 1 959 957" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<text x="982" y="946" fill="#0F172A" font-size="13" font-weight="600" text-anchor="start">Nguyễn Thị Lan</text>
+<text x="982" y="963" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Chủ trọ • Đăng xuất</text>
+<rect x="1168" y="148" width="924" height="74" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1196" y="191" fill="#0F172A" font-size="18" font-weight="700" text-anchor="start">Sơ đồ phòng</text>
+<rect x="1702" y="163" width="230" height="44" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2"/>
+<text x="1716" y="190" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Tất cả 3 dãy (64 phòng)</text>
+<text x="1916" y="190" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">v</text>
+<rect x="1952" y="163" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 1967 190 L 1981 190 L 1979 183 A 5 5 0 0 0 1969 183 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="1974" cy="192" r="1.5" fill="#0F172A"/>
+<circle cx="1986" cy="173" r="8" fill="#0F172A"/>
+<text x="1986" y="177" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">5</text>
+<rect x="2012" y="163" width="44" height="44" rx="22" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="2034" cy="180" r="5" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<path d="M 2025 194 A 9 9 0 0 1 2043 194" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<rect x="1196" y="246" width="868" height="52" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1212" y="277" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Dãy: Dãy A v  |  Trạng thái: Tất cả v  |  Loại phòng: Tất cả v</text>
+<rect x="1914" y="250" width="134" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="1981.0" y="277.0" fill="#FFFFFF" font-size="12" font-weight="600" text-anchor="middle">+ Thêm phòng</text>
+<rect x="1196" y="314" width="172" height="126" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="1208" y="340" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">A101</text>
+<text x="1208" y="362" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đôi (2 người) • 22m²</text>
+<text x="1208" y="386" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="1208" y="400" width="148" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1282.0" y="416.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đang thuê</text>
+<rect x="1380" y="314" width="172" height="126" rx="10" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
+<text x="1392" y="340" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">A102</text>
+<text x="1392" y="362" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đôi (2 người) • 22m²</text>
+<text x="1392" y="386" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="1392" y="400" width="148" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1466.0" y="416.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Trống</text>
+<rect x="1564" y="314" width="172" height="126" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="1576" y="340" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">A103</text>
+<text x="1576" y="362" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đôi (2 người) • 22m²</text>
+<text x="1576" y="386" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="1576" y="400" width="148" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1650.0" y="416.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đặt cọc</text>
+<rect x="1196" y="454" width="172" height="126" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="1208" y="480" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">A201</text>
+<text x="1208" y="502" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đôi (2 người) • 22m²</text>
+<text x="1208" y="526" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="1208" y="540" width="148" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1282.0" y="556.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Bảo trì</text>
+<rect x="1380" y="454" width="172" height="126" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="1392" y="480" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">A202</text>
+<text x="1392" y="502" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đôi (2 người) • 22m²</text>
+<text x="1392" y="526" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="1392" y="540" width="148" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1466.0" y="556.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đang thuê</text>
+<rect x="1564" y="454" width="172" height="126" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="1576" y="480" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">A203</text>
+<text x="1576" y="502" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đôi (2 người) • 22m²</text>
+<text x="1576" y="526" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="1576" y="540" width="148" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1650.0" y="556.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Trống</text>
+<rect x="1196" y="594" width="172" height="126" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="1208" y="620" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">A301</text>
+<text x="1208" y="642" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đôi (2 người) • 22m²</text>
+<text x="1208" y="666" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="1208" y="680" width="148" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1282.0" y="696.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đặt cọc</text>
+<rect x="1380" y="594" width="172" height="126" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="1392" y="620" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">A302</text>
+<text x="1392" y="642" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đôi (2 người) • 22m²</text>
+<text x="1392" y="666" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="1392" y="680" width="148" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1466.0" y="696.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Bảo trì</text>
+<rect x="1564" y="594" width="172" height="126" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="1576" y="620" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">A303</text>
+<text x="1576" y="642" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Đôi (2 người) • 22m²</text>
+<text x="1576" y="666" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">3.200.000₫</text>
+<rect x="1576" y="680" width="148" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1650.0" y="696.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đang thuê</text>
+<rect x="1764" y="314" width="300" height="600" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+<text x="1780" y="344" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Phòng A102</text>
+<text x="1780" y="366" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Trạng thái: Trống • Đôi (tối đa 2 người)</text>
+<rect x="1780" y="382" width="268" height="110" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="1788" y1="390" x2="2040" y2="484" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="2040" y1="390" x2="1788" y2="484" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1914.0" y="441.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Ảnh phòng (3/5)</text>
+<text x="1780" y="514" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Giá thuê hàng tháng</text>
+<rect x="1780" y="522" width="268" height="42" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="1792" y="548.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">3.200.000₫</text>
+<text x="1780" y="582" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Trạng thái phòng</text>
+<rect x="1780" y="590" width="268" height="42" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="1792" y="616.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">Trống v</text>
+<rect x="1780" y="650" width="268" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="1914.0" y="677.0" fill="#FFFFFF" font-size="12" font-weight="600" text-anchor="middle">Tạo hợp đồng mới</text>
+<rect x="1780" y="706" width="268" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1914.0" y="733.0" fill="#0F172A" font-size="12" font-weight="600" text-anchor="middle">Xem 2 đơn hẹn xem phòng</text>
+<rect x="1780" y="762" width="268" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1914.0" y="789.0" fill="#0F172A" font-size="12" font-weight="600" text-anchor="middle">Lưu thay đổi</text>
+<line x1="408" y1="538" x2="480" y2="538" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="387.25" y="525.0" width="113.5" height="22" rx="11" fill="#0F172A"/>
+<text x="444.0" y="540.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Chọn phòng A102</text>
+</svg>

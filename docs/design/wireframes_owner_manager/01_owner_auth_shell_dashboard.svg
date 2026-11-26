@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2460 1420" width="2460" height="1420" style="font-family: 'Be Vietnam Pro', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+  </marker>
+</defs>
+<rect width="2460" height="1420" fill="#E2E8F0"/>
+<rect x="0" y="0" width="2460" height="88" fill="#0F172A"/>
+<text x="48" y="38" fill="#FFFFFF" font-size="22" font-weight="700">SHEET 01: ĐĂNG NHẬP, KHUNG ĐIỀU HƯỚNG &amp; TỔNG QUAN CHỦ TRỌ</text>
+<text x="48" y="66" fill="#CBD5E1" font-size="13" font-weight="400">Desktop 1440px &amp; Mobile 360px</text>
+<rect x="48" y="114" width="1440" height="28" rx="6" fill="#0F172A"/>
+<text x="60" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Dashboard Chủ trọ (Desktop 1440px)</text>
+<rect x="48" y="148" width="1440" height="900" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="48" y="148" width="256" height="900" rx="0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="72" y="188" fill="#0F172A" font-size="17" font-weight="700" text-anchor="start">NHÀ TRỌ CHỊ LAN</text>
+<text x="72" y="206" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Chủ trọ • 3 dãy / 64 phòng</text>
+<line x1="48" y1="222" x2="304" y2="222" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="60" y="240" width="232" height="42" rx="8" fill="#0F172A"/>
+<text x="76" y="266" fill="#FFFFFF" font-size="13" font-weight="600" text-anchor="start">Tổng quan</text>
+<rect x="60" y="288" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="76" y="314" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Sơ đồ phòng</text>
+<rect x="60" y="336" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="76" y="362" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Khách thuê &amp; Hợp đồng</text>
+<rect x="60" y="384" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="76" y="410" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Chỉ số điện</text>
+<rect x="60" y="432" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="76" y="458" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Hóa đơn &amp; Công nợ</text>
+<rect x="60" y="480" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="76" y="506" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Sự cố</text>
+<rect x="60" y="528" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="76" y="554" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Báo cáo Tài chính</text>
+<rect x="60" y="576" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="76" y="602" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Dãy trọ &amp; Quản lý</text>
+<rect x="60" y="624" width="232" height="42" rx="8" fill="#F8FAFC"/>
+<text x="76" y="650" fill="#475569" font-size="13" font-weight="500" text-anchor="start">Thông báo chung</text>
+<line x1="48" y1="968" x2="304" y2="968" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="64" y="986" width="44" height="44" rx="22" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="86" cy="1003" r="5" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<path d="M 77 1017 A 9 9 0 0 1 95 1017" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<text x="118" y="1006" fill="#0F172A" font-size="13" font-weight="600" text-anchor="start">Nguyễn Thị Lan</text>
+<text x="118" y="1023" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Chủ trọ • Đăng xuất</text>
+<rect x="304" y="148" width="1184" height="74" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="332" y="191" fill="#0F172A" font-size="18" font-weight="700" text-anchor="start">Tổng quan</text>
+<rect x="1098" y="163" width="230" height="44" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2"/>
+<text x="1112" y="190" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Tất cả 3 dãy (64 phòng)</text>
+<text x="1312" y="190" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">v</text>
+<rect x="1348" y="163" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 1363 190 L 1377 190 L 1375 183 A 5 5 0 0 0 1365 183 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="1370" cy="192" r="1.5" fill="#0F172A"/>
+<circle cx="1382" cy="173" r="8" fill="#0F172A"/>
+<text x="1382" y="177" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">5</text>
+<rect x="1408" y="163" width="44" height="44" rx="22" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="1430" cy="180" r="5" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<path d="M 1421 194 A 9 9 0 0 1 1439 194" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<rect x="332.0" y="246" width="270.0" height="128" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+<text x="348.0" y="274" fill="#475569" font-size="12" font-weight="600" text-anchor="start">Tỷ lệ lấp đầy</text>
+<text x="348.0" y="314" fill="#0F172A" font-size="24" font-weight="700" text-anchor="start">90,6%</text>
+<text x="348.0" y="344" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">58 / 64 phòng đang thuê</text>
+<rect x="618.0" y="246" width="270.0" height="128" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+<text x="634.0" y="274" fill="#475569" font-size="12" font-weight="600" text-anchor="start">Doanh thu tháng 11</text>
+<text x="634.0" y="314" fill="#0F172A" font-size="24" font-weight="700" text-anchor="start">145.000.000₫</text>
+<text x="634.0" y="344" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Giá trung bình: 2.500.000₫</text>
+<rect x="904.0" y="246" width="270.0" height="128" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+<text x="920.0" y="274" fill="#475569" font-size="12" font-weight="600" text-anchor="start">Hóa đơn quá hạn</text>
+<text x="920.0" y="314" fill="#0F172A" font-size="24" font-weight="700" text-anchor="start">4 hóa đơn</text>
+<text x="920.0" y="344" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Tổng nợ: 11.450.000₫</text>
+<rect x="1190.0" y="246" width="270.0" height="128" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+<text x="1206.0" y="274" fill="#475569" font-size="12" font-weight="600" text-anchor="start">Sự cố đang mở</text>
+<text x="1206.0" y="314" fill="#0F172A" font-size="24" font-weight="700" text-anchor="start">6 yêu cầu</text>
+<text x="1206.0" y="344" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">2 Khẩn cấp • 4 Đang xử lý</text>
+<text x="332" y="398" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">Việc cần xử lý ngay</text>
+<rect x="332" y="416" width="1128" height="64" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="348" y="442" fill="#0F172A" font-size="14" font-weight="600" text-anchor="start">4 Hóa đơn quá hạn thanh toán</text>
+<text x="348" y="463" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Dãy A: 2 • Dãy B: 1 • Dãy C: 1</text>
+<rect x="1294" y="426" width="150" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1369.0" y="453.0" fill="#0F172A" font-size="12" font-weight="600" text-anchor="middle">Xem công nợ</text>
+<rect x="332" y="490" width="1128" height="64" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="348" y="516" fill="#0F172A" font-size="14" font-weight="600" text-anchor="start">2 Sự cố mức độ Khẩn cấp</text>
+<text x="348" y="537" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">A102: Rò rỉ nước • C204: Mất điện cục bộ</text>
+<rect x="1294" y="500" width="150" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1369.0" y="527.0" fill="#0F172A" font-size="12" font-weight="600" text-anchor="middle">Xử lý ngay</text>
+<rect x="332" y="564" width="1128" height="64" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="348" y="590" fill="#0F172A" font-size="14" font-weight="600" text-anchor="start">3 Hợp đồng sắp hết hạn trong 30 ngày</text>
+<text x="348" y="611" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">A105, B201, C103 hết hạn trước 27/12/2026</text>
+<rect x="1294" y="574" width="150" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1369.0" y="601.0" fill="#0F172A" font-size="12" font-weight="600" text-anchor="middle">Gia hạn</text>
+<rect x="332" y="638" width="1128" height="64" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="348" y="664" fill="#0F172A" font-size="14" font-weight="600" text-anchor="start">5 Đơn đặt lịch xem phòng mới</text>
+<text x="348" y="685" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Khách hẹn xem phòng trong hôm nay</text>
+<rect x="1294" y="648" width="150" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1369.0" y="675.0" fill="#0F172A" font-size="12" font-weight="600" text-anchor="middle">Xem lịch hẹn</text>
+<text x="332" y="728" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">Tổng hợp theo Dãy trọ</text>
+<rect x="332.0" y="744" width="365.3333333333333" height="150" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="348.0" y="772" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Dãy A (24 phòng)</text>
+<text x="348.0" y="796" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Quản lý: Trần Văn Minh</text>
+<text x="348.0" y="822" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">22 Đang thuê • 1 Trống • 1 Bảo trì</text>
+<line x1="348.0" y1="840" x2="681.3333333333333" y2="840" stroke="#CBD5E1" stroke-width="1"/>
+<text x="348.0" y="870" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Doanh thu tháng: 56.500.000₫</text>
+<rect x="713.3333333333333" y="744" width="365.3333333333333" height="150" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="729.3333333333333" y="772" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Dãy B (20 phòng)</text>
+<text x="729.3333333333333" y="796" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Quản lý: Lê Thị Hoa</text>
+<text x="729.3333333333333" y="822" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">18 Đang thuê • 2 Đặt cọc</text>
+<line x1="729.3333333333333" y1="840" x2="1062.6666666666665" y2="840" stroke="#CBD5E1" stroke-width="1"/>
+<text x="729.3333333333333" y="870" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Doanh thu tháng: 45.000.000₫</text>
+<rect x="1094.6666666666665" y="744" width="365.3333333333333" height="150" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1110.6666666666665" y="772" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Dãy C (20 phòng)</text>
+<text x="1110.6666666666665" y="796" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Quản lý: Trần Văn Minh</text>
+<text x="1110.6666666666665" y="822" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">18 Đang thuê • 2 Trống</text>
+<line x1="1110.6666666666665" y1="840" x2="1443.9999999999998" y2="840" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1110.6666666666665" y="870" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Doanh thu tháng: 43.500.000₫</text>
+<rect x="1560" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="1572" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Đăng nhập (Mobile 360px)</text>
+<rect x="1560" y="148" width="360" height="800" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="1584" y="208" width="64" height="64" rx="12" fill="#0F172A"/>
+<text x="1616" y="246" fill="#FFFFFF" font-size="20" font-weight="700" text-anchor="middle">MB</text>
+<text x="1584" y="306" fill="#0F172A" font-size="22" font-weight="700" text-anchor="start">Đăng nhập</text>
+<text x="1584" y="332" fill="#64748B" font-size="13" font-weight="400" text-anchor="start">Hệ thống Quản lý Nhà trọ</text>
+<text x="1584" y="384" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Email</text>
+<rect x="1584" y="392" width="312" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="1596" y="419.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">lan.owner@mbhms.vn</text>
+<text x="1584" y="464" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Mật khẩu</text>
+<rect x="1584" y="472" width="312" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="1596" y="499.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">••••••••••••</text>
+<text x="1836" y="499" fill="#475569" font-size="12" font-weight="600" text-anchor="start">Hiện</text>
+<text x="1896" y="542" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">Quên mật khẩu?</text>
+<rect x="1584" y="570" width="312" height="48" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="1740.0" y="599.0" fill="#FFFFFF" font-size="14" font-weight="600" text-anchor="middle">Đăng nhập</text>
+<rect x="1990" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="2002" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Tổng quan Chủ trọ (Mobile 360px)</text>
+<rect x="1990" y="148" width="360" height="800" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="1990" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="2006" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Tổng quan</text>
+<text x="2006" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Tất cả 3 dãy v</text>
+<rect x="2290" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 2305 183 L 2319 183 L 2317 176 A 5 5 0 0 0 2307 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="2312" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="2324" cy="166" r="8" fill="#0F172A"/>
+<text x="2324" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">5</text>
+<rect x="1990" y="884" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="1998.0" y="890" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="2035.0" y="921" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Tổng quan</text>
+<rect x="2088.0" y="890" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="2125.0" y="921" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Phòng</text>
+<rect x="2178.0" y="890" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="2215.0" y="921" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hóa đơn</text>
+<rect x="2268.0" y="890" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="2305.0" y="921" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Quản trị</text>
+<rect x="2006.0" y="224" width="158.0" height="86" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1"/>
+<text x="2016.0" y="246" fill="#475569" font-size="11" font-weight="600" text-anchor="start">Lấp đầy</text>
+<text x="2016.0" y="272" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">90,6%</text>
+<text x="2016.0" y="294" fill="#64748B" font-size="10" font-weight="400" text-anchor="start">58/64 phòng</text>
+<rect x="2176.0" y="224" width="158.0" height="86" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1"/>
+<text x="2186.0" y="246" fill="#475569" font-size="11" font-weight="600" text-anchor="start">Doanh thu T11</text>
+<text x="2186.0" y="272" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">145.000.000₫</text>
+<text x="2186.0" y="294" fill="#64748B" font-size="10" font-weight="400" text-anchor="start">TB: 2.500.000₫</text>
+<rect x="2006.0" y="320" width="158.0" height="86" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1"/>
+<text x="2016.0" y="342" fill="#475569" font-size="11" font-weight="600" text-anchor="start">Quá hạn</text>
+<text x="2016.0" y="368" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">4 hóa đơn</text>
+<text x="2016.0" y="390" fill="#64748B" font-size="10" font-weight="400" text-anchor="start">11.450.000₫</text>
+<rect x="2176.0" y="320" width="158.0" height="86" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1"/>
+<text x="2186.0" y="342" fill="#475569" font-size="11" font-weight="600" text-anchor="start">Sự cố mở</text>
+<text x="2186.0" y="368" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">6 yêu cầu</text>
+<text x="2186.0" y="390" fill="#64748B" font-size="10" font-weight="400" text-anchor="start">2 Khẩn cấp</text>
+<text x="2006" y="428" fill="#0F172A" font-size="14" font-weight="700" text-anchor="start">Việc cần xử lý</text>
+<rect x="2006" y="442" width="328" height="54" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="2018" y="465" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">4 Hóa đơn quá hạn</text>
+<text x="2018" y="484" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Chạm để xem danh sách công nợ</text>
+<text x="2320" y="474" fill="#0F172A" font-size="14" font-weight="700" text-anchor="end">&gt;</text>
+<rect x="2006" y="504" width="328" height="54" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="2018" y="527" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">2 Sự cố Khẩn cấp</text>
+<text x="2018" y="546" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">A102, C204 đang chờ xử lý</text>
+<text x="2320" y="536" fill="#0F172A" font-size="14" font-weight="700" text-anchor="end">&gt;</text>
+<rect x="2006" y="566" width="328" height="54" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="2018" y="589" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">3 Hợp đồng sắp hết hạn</text>
+<text x="2018" y="608" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">A105, B201, C103 còn dưới 30 ngày</text>
+<text x="2320" y="598" fill="#0F172A" font-size="14" font-weight="700" text-anchor="end">&gt;</text>
+<rect x="1560" y="970" width="800" height="28" rx="6" fill="#0F172A"/>
+<text x="1572" y="988" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Quên mật khẩu &amp; Hộp Thông báo</text>
+<rect x="1560" y="1004" width="800" height="360" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1584" y="1040" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Quên mật khẩu</text>
+<text x="1584" y="1062" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Nhập email để nhận liên kết đặt lại mật khẩu</text>
+<text x="1584" y="1088" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Email tài khoản</text>
+<rect x="1584" y="1096" width="320" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="1596" y="1123.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">lan.owner@mbhms.vn</text>
+<rect x="1584" y="1158" width="320" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="1744.0" y="1185.0" fill="#FFFFFF" font-size="13" font-weight="600" text-anchor="middle">Gửi liên kết đặt lại</text>
+<rect x="1584" y="1214" width="320" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1744.0" y="1241.0" fill="#0F172A" font-size="13" font-weight="600" text-anchor="middle">Quay lại Đăng nhập</text>
+<line x1="1940" y1="1024" x2="1940" y2="1344" stroke="#CBD5E1" stroke-width="1.5"/>
+<text x="1964" y="1040" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Thông báo (5 chưa đọc)</text>
+<rect x="1964" y="1062" width="372" height="64" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1976" y="1088" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Đã thanh toán HD202611A101 - 2.500.000₫</text>
+<text x="1976" y="1110" fill="#64748B" font-size="10" font-weight="400" text-anchor="start">2 phút trước</text>
+<rect x="1964" y="1136" width="372" height="64" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1976" y="1162" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Sự cố mới #TK-089: A102 Hỏng vòi nước</text>
+<text x="1976" y="1184" fill="#64748B" font-size="10" font-weight="400" text-anchor="start">15 phút trước</text>
+<rect x="1964" y="1210" width="372" height="64" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="1976" y="1236" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">Hợp đồng phòng A105 còn 28 ngày hết hạn</text>
+<text x="1976" y="1258" fill="#64748B" font-size="10" font-weight="400" text-anchor="start">Hôm qua 08:00</text>
+<rect x="1964" y="1294" width="372" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="2150.0" y="1321.0" fill="#0F172A" font-size="12" font-weight="600" text-anchor="middle">Đánh dấu tất cả đã đọc</text>
+<line x1="1920" y1="594" x2="1990" y2="594" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="1910.0" y="581.0" width="90" height="22" rx="11" fill="#0F172A"/>
+<text x="1955.0" y="596.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Đăng nhập</text>
+</svg>

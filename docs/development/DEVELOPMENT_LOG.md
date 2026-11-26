@@ -1410,3 +1410,75 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 - Sẵn sàng bước sang **Ngày 16 (DAY-016):** Thiết kế Low-fi Wireframes cho **Chủ trọ (Owner)** và **Quản lý dãy (Manager)** trên Figma (hoặc cấu trúc wireframes), bám sát 100% luồng nghiệp vụ đã chốt ở CP-02.
 
 - **Cập nhật trạng thái Git (2026-11-26):** Đã commit trọn bộ sản phẩm Ngày 15 (`5d514e9`) trên nhánh `docs/cp2-usecases-flows`. Bước merge vào `develop` và gắn tag `cp-02-flows-approved` được **tạm hoãn theo chỉ đạo của Tech Lead/User** (*"Chưa vội merge, để mai tôi kiểm tra lại"*).
+
+
+
+## [DAY-016] - 2026-11-27 - Thiết Kế Low-fi Wireframes Cho Owner & Manager (Desktop 1440px & Mobile-First 360px)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-016
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `PRODUCT.md`, `DESIGN.md`, `docs/requirements/RTM.md`, `docs/CR-01_Change_Payment_Gateway_To_SePay.md`, `docs/planning/daily-plans/DAY-016.md`, Skill `impeccable` (`operate.md`, `craft-floor.md`)
+- **Mốc bàn giao:** Nghiệm thu CP-02 (`cp-02-flows-approved` trên `develop`), khởi tạo nhánh `docs/cp3-ui-ux` và hoàn thiện trọn bộ **6 bảng Low-fi Wireframes** (`WF-OM-01` đến `WF-OP-10`) cho Owner và Manager.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 0 (Tiền điều kiện): Phê duyệt & Hợp nhất Checkpoint 2 (CP-02)
+- Cập nhật Mục 7 của [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) sang trạng thái **Approved**, merge nhánh `docs/cp2-usecases-flows` vào `develop` (`--no-ff`) và đóng dấu Git Tag **`cp-02-flows-approved`**.
+
+#### Task 1: Khởi động & Thiết lập Không gian Thiết kế Figma (`docs/cp3-ui-ux`)
+- Tạo nhánh `docs/cp3-ui-ux` từ `develop`.
+- Chốt 2 khung kích thước chuẩn trong [docs/design/README.md](file:///d:/TaDuss/Boarding-House-Management/docs/design/README.md): **Desktop `1440px`** (`Sidebar 256px` + lưới 12 cột) và **Mobile `360px`** (`Header 60px` + `BottomNav 64px` gồm 4 mục $\ge 44\times 44\text{px}$), sử dụng thuần thang màu xám Low-fi và icon vector nét đơn theo chuẩn `impeccable`.
+
+#### Task 2: Deep Work 1 – Wireframes Cụm Chủ trọ (`Owner`, `1440px` & `360px`)
+- **`01_owner_auth_shell_dashboard.svg` (`WF-OM-01`, `WF-OM-02`, `WF-OW-03`):**
+  - Màn hình Đăng nhập (`FR-45`), Quên mật khẩu TTL 15 phút (`FR-46`), App Shell có **Chuông thông báo In-app + badge chưa đọc (`FR-36`)** và **Menu chuyển nhanh 3 dãy (`Tất cả 3 dãy / Dãy A / Dãy B / Dãy C`)**.
+  - Dashboard Tổng quan 4 thẻ KPI (`Tỷ lệ lấp đầy`, `Doanh thu tháng 145.000.000₫`, `Hóa đơn quá hạn`, `Ticket đang mở` – `FR-39`, `NFR-01`, `NFR-12`) kèm danh sách lối tắt việc cần xử lý ngay.
+- **`02_owner_reports_buildings_rbac.svg` (`WF-OW-04`, `WF-OW-05`):**
+  - Biểu đồ cột doanh thu 12 tháng (`FR-40`), tỷ lệ lấp đầy theo dãy/tháng (`FR-42`), bảng công nợ quá hạn kèm cột số ngày trễ (`FR-41`, tự chuyển Card list trên `360px` theo `NFR-08`) và nút `"Xuất Excel (.xlsx)"` (`FR-43`).
+  - CRUD Dãy trọ (`FR-01`), tạo tài khoản Manager gắn cứng dãy phụ trách (`FR-47`, `BR-14`), form gửi thông báo chung tới toàn bộ khách thuê của 1 dãy (`FR-38`), kèm bảng đối chiếu cô lập quyền `BR-14`.
+
+#### Task 3: Deep Work 2 – Wireframes Cụm Vận hành Di động (`Manager` & `Owner`, `360px`)
+- **`03_ops_room_grid_and_viewing.svg` (`WF-OP-06`):** Sơ đồ phòng Grid 4 trạng thái (`Trống`, `Đang thuê`, `Đặt cọc`, `Bảo trì`), lọc loại phòng (`Đơn 1`, `Đôi 2`, `Gia đình 3–4`), khóa cứng dãy phụ trách cho Manager (`BR-14`); Chi tiết phòng (tối đa 5 ảnh `FR-06`) kèm tab Đơn xem phòng (`Pending / Confirmed / Completed / Cancelled`) có nút Gọi nhanh & Đổi trạng thái ($\le 3$ chạm).
+- **`04_ops_tenants_and_contracts.svg` (`WF-OP-07`):** Hồ sơ khách thuê (`CCCD 12 số duy nhất BR-13`, ảnh CCCD 2 mặt `NFR-06`); Tạo hợp đồng (`1 đại diện BR-12`, bộ đếm sức chứa `2/2` `BR-10`, xe máy `BR-05`, tiền cọc mặc định 1 tháng `BR-06`, PDF $\le 10\text{MB}$ `FR-09`); Modal Gia hạn (`PreviousContractId` `FR-10`) & Chấm dứt trước hạn tự tính **Hoàn `100%` cọc** ($\ge 30$ ngày) vs **Trừ `50%` cọc** ($< 30$ ngày – `BR-11`).
+- **`05_ops_electricity_offline_first.svg` (`WF-OP-08`):** Màn hình nhập chỉ số điện Offline-first dọc hành lang (`Đang Offline – Lưu cục bộ Dexie.js` / `Chờ đồng bộ` / `Đã đồng bộ` – `FR-18`, `NFR-09`), tự tính `kWh`, chụp ảnh đồng hồ (`FR-15`), thẻ cảnh báo vượt `$> 200\%$` TB 3 tháng (`FR-17`) và lịch sử 12 tháng (`FR-20`).
+- **`06_ops_invoices_sepay_and_tickets.svg` (`WF-OP-09`, `WF-OP-10`):** Danh sách hóa đơn 4 trạng thái (`Nháp`, `Đã gửi`, `Đã thanh toán`, `Quá hạn`), chi tiết Nháp cho phép thêm/sửa phụ thu (`FR-23`), đối soát **SePay VietQR (`CR-01`)** song song nút **"Đã đóng tiền mặt"** (`FR-25`), In/Xuất PDF (`FR-29`), công nợ quá hạn dãy (`FR-41`); Danh sách Ticket lọc Trạng thái/Ưu tiên và Chi tiết Ticket (3 ảnh, dropdown 4 trạng thái `FR-31`, bình luận `FR-33`).
+
+#### Task 4: Tự Kiểm duyệt, Cập nhật RTM & Commit
+- Kiểm chứng số lần chạm trên 4 luồng chính của Manager đều đạt **3 chạm ($\le 3$ chạm theo `NFR-07`)**.
+- Cập nhật Mục `2.12` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) *(thay thế tham chiếu `docs/MBHMS_RTM_v1.xlsx`)*.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-016.md` | Kế hoạch thực hiện chi tiết Ngày 16 |
+| ✅ Create | `docs/design/README.md` | Tài liệu chuẩn Figma, quy ước Low-fi, kiểm chứng 3 chạm & `BR-14` |
+| ✅ Create | `docs/design/wireframes_owner_manager/01_owner_auth_shell_dashboard.svg` | Wireframe Đăng nhập, Quên mật khẩu, App Shell & Dashboard 4 KPI |
+| ✅ Create | `docs/design/wireframes_owner_manager/02_owner_reports_buildings_rbac.svg` | Wireframe Báo cáo 12T, Công nợ `.xlsx`, CRUD Dãy, Tạo Manager & TB chung |
+| ✅ Create | `docs/design/wireframes_owner_manager/03_ops_room_grid_and_viewing.svg` | Wireframe Sơ đồ phòng Grid 4 trạng thái & Tab Đơn xem phòng |
+| ✅ Create | `docs/design/wireframes_owner_manager/04_ops_tenants_and_contracts.svg` | Wireframe Hồ sơ CCCD, Hợp đồng sức chứa/PDF, Gia hạn & Chấm dứt `BR-11` |
+| ✅ Create | `docs/design/wireframes_owner_manager/05_ops_electricity_offline_first.svg` | Wireframe Nhập điện Offline `Dexie.js`, Cảnh báo `> 200%` & Lịch sử 12T |
+| ✅ Create | `docs/design/wireframes_owner_manager/06_ops_invoices_sepay_and_tickets.svg` | Wireframe Hóa đơn SePay/Tiền mặt/Phụ thu/PDF & Ticket 4 trạng thái |
+| ✅ Modify | `docs/requirements/RTM.md` | Chốt Mục 7 (CP-02 Approved) & bổ sung Mục 2.12 (Wireframes CP-03) |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 16 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Kiểm tra chuẩn XML (6 tệp `.svg` Wireframe) & Từ khóa `CR-01`:** Cả 6 tệp `.svg` hợp lệ chuẩn XML (`xml.etree.ElementTree`, 0 lỗi); **0 kết quả chứa `VNPay`**.
+- **Kiểm chứng UX Mobile-First (`NFR-07`, `NFR-08`, `BR-14`):** 4/4 luồng chính của Manager đạt **3 chạm**; 100% khung di động vừa vặn `360px` (dạng Card list, không tràn ngang); 100% tiền tệ định dạng `2.500.000₫`.
+- **Kiểm toán Scope:** `powershell -File scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-016.md` $\rightarrow$ **`[SCOPE AUDIT PASSED]`**.
+- **Tiêu chí nghiệm thu DoD:** Đạt **10/10 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 17 (DAY-017)
+- Cụm Low-fi Wireframes cho **Owner** và **Manager** đã hoàn chỉnh, sẵn sàng import trực tiếp vào Figma và chuyển tiếp sang **Ngày 17 (DAY-017):** Thiết kế Low-fi Wireframes cho **Khách thuê (`Tenant`)** và **Khách vãng lai (`Guest`)** (đảm bảo thanh toán SePay VietQR & báo sự cố $\le 3$ chạm theo `NFR-07`).
+- **Cập nhật bổ sung trước khi commit (2026-11-27):** Đã khởi tạo file Figma trực tiếp (`https://www.figma.com/design/RT38JpVcHl4c4frghFCTTn`, 3 trang `00`, `01`, `02`, font `Be Vietnam Pro`), loại bỏ toàn bộ nhãn giải thích kỹ thuật (`FR-*`, `BR-*`, `NFR-*`, `CR-01`) khỏi giao diện người dùng và tách riêng từng trường nhập liệu độc lập trên cả Figma lẫn 6 tệp `.svg` trước khi commit lên nhánh `docs/cp3-ui-ux`.
