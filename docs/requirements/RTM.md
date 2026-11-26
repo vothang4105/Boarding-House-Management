@@ -225,9 +225,9 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ---
 
-## 7. Mốc Kiểm Soát Checkpoint 2: Cụm Luồng Nghiệp Vụ & Tương Tác Hệ Thống (CP-02 Ready for Review)
+## 7. Mốc Kiểm Soát Checkpoint 2: Cụm Luồng Nghiệp Vụ & Tương Tác Hệ Thống (CP-02 Approved)
 
-- **Trạng thái:** ⏳ **HOÀN TẤT BẢN VẼ — CHỜ KIỂM TRA & MERGE (2026-11-26)** | **Nhánh:** `docs/cp2-usecases-flows` *(Git Tag dự kiến khi merge: `cp-02-flows-approved`)*
+- **Trạng thái:** ✅ **ĐÃ NGHIỆM THU (APPROVED - 2026-11-27)** | **Nhánh:** `docs/cp2-usecases-flows` $\rightarrow$ hợp nhất `develop` (Git Tag: **`cp-02-flows-approved`**)
 - **Tài liệu bàn giao hoàn chỉnh (Ngày 12 – Ngày 15):**
   - **Use Case Diagram & Đặc tả:** `docs/diagrams/use-case-overview.puml/.svg` và 10 Use Cases (`docs/use-cases/01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`).
   - **3 Sequence Diagrams (PlantUML + SVG):** `seq_01_auth_rbac`, `seq_02_auto_billing`, `seq_03_sepay_payment`.
