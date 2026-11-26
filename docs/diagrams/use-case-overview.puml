@@ -1,0 +1,186 @@
+@startuml use-case-overview
+' Mini Boarding House Management System (MBHMS) - Use Case Diagram Overview
+' Compliant with UML 2.5 & Viblo testing specification standards
+' 5 Actors (4 Human + 1 System/External), 8 Modules, 10 Core Use Cases
+
+skinparam packageStyle rectangle
+skinparam roundcorner 8
+skinparam shadowing true
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+' Color palette
+skinparam actor {
+  BorderColor #1E293B
+  BackgroundColor #E2E8F0
+}
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #2563EB
+  BorderThickness 1.5
+  ArrowColor #475569
+}
+skinparam rectangle {
+  BorderColor #64748B
+  BorderThickness 1.8
+  BackgroundColor #F8FAFC
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+}
+
+left to right direction
+
+' ==========================================
+' ACTORS (NGOÀI RANH GIỚI HỆ THỐNG)
+' ==========================================
+
+actor "Chủ trọ\n(Owner)" as Owner
+actor "Quản lý dãy\n(Manager)" as Manager
+actor "Khách thuê\n(Tenant)" as Tenant
+actor "Khách vãng lai\n(Guest)" as Guest
+actor "Nhân sự nội bộ\n(Internal Staff)" as Staff
+
+' Generalization giữa các Actors
+Owner --|> Staff
+Manager --|> Staff
+
+' Tác nhân Hệ thống & Ngoại vi
+actor "Hệ thống tự động\n<<system>>" as Sys <<system>>
+actor "Cổng SePay\n<<system>>" as SePay <<system>>
+actor "Dịch vụ Email\n<<system>>" as Email <<system>>
+
+' ==========================================
+' SYSTEM BOUNDARY (RANH GIỚI HỆ THỐNG MBHMS)
+' ==========================================
+
+rectangle "Hệ Thống Quản Lý Nhà Trọ Mini (MBHMS)" as MBHMS {
+
+  ' Phân hệ 1: Nhà & Phòng
+  package "1. Quản lý Nhà & Phòng" {
+    usecase "UC-01: Quản lý Dãy trọ, Phòng\n& Sơ đồ Grid" as UC01
+    usecase "Tải lên tối đa 5 ảnh phòng\n(<= 5MB)" as UC01_Img
+    usecase "UC-02: Đăng ký xem phòng trống" as UC02
+    usecase "Hủy lịch hẹn xem phòng\n(Ghi CancelReason)" as UC02_Cancel
+
+    UC01 ..> UC01_Img : <<include>>
+    UC02_Cancel ..> UC02 : <<extend>>\n[Khách/Quản lý hủy]
+  }
+
+  ' Phân hệ 2: Khách thuê & Hợp đồng
+  package "2. Khách thuê & Hợp đồng" {
+    usecase "UC-03: Tạo hồ sơ khách thuê\n& Ký hợp đồng mới" as UC03
+    usecase "Đổi phòng sang Đang thuê\n(OCCUPIED)" as Inc_Occupied
+    usecase "Kiểm tra CCCD duy nhất\n& Sức chứa phòng" as Inc_Validate
+    usecase "UC-04: Gia hạn hợp đồng thuê\n& Duy trì lịch sử" as UC04
+    usecase "Tự động nhắc hết hạn\ntrước 30 ngày" as Inc_Remind
+    usecase "UC-05: Chấm dứt hợp đồng\ntrước hạn" as UC05
+    usecase "Tính hoàn/phạt tiền cọc\ntheo mốc 30 ngày" as Inc_Deposit
+    usecase "Ghi nhật ký hệ thống\n(AuditLogs)" as Inc_Audit
+
+    UC03 ..> Inc_Occupied : <<include>>
+    UC03 ..> Inc_Validate : <<include>>
+    UC04 ..> Inc_Remind : <<include>>
+    UC05 ..> Inc_Deposit : <<include>>
+    UC05 ..> Inc_Audit : <<include>>
+  }
+
+  ' Phân hệ 3: Chỉ số Điện & Nước
+  package "3. Chỉ số Điện & Nước" {
+    usecase "UC-06: Nhập chỉ số điện\nhàng tháng" as UC06
+    usecase "Ghi nhận ngoại tuyến Dexie.js\n(Khi mất Internet)" as Ext_Offline
+    usecase "Cảnh báo điện tăng bất thường\n(> 200% TB 3 tháng)" as Ext_Abnormal
+    usecase "Tự động tính số kWh\n(NewIndex - OldIndex)" as Inc_Kwh
+
+    Inc_Kwh ..> UC06 : <<include>>
+    Ext_Offline ..> UC06 : <<extend>>\n[Mất kết nối mạng]
+    Ext_Abnormal ..> UC06 : <<extend>>\n[Vượt định mức]
+  }
+
+  ' Phân hệ 4: Hóa đơn & Thanh toán SePay
+  package "4. Hóa đơn & Thanh toán SePay" {
+    usecase "UC-07: Tự động sinh 64 hóa đơn\nvào ngày 28" as UC07
+    usecase "Snapshot đơn giá điện, nước,\nnet, rác, giữ xe" as Inc_Snapshot
+    usecase "Thêm/sửa phụ thu & giảm trừ\n(Hóa đơn Nháp)" as Ext_Fee
+    usecase "Tự động chuyển Quá hạn\nsau ngày 05" as Inc_Overdue
+    usecase "UC-08: Thanh toán hóa đơn" as UC08
+    usecase "Thanh toán qua SePay VietQR\n(Mã QR động NAPAS247)" as UC08_QR
+    usecase "Xác nhận thu tiền mặt\n(CASH)" as UC08_Cash
+    usecase "Tự động đối soát Webhook\n& Đổi sang PAID" as Inc_Reconcile
+
+    UC07 ..> Inc_Snapshot : <<include>>
+    UC07 ..> Inc_Overdue : <<include>>
+    UC07 ..> Inc_Audit : <<include>>
+    Ext_Fee ..> UC07 : <<extend>>\n[Có phụ thu]
+
+    UC08_QR --|> UC08
+    UC08_Cash --|> UC08
+    UC08_QR ..> Inc_Reconcile : <<include>>
+  }
+
+  ' Phân hệ 5: Sự cố & Bảo trì
+  package "5. Sự cố & Bảo trì" {
+    usecase "UC-09: Báo cáo & xử lý sự cố\n(Tickets 4 trạng thái)" as UC09
+    usecase "Đánh giá chất lượng 1-5 sao\n(Khi ticket CLOSED)" as Ext_Rating
+
+    Ext_Rating ..> UC09 : <<extend>>\n[Sau khi đóng ticket]
+  }
+
+  ' Phân hệ 6 & 7: Thông báo, Báo cáo & Dashboard
+  package "6 & 7. Thông báo & Báo cáo Dashboard" {
+    usecase "Hộp thông báo In-app\n& Gửi Email tự động" as UC_Notif
+    usecase "Xem Dashboard thời gian thực\n(< 3s với 64 phòng)" as UC_Dash
+    usecase "Báo cáo doanh thu 12 tháng\n& Xuất Excel .xlsx" as UC_Report
+  }
+
+  ' Phân hệ 8: Quản trị Tài khoản & Phân quyền
+  package "8. Quản trị Tài khoản & Phân quyền" {
+    usecase "UC-10: Đăng nhập & Xác thực JWT\n(Bcrypt cost >= 10)" as UC10
+    usecase "Tạo tài khoản Quản lý\n& Phân quyền dãy (BR-14)" as UC10_Mgr
+    usecase "Đổi mật khẩu & Kích hoạt\nqua Email" as UC10_Profile
+  }
+}
+
+' ==========================================
+' COMMUNICATION LINKS (ACTORS <-> USE CASES)
+' ==========================================
+
+' Guest
+Guest -- UC02
+Guest -- UC10
+
+' Staff (Owner & Manager)
+Staff -- UC01
+Staff -- UC03
+Staff -- UC04
+Staff -- UC05
+Staff -- UC09
+
+' Manager riêng biệt
+Manager -- UC02
+Manager -- UC06
+Manager -- UC08_Cash
+
+' Owner riêng biệt
+Owner -- UC07
+Owner -- UC10_Mgr
+Owner -- UC_Dash
+Owner -- UC_Report
+
+' Tenant
+Tenant -- UC08
+Tenant -- UC08_QR
+Tenant -- UC09
+Tenant -- UC_Notif
+Tenant -- UC10
+Tenant -- UC10_Profile
+
+' System
+Sys -- UC07
+Sys -- Inc_Remind
+Sys -- Inc_Overdue
+SePay -- Inc_Reconcile
+Email -- UC_Email
+
+@enduml

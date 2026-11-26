@@ -1,0 +1,147 @@
+@startuml seq_02_auto_billing
+' ==============================================================================
+' Mini Boarding House Management System (MBHMS)
+' Sequence Diagram 02: Sinh Hóa đơn Tự động ngày 28 & Phát hành (BR-01..05, NFR-02)
+' Standard: UML 2.5 Sequence Diagram (Viblo reference)
+' Relevant: FR-21, FR-22, FR-23, FR-24, FR-27, FR-28, BR-01..05, BR-07, BR-08, NFR-02
+' ==============================================================================
+
+autonumber "<b>[00]</b>"
+skinparam roundcorner 6
+skinparam shadowing true
+skinparam defaultFontName "Segoe UI", Arial, sans-serif
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+
+' Color Palette
+skinparam sequence {
+    ArrowColor #334155
+    ActorBorderColor #1E293B
+    ActorBackgroundColor #F1F5F9
+    LifeLineBorderColor #64748B
+    LifeLineBackgroundColor #E2E8F0
+    ParticipantBorderColor #059669
+    ParticipantBackgroundColor #ECFDF5
+    ParticipantFontColor #065F46
+    ParticipantFontStyle bold
+    BoundaryBorderColor #0D9488
+    BoundaryBackgroundColor #CCFBF1
+    DatabaseBorderColor #4F46E5
+    DatabaseBackgroundColor #EEF2FF
+    GroupBorderColor #64748B
+    GroupBackgroundColor #F8FAFC
+    GroupHeaderFontColor #0F172A
+    AltBorderColor #0284C7
+    AltBackgroundColor #F0F9FF
+}
+
+' ==============================================================================
+' PARTICIPANTS DECLARATION
+' ==============================================================================
+participant "Hangfire Scheduler\n(Background Worker)" as CronJob
+participant "Billing Service\n(.NET 10 Clean Architecture)" as BillingSvc
+database "PostgreSQL Database\n(Supabase)" as DB
+actor "Quản lý / Chủ trọ\n(Manager / Owner)" as Staff
+boundary "Web Admin Dashboard\n(Next.js UI)" as UI
+participant "Notification & Email Service\n(Resend API)" as NotifSvc
+actor "Khách thuê\n(Tenant)" as Tenant
+
+title Sơ đồ Tuần tự 02: Sinh Hóa đơn Tự động ngày 28 & Phát hành Hàng tháng (BR-01..05, NFR-02)
+
+' ==============================================================================
+' GIAI ĐOẠN 1: CRONJOB SINH HÓA ĐƠN NHÁP (DRAFT) VÀO 00:00 NGÀY 28
+' ==============================================================================
+== 1. Tự động Sinh Hóa đơn Hàng loạt (00:00:00 Ngày 28 hàng tháng - BR-07) ==
+
+CronJob -> BillingSvc: Kích hoạt định kỳ: GenerateMonthlyInvoicesAsync(currentMonth) (FR-21)
+activate BillingSvc
+
+BillingSvc -> DB: Query Hợp đồng hiệu lực (Status == ACTIVE) kèm chỉ số điện tháng từ ElectricityReadings
+activate DB
+DB --> BillingSvc: Trả về danh sách 64 phòng và chỉ số tiêu thụ điện (UsageKwh)
+deactivate DB
+
+loop Với mỗi hợp đồng (Tối đa 64 phòng, hoàn tất < 30s - NFR-02)
+    group Tính toán chi phí dịch vụ snapshot (BR-01 đến BR-05)
+        BillingSvc -> BillingSvc: Tiền phòng = Contract.MonthlyRent
+        BillingSvc -> BillingSvc: Tiền điện = UsageKwh * 3.500đ/kWh (BR-01)
+        BillingSvc -> BillingSvc: Tiền nước = Số người * 100.000đ/người (BR-02)
+        BillingSvc -> BillingSvc: Tiền Internet = Số người * 50.000đ/người (BR-03)
+        BillingSvc -> BillingSvc: Tiền rác = 20.000đ/phòng (BR-04)
+        BillingSvc -> BillingSvc: Tiền giữ xe = Số xe máy * 100.000đ/xe (BR-05)
+        BillingSvc -> BillingSvc: Tổng tiền = Tổng các khoản snapshot
+    end
+
+    BillingSvc -> BillingSvc: Sinh InvoiceCode duy nhất (VD: HD202611A101)
+    BillingSvc -> DB: INSERT INTO Invoices (Status = 'DRAFT', DueDate = Ngày 05 tháng sau - BR-08)
+    activate DB
+    DB --> BillingSvc: Lưu thành công bản ghi hóa đơn nháp
+    deactivate DB
+end
+
+BillingSvc --> CronJob: Hoàn tất sinh 64 hóa đơn nháp (Elapsed < 30s - NFR-02)
+deactivate BillingSvc
+
+' ==============================================================================
+' GIAI ĐOẠN 2: RÀ SOÁT, ĐIỀU CHỈNH PHỤ THU & PHÁT HÀNH HÓA ĐƠN
+' ==============================================================================
+== 2. Rà soát, Điều chỉnh Phụ thu & Phát hành Hóa đơn (FR-22, FR-23) ==
+
+Staff -> UI: Truy cập danh sách hóa đơn tháng (Lọc Status == DRAFT)
+activate UI
+UI -> BillingSvc: GET /api/invoices?month=2026-11&status=DRAFT
+activate BillingSvc
+BillingSvc -> DB: SELECT * FROM Invoices WHERE BillingMonth = '2026-11'
+activate DB
+DB --> BillingSvc: Danh sách hóa đơn nháp
+deactivate DB
+BillingSvc --> UI: HTTP 200 OK { invoices: [...] }
+deactivate BillingSvc
+UI --> Staff: Hiển thị bảng tổng hợp hóa đơn nháp
+
+opt Thêm phụ thu / giảm trừ phát sinh (FR-23)
+    Staff -> UI: Nhập phụ thu (Sửa khóa, hỏng đồ...) hoặc chiết khấu
+    UI -> BillingSvc: POST /api/invoices/{id}/extra-fees { description, amount }
+    activate BillingSvc
+    BillingSvc -> DB: INSERT INTO InvoiceExtraFees & Recalculate Invoices.TotalAmount
+    activate DB
+    DB --> BillingSvc: Cập nhật thành công
+    deactivate DB
+    BillingSvc --> UI: HTTP 200 OK (Tổng tiền mới)
+    deactivate BillingSvc
+    UI --> Staff: Cập nhật hiển thị số tiền mới
+end
+
+Staff -> UI: Bấm "Phát hành hóa đơn hàng loạt" (Publish All) (FR-24)
+UI -> BillingSvc: POST /api/invoices/publish-batch { billingMonth: '2026-11' }
+activate BillingSvc
+
+BillingSvc -> DB: UPDATE Invoices SET Status = 'SENT', PublishedAt = now() WHERE Status = 'DRAFT'
+activate DB
+DB --> BillingSvc: 64 bản ghi chuyển sang SENT thành công
+deactivate DB
+
+BillingSvc --> UI: HTTP 200 OK { publishedCount: 64 }
+deactivate BillingSvc
+UI --> Staff: Thông báo phát hành thành công 64 hóa đơn
+
+' ==============================================================================
+' GIAI ĐOẠN 3: PHÁT THÔNG BÁO VÀ GỬI EMAIL BẤT ĐỒNG BỘ
+' ==============================================================================
+== 3. Phát Thông báo In-app & Gửi Email Hóa đơn Bất đồng bộ (FR-24, FR-36, FR-37) ==
+
+BillingSvc ->> NotifSvc: [Async Event] Publish InvoicesBatchPublishedEvent { invoiceIds: [...] }
+activate NotifSvc
+
+NotifSvc -> DB: Lưu thông báo In-app vào Notifications (UserId = TenantId, Type = INVOICE)
+activate DB
+DB --> NotifSvc: Đã tạo thông báo In-app
+deactivate DB
+
+NotifSvc ->> Tenant: [Async REST] Gửi Email chi tiết hóa đơn qua Resend API (Kèm link VietQR)
+NotifSvc ->> Tenant: [WebSocket / SSE] Bắn In-app Notification real-time trên Mobile
+deactivate NotifSvc
+
+Tenant --> UI: Mở ứng dụng nhận thông báo & kiểm tra chi tiết hóa đơn (FR-24)
+
+@enduml

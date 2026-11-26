@@ -1,0 +1,119 @@
+@startuml seq_01_auth_rbac
+' ==============================================================================
+' Mini Boarding House Management System (MBHMS)
+' Sequence Diagram 01: Đăng nhập, Xác thực JWT & Phân quyền Manager Scope (BR-14)
+' Standard: UML 2.5 Sequence Diagram (Viblo reference)
+' Relevant: FR-44, FR-45, FR-47, FR-48, BR-14, NFR-04, NFR-05, NFR-12
+' ==============================================================================
+
+autonumber "<b>[00]</b>"
+skinparam roundcorner 6
+skinparam shadowing true
+skinparam defaultFontName "Segoe UI", Arial, sans-serif
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+
+' Color Palette
+skinparam sequence {
+    ArrowColor #334155
+    ActorBorderColor #1E293B
+    ActorBackgroundColor #F1F5F9
+    LifeLineBorderColor #64748B
+    LifeLineBackgroundColor #E2E8F0
+    ParticipantBorderColor #2563EB
+    ParticipantBackgroundColor #EFF6FF
+    ParticipantFontColor #1E3A8A
+    ParticipantFontStyle bold
+    BoundaryBorderColor #0D9488
+    BoundaryBackgroundColor #CCFBF1
+    DatabaseBorderColor #4F46E5
+    DatabaseBackgroundColor #EEF2FF
+    GroupBorderColor #64748B
+    GroupBackgroundColor #F8FAFC
+    GroupHeaderFontColor #0F172A
+    AltBorderColor #E11D48
+    AltBackgroundColor #FFF1F2
+}
+
+' ==============================================================================
+' PARTICIPANTS DECLARATION
+' ==============================================================================
+actor "Người dùng\n(Owner/Manager/Tenant)" as User
+boundary "Giao diện Đăng nhập\n(Next.js UI)" as UI
+participant "Auth Controller / Service\n(ASP.NET Core .NET 10)" as AuthAPI
+database "PostgreSQL Database\n(Supabase)" as DB
+participant "Protected API Controller\n(Room/Building API)" as ResourceAPI
+
+title Sơ đồ Tuần tự 01: Đăng nhập, Xác thực JWT & Phân quyền Manager Scope (BR-14)
+
+' ==============================================================================
+' GIAI ĐOẠN 1: ĐĂNG NHẬP & CẤP PHÁT TOKEN
+' ==============================================================================
+== 1. Xác thực Đăng nhập & Cấp phát JWT Token ==
+
+User -> UI: Nhập Email và Mật khẩu (FR-45)
+activate UI
+
+UI -> AuthAPI: POST /api/auth/login { email, password }
+activate AuthAPI
+
+AuthAPI -> DB: SELECT * FROM Users WHERE Email = @Email AND IsDeleted = false
+activate DB
+DB --> AuthAPI: Trả về User (Id, PasswordHash, Role, IsActive)
+deactivate DB
+
+alt#Gold #LightYellow 1.1 Thông tin xác thực hợp lệ
+    AuthAPI -> AuthAPI: BCrypt.Verify(password, user.PasswordHash)\n[Work factor >= 10 (NFR-04)]
+    AuthAPI -> AuthAPI: Kiểm tra user.IsActive == true (FR-44)
+
+    alt#Lavender #F3E8FF User là Quản lý (Role == MANAGER)
+        AuthAPI -> DB: SELECT Id FROM Buildings WHERE ManagerId = @UserId AND IsDeleted = false (BR-14)
+        activate DB
+        DB --> AuthAPI: Trả về danh sách BuildingIds phụ trách
+        deactivate DB
+    end
+
+    AuthAPI -> AuthAPI: Khởi tạo JWT Token\n(Claims: sub, email, role, building_ids) & RefreshToken
+    AuthAPI --> UI: HTTP 200 OK\n{ accessToken, refreshToken, user: { id, fullName, role, buildingIds } }
+    
+    UI -> UI: Lưu Token vào Secure Cookie / LocalStorage\nĐiều hướng tới Dashboard theo vai trò
+    UI --> User: Hiển thị giao diện Dashboard tương ứng
+
+else #FFECEC 1.2 Sai thông tin hoặc tài khoản bị vô hiệu hóa
+    AuthAPI --> UI: HTTP 401 Unauthorized\n{ message: "Email hoặc mật khẩu không chính xác" } (NFR-12)
+    deactivate AuthAPI
+    UI --> User: Hiển thị thông báo lỗi viền đỏ (FR-45, NFR-12)
+    deactivate UI
+end
+
+' ==============================================================================
+' GIAI ĐOẠN 2: TRUY CẬP TÀI NGUYÊN & PHÂN QUYỀN THEO DÃY (BR-14)
+' ==============================================================================
+== 2. Truy cập Tài nguyên & Phân quyền Manager Scope (BR-14, NFR-05) ==
+
+User -> UI: Thao tác xem danh sách phòng dãy trọ (BuildingId)
+activate UI
+
+UI -> ResourceAPI: GET /api/buildings/{buildingId}/rooms\n[Header: Authorization: Bearer <Token>]
+activate ResourceAPI
+
+ResourceAPI -> ResourceAPI: Middleware xác thực JWT Token\nTrích xuất Claims: role, building_ids
+
+group Kiểm tra phân quyền truy cập API (NFR-05 & BR-14)
+    alt#Honeydew #F0FDF4 2.1 Hợp lệ: Role == OWNER hoặc buildingId thuộc building_ids (BR-14)
+        ResourceAPI -> DB: SELECT * FROM Rooms WHERE BuildingId = @buildingId AND IsDeleted = false
+        activate DB
+        DB --> ResourceAPI: Trả về danh sách phòng của dãy
+        deactivate DB
+        ResourceAPI --> UI: HTTP 200 OK { rooms: [...] }
+        UI --> User: Hiển thị sơ đồ phòng Grid trực quan (FR-04)
+
+    else #FEE2E2 2.2 Không hợp lệ: Manager truy cập dãy không được phân công
+        ResourceAPI --> UI: HTTP 403 Forbidden\n{ message: "Bạn không có quyền quản lý dãy trọ này" } (BR-14, NFR-05)
+        deactivate ResourceAPI
+        UI --> User: Hiển thị thông báo từ chối truy cập (Access Denied)
+        deactivate UI
+    end
+end
+
+@enduml

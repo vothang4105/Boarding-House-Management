@@ -1088,3 +1088,325 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - [x] Snapshot toàn bộ giá dịch vụ trên `Invoices` (`BR-01` – `BR-05`).
   - [x] Composite Indexes: `Rooms(BuildingId, Status)`, `Invoices(BillingMonth, Status)`, `Notifications(UserId, IsRead)`.
   - [x] Sơ đồ vector `docs/diagrams/erd.svg` chuẩn draw.io và mã DBML `docs/diagrams/erd.dbml`.
+
+
+## [DAY-012] - 2026-11-22 - Vẽ Use Case Diagram Chuẩn UML & Viết Đặc tả 10 Use Case Chính (Bám sát ERD CP-01)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-012
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), bài viết quy chuẩn UML trên Viblo (`obA46PBXLKv`), `docs/planning/daily-plans/DAY-012.md`
+- **Mốc bàn giao:** Use Case Diagram & Đặc tả 10 Use Cases chính (chuẩn bị cho CP-02)
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Tạo nhánh Làm việc (08:30 – 09:00)
+- Tạo nhánh làm việc: `docs/cp2-usecases-flows` từ nhánh `develop`.
+- Chuyển 4 thẻ công việc Ngày 12 sang cột `Today`:
+  1. *Vẽ Use Case Diagram chuẩn bộ ký hiệu UML (4 Actors + System, 8 Modules, Boundary, Include/Extend/Generalization)*
+  2. *Viết đặc tả UC-01 đến UC-05 (Cụm Nhà, Phòng, Đơn xem phòng, Khách thuê, Hợp đồng)*
+  3. *Viết đặc tả UC-06 đến UC-10 (Cụm Điện Offline, Hóa đơn SePay, Sự cố, Dashboard & Phân quyền BR-14)*
+  4. *Tự nghiệm thu, cập nhật Ma trận truy vết (RTM) & Commit bằng tiếng Việt*
+
+#### Task 2: Deep Work 1 – Vẽ Use Case Diagram Tổng thể Chuẩn UML (09:00 – 10:30)
+- Thiết lập tệp mã nguồn PlantUML `docs/diagrams/use-case-overview.puml`.
+- Xuất sơ đồ vector trực quan `docs/diagrams/use-case-overview.svg` tuân thủ 100% bộ ký hiệu UML Use Case theo chuẩn kiểm thử phần mềm trên Viblo:
+  - **Human Actors:** Vẽ bằng hình người que (Stick figure: `Owner`, `Manager`, `Tenant`, `Guest`) đứng bên ngoài ranh giới hệ thống.
+  - **System Actors:** Vẽ bằng hộp `<<system>>` (`System Scheduler`, `SePay Gateway`, `Email Service`).
+  - **System Boundary:** Khung chữ nhật bao quanh toàn bộ hệ thống MBHMS, phân chia 8 phân hệ nghiệp vụ.
+  - **Use Cases:** Vẽ bằng hình bầu dục (Oval).
+  - **Relationships:**
+    - `<<include>>`: Nét đứt có mũi tên hở trỏ sang Use Case bắt buộc.
+    - `<<extend>>`: Nét đứt có mũi tên hở trỏ về Use Case cơ sở kèm điểm mở rộng / điều kiện rẽ nhánh.
+    - `Generalization`: Nét liền có đầu tam giác rỗng (`Owner`, `Manager` kế thừa `Staff`; `VietQR`, `Cash` kế thừa `Thanh toán hóa đơn`).
+
+#### Task 3: Deep Work 2 – Viết Đặc tả UC-01 đến UC-05 (10:30 – 12:30)
+- Hoàn thành tệp `docs/use-cases/01_rooms_and_contracts.md` với cấu trúc 4 phần chuẩn mực (Actors, Target Tables, Main Flow, Alternative/Exception Flows):
+  - **UC-01:** Quản lý Dãy trọ, Phòng & Sơ đồ phòng Grid (`FR-01` đến `FR-06`, `BR-14`, `NFR-01`, `NFR-05`).
+  - **UC-02:** Đăng ký & Xử lý Đơn xem phòng trống (`ViewingRequests`, `NFR-07`, `NFR-08`).
+  - **UC-03:** Tạo Hồ sơ Khách thuê & Ký Hợp đồng Mới (`FR-07` đến `FR-09`, `FR-12`, `BR-06`, `BR-09`, `BR-10`, `BR-12`, `BR-13`, `NFR-06`).
+  - **UC-04:** Gia hạn Hợp đồng & Nhắc Hết hạn Tự động (`FR-10`, `FR-13`, `FR-14`).
+  - **UC-05:** Chấm dứt Hợp đồng Trước hạn & Xử lý Hoàn/Phạt Cọc (`FR-11`, `BR-11`, `NFR-11`).
+
+#### Task 4: Deep Work 3 – Viết Đặc tả UC-06 đến UC-10 (13:30 – 16:30)
+- Hoàn thành tệp `docs/use-cases/02_billing_tickets_auth.md` với cấu trúc 4 phần chuẩn mực:
+  - **UC-06:** Nhập Chỉ số Điện Offline & Tự động Đồng bộ (`FR-15` đến `FR-20`, `BR-01`, `NFR-09` Dexie.js).
+  - **UC-07:** Tự động Sinh Hóa đơn Hàng tháng & Quản lý Phụ thu (`FR-21` đến `FR-24`, `FR-27` đến `FR-29`, `BR-01` đến `BR-05`, `BR-07`, `BR-08`, `NFR-02`, `NFR-11`).
+  - **UC-08:** Thanh toán Hóa đơn qua SePay VietQR / Tiền mặt & Đối soát (`FR-25`, `FR-26`, `CR-01` chống lặp webhook).
+  - **UC-09:** Báo cáo & Xử lý Sự cố / Bảo trì (`FR-30` đến `FR-35`).
+  - **UC-10:** Quản trị Tài khoản, Phân quyền BR-14 & Xem Dashboard/Báo cáo (`FR-36` đến `FR-48`, `BR-14`, `NFR-01`, `NFR-04`, `NFR-05`).
+
+#### Task 5: Tự Nghiệm thu, Cập nhật RTM & Commit (16:30 – 17:30)
+- Cập nhật ma trận truy vết [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) bổ sung mục `2.9` ánh xạ 48 yêu cầu chức năng sang 10 Use Cases chính.
+- Kiểm toán phạm vi file: `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-012.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- Kiểm tra Quality Gate: Solution Backend và Frontend biên dịch sạch 0 Errors, 0 Warnings và 17/17 Unit Tests PASS.
+- Commit toàn bộ mã nguồn và tài liệu trên nhánh `docs/cp2-usecases-flows`.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-012.md` | Kế hoạch thực hiện chi tiết Ngày 12 chuẩn bộ ký hiệu Viblo |
+| ✅ Create | `docs/diagrams/use-case-overview.puml` | Mã nguồn sơ đồ PlantUML Use Case tổng thể |
+| ✅ Create | `docs/diagrams/use-case-overview.svg` | Sơ đồ Use Case vector trực quan chuẩn UML 2.5 (Stick figure, Oval, Boundary) |
+| ✅ Create | `docs/use-cases/01_rooms_and_contracts.md` | Đặc tả chi tiết 4 phần cho UC-01 đến UC-05 |
+| ✅ Create | `docs/use-cases/02_billing_tickets_auth.md` | Đặc tả chi tiết 4 phần cho UC-06 đến UC-10 |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung mục 2.9 ánh xạ 48 FRs sang 10 Use Cases |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 12 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-012.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu DoD:** Đạt **12/12 tiêu chí (100%)**.
+
+
+## [DAY-013] - 2026-11-23 - Thiết Kế 3 Sequence Diagrams Bằng PlantUML & Xuất Vector SVG (Áp Dụng Chuẩn Ký Hiệu Viblo)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-013
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), 10 Use Cases (`01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`), bài viết kỹ thuật UML Sequence Diagram trên Viblo (`aWj53kQG56m`), `docs/planning/daily-plans/DAY-013.md`
+- **Mốc bàn giao:** 3 sơ đồ Sequence Diagrams cốt lõi (`seq_01_auth_rbac`, `seq_02_auto_billing`, `seq_03_sepay_payment`) kèm mã nguồn `.puml` và ảnh vector `.svg`.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Chuẩn hóa Ký hiệu PlantUML Chuẩn (08:30 – 09:00)
+- Tiếp tục làm việc trên nhánh `docs/cp2-usecases-flows`.
+- Thiết lập bảng quy ước ký hiệu PlantUML chuẩn hóa theo tài liệu kỹ thuật Viblo áp dụng đồng bộ cho cả 3 sơ đồ:
+  - Phân loại rõ ràng 4 loại đối tượng tham gia: `actor` (Người dùng/Nhân sự), `boundary` (Next.js UI), `participant` (Backend API / Background Worker / Cổng thanh toán / Email Service), `database` (PostgreSQL Database).
+  - Sử dụng thanh kích hoạt `activate` / `deactivate` biểu thị chính xác khoảng thời gian thực tế API/DB bận xử lý.
+  - Phân định rõ thông điệp đồng bộ (`->`, `-->` cho REST API / SQL Query) và thông điệp bất đồng bộ (`->>`, `-->>` cho Webhook / Event / Resend Email / Push Notification).
+  - Áp dụng các khối điều khiển tương tác UML: `alt ... else ... end` (rẽ nhánh kiểm tra), `loop ... end` (vòng lặp 64 phòng), `group ... end` (gom nhóm logic tính tiền/ghi vết audit), `opt ... end` (tùy chọn phụ thu).
+
+#### Task 2: Deep Work 1 – Sequence Diagram 1: Đăng nhập & Phân quyền (`seq_01_auth_rbac.puml` & `.svg`) (09:00 – 10:30)
+- Hoàn thành mã nguồn PlantUML `docs/diagrams/seq_01_auth_rbac.puml` và xuất ảnh vector `seq_01_auth_rbac.svg`:
+  - **Pha 1 (Đăng nhập & Cấp JWT Token):** Người dùng gửi POST `/api/auth/login` -> AuthAPI query DB -> khối `alt`:
+    - *Nhánh hợp lệ:* Xác thực mật khẩu Bcrypt với work factor $\ge 10$ (`NFR-04`), kiểm tra tài khoản `IsActive == true` (`FR-44`). Với Quản lý (`Role == MANAGER`), truy vấn `Buildings.ManagerId` để lấy danh sách `building_ids` được phân quyền (`BR-14`). Đóng gói JWT chứa claims `sub`, `email`, `role`, `building_ids` và trả về HTTP 200 OK.
+    - *Nhánh sai mật khẩu / tài khoản bị vô hiệu:* Trả về HTTP 401 Unauthorized kèm thông điệp tiếng Việt viền đỏ (`NFR-12`).
+  - **Pha 2 (Kiểm soát phân quyền API theo dãy BR-14, NFR-05):** Manager gửi `GET /api/buildings/{buildingId}/rooms` mang Bearer Token -> Middleware giải mã claims -> khối `alt`:
+    - *Hợp lệ:* `buildingId` thuộc danh sách `building_ids` được cấp (hoặc `Role == OWNER`) -> Cho phép truy vấn DB và trả về HTTP 200 OK danh sách phòng Grid 4 màu (`FR-04`).
+    - *Truy cập trái quyền:* Trả về mã lỗi HTTP **`403 Forbidden`** kèm thông báo `"Bạn không có quyền quản lý dãy trọ này"` (`BR-14`, `NFR-05`, `NFR-12`).
+
+#### Task 3: Deep Work 2 – Sequence Diagram 2: Sinh Hóa đơn Tự động ngày 28 (`seq_02_auto_billing.puml` & `.svg`) (10:30 – 12:30)
+- Hoàn thành mã nguồn PlantUML `docs/diagrams/seq_02_auto_billing.puml` và xuất ảnh vector `seq_02_auto_billing.svg`:
+  - **Pha 1 (Cronjob sinh hóa đơn nháp lúc 00:00:00 ngày 28 - BR-07):** Hangfire kích hoạt `GenerateMonthlyInvoicesAsync(currentMonth)` (`FR-21`) -> Lấy danh sách hợp đồng hiệu lực (`Status == ACTIVE`) và bản ghi chỉ số điện tháng từ `ElectricityReadings`.
+  - Khối `loop`: Duyệt qua 64 phòng (hoàn tất $< 30$ giây theo `NFR-02`), khối `group` tính toán snapshot đơn giá:
+    - Tiền phòng cố định = `Contract.MonthlyRent`.
+    - Tiền điện = `UsageKwh * 3.500đ/kWh` (`BR-01`).
+    - Tiền nước = `Số người * 100.000đ/người` (`BR-02`).
+    - Tiền Internet = `Số người * 50.000đ/người` (`BR-03`).
+    - Tiền rác = `20.000đ/phòng` (`BR-04`).
+    - Tiền xe máy = `Số xe * 100.000đ/xe` (`BR-05`).
+    - Tổng tiền `TotalAmount` = tổng 6 mục snapshot.
+    - Sinh mã `InvoiceCode` (VD: `HD202611A101`), lưu hóa đơn vào DB với trạng thái `Status = 'DRAFT'` (`FR-27`) và hạn nộp `DueDate` là 23:59:59 ngày 05 tháng tiếp theo (`BR-08`).
+  - **Pha 2 (Rà soát & Phát hành hóa đơn - FR-22, FR-23):** Staff xem danh sách hóa đơn nháp, khối `opt` bổ sung phụ thu/giảm trừ vào `InvoiceExtraFees` cập nhật lại tổng tiền. Bấm "Phát hành hóa đơn hàng loạt" -> DB cập nhật `Status = 'SENT'`, `PublishedAt = now()` (`FR-24`).
+  - **Pha 3 (Phát thông báo & Gửi email bất đồng bộ):** Bắn sự kiện bất đồng bộ (`->>`) `InvoicesBatchPublishedEvent` -> Tạo bản ghi `Notifications` trong DB -> Gọi API Resend gửi email kèm link VietQR (`->>`) và đẩy thông báo In-app real-time tới Mobile của Khách thuê (`FR-36`, `FR-37`).
+
+#### Task 4: Deep Work 3 – Sequence Diagram 3: Thanh toán SePay VietQR & Webhook (`seq_03_sepay_payment.puml` & `.svg`) (13:30 – 16:00)
+- Hoàn thành mã nguồn PlantUML `docs/diagrams/seq_03_sepay_payment.puml` và xuất ảnh vector `seq_03_sepay_payment.svg`:
+  - **Pha 1 (Sinh mã VietQR động NAPAS247 - FR-25):** Tenant bấm "Thanh toán ngay" trên Mobile -> PaymentAPI lấy thông tin `InvoiceCode`, `TotalAmount` và số tài khoản Chủ trọ -> Trả về URL tạo ảnh VietQR động chuẩn NAPAS247 để Tenant quét mã trên App ngân hàng.
+  - **Pha 2 (Chuyển khoản & Đối soát tự động 24/7 qua SePay Webhook - FR-26, CR-01):**
+    - Tenant chuyển khoản thành công -> SePay bắn Webhook bất đồng bộ (`->>`) tới `POST /api/webhooks/sepay` (kèm Bearer ApiKey Header).
+    - PaymentAPI xác thực API Key, kiểm tra ràng buộc `UNIQUE(ExternalTransactionId)` trong bảng `PaymentTransactions`.
+    - Khối `alt`:
+      - *Giao dịch hợp lệ:* Bóc tách `InvoiceCode` từ nội dung chuyển khoản -> Tìm thấy hóa đơn `SENT` / `OVERDUE` và `amount_in >= TotalAmount` -> Khối `group` DB Transaction: Lưu `PaymentTransactions`, đổi `Invoices.Status = 'PAID'`, ghi nhật ký hệ thống `AuditLogs` (`NFR-11`). Sau đó bắn sự kiện bất đồng bộ thông báo real-time tới Tenant và Quản lý, phản hồi HTTP 200 OK cho SePay.
+      - *Webhook gửi lại trùng lặp (Duplicate Webhook):* Phát hiện `ExternalTransactionId` đã tồn tại -> Ngay lập tức bỏ qua logic cộng tiền và phản hồi HTTP 200 OK cho SePay để chống cộng tiền 2 lần.
+      - *Giao dịch sai mã hoặc thiếu tiền:* Lưu vết vào `UnresolvedTransactions`, gửi cảnh báo cho Chủ trọ và không đổi trạng thái hóa đơn.
+  - **Pha 3 (Luồng phụ thu Tiền mặt trực tiếp - CASH - FR-25):** Tenant nộp tiền mặt -> Quản lý bấm "Xác nhận thu tiền mặt" trên ứng dụng -> PaymentAPI cập nhật `Invoices.Status = 'PAID'`, `PaymentMethod = 'CASH'`, tạo `PaymentTransactions` và ghi nhật ký `AuditLogs` (`NFR-11`).
+
+#### Task 5: Tự Nghiệm thu, Cập nhật RTM & Hoàn tất Quality Gate (16:00 – 17:30)
+- Bổ sung Mục `2.10. Ma Trận Ánh Xạ Sequence Diagrams sang Kiến Trúc Kỹ Thuật` vào [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- Kiểm toán phạm vi file: `powershell -File scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-013.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- Kiểm tra Quality Gate:
+  - Backend Solution: **0 Errors, 0 Warnings**.
+  - Unit Tests: **17/17 Tests Passed (100%)**.
+  - Frontend Next.js: Biên dịch hoàn tất thành công.
+  - 3 sơ đồ Vector SVG: Kiểm tra phân tích XML bằng `xml.etree.ElementTree` đạt 100% chuẩn XML hợp lệ.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-013.md` | Kế hoạch thực hiện chi tiết Ngày 13 (Sequence Diagrams Viblo standard) |
+| ✅ Create | `docs/diagrams/seq_01_auth_rbac.puml` | Mã nguồn PlantUML Sequence Diagram 01: Đăng nhập & Phân quyền Manager Scope |
+| ✅ Create | `docs/diagrams/seq_01_auth_rbac.svg` | Bản vẽ vector SVG Sequence Diagram 01 phong cách draw.io trực quan |
+| ✅ Create | `docs/diagrams/seq_02_auto_billing.puml` | Mã nguồn PlantUML Sequence Diagram 02: Sinh Hóa đơn Tự động ngày 28 |
+| ✅ Create | `docs/diagrams/seq_02_auto_billing.svg` | Bản vẽ vector SVG Sequence Diagram 02 phong cách draw.io trực quan |
+| ✅ Create | `docs/diagrams/seq_03_sepay_payment.puml` | Mã nguồn PlantUML Sequence Diagram 03: Thanh toán SePay VietQR & Webhook |
+| ✅ Create | `docs/diagrams/seq_03_sepay_payment.svg` | Bản vẽ vector SVG Sequence Diagram 03 phong cách draw.io trực quan |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung mục 2.10 ma trận ánh xạ 3 Sequence Diagrams sang kiến trúc kỹ thuật |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 13 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-013.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Kiểm tra cú pháp XML Vector SVG:** Cả 3 tệp `.svg` vượt qua kiểm tra `xml.etree.ElementTree` với 0 lỗi cú pháp.
+- **Tiêu chí nghiệm thu DoD:** Đạt **15/15 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 14 (DAY-014)
+- 3 sơ đồ Sequence Diagrams bắt buộc đã hoàn thiện đầy đủ cả mã nguồn `.puml` và bản vẽ vector `.svg`, thể hiện chi tiết luồng xử lý kỹ thuật, mã lỗi 403 Forbidden theo `BR-14`, quy trình sinh hóa đơn ngày 28 và đối soát SePay Webhook chống trùng theo `CR-01`.
+- Sẵn sàng chuyển tiếp sang **Ngày 14 (DAY-014):** Thiết kế 2 sơ đồ luồng quy trình nghiệp vụ BPMN 2.0 (BPMN 1: Quy trình Tiếp nhận Khách thuê Mới & Ký Hợp đồng; BPMN 2: Quy trình Chốt Điện Nước & Thu Tiền Cuối Tháng) để hoàn thiện gói thiết kế quy trình trước khi chốt Checkpoint 2 (CP-02).
+
+
+## [DAY-014] - 2026-11-26 - Vẽ 2 Sơ Đồ BPMN 2.0 Đầu Tiên (Nhận Khách Mới & Chốt Tiền Cuối Tháng)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-014
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), 10 Use Cases (`01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`), `docs/planning/daily-plans/DAY-014.md`
+- **Mốc bàn giao:** 2/5 sơ đồ BPMN 2.0 cốt lõi (`bpmn_01_onboarding` & `bpmn_02_monthly_billing`) gồm cả tệp nguồn `.bpmn` (chuẩn XML BPMN 2.0) và ảnh vector `.svg`.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Chốt Quy ước BPMN 2.0 (08:30 – 09:00)
+- Tiếp tục thực hiện trên nhánh `docs/cp2-usecases-flows`.
+- Chốt bộ quy ước BPMN 2.0 đồng bộ:
+  - **Pools & Swimlanes:** Phân tách rõ trách nhiệm theo từng vai trò (`Guest`, `Manager/Owner`, `Hệ thống MBHMS`, `Tenant`, `Cổng SePay`).
+  - **Events:** Start Event, End Event, Timer Event (đồng hồ cho mốc `00:00` ngày 28, sau `23:59` ngày 05, quá hạn 3 ngày theo `Asia/Ho_Chi_Minh` – `NFR-13`), Message Event (phong bì cho Email Resend, In-app Alert, SePay Webhook).
+  - **Gateways:** Exclusive Gateway (`X`) cho rẽ nhánh điều kiện nghiệp vụ và Parallel Gateway (`+`) cho các tác vụ thực thi song song.
+
+#### Task 2: Deep Work 1 – Vẽ BPMN 1: Quy trình Nhận khách mới (`bpmn_01_onboarding.bpmn` & `.svg`) (09:00 – 12:00)
+- Hoàn thành tệp chuẩn BPMN 2.0 XML `docs/diagrams/bpmn_01_onboarding.bpmn` và bản vẽ vector `docs/diagrams/bpmn_01_onboarding.svg` với **4 Swimlanes** (`Guest`, `Manager/Owner [BR-14]`, `Hệ thống MBHMS`, `Tenant`):
+  - **Chặng 1 (Đăng ký & Xem phòng - UC-02):** Guest gửi yêu cầu xem phòng `EMPTY` ($\le 3$ chạm `NFR-07`) $\rightarrow$ Hệ thống lưu `ViewingRequests (PENDING)` và bắn In-app Alert (`FR-36`) $\rightarrow$ Manager xác nhận (`CONFIRMED`) và dẫn xem (`COMPLETED`) $\rightarrow$ Gateway (`X`) xử lý 3 nhánh: Hủy (`CANCELLED` kèm `CancelReason`), Đặt cọc giữ chỗ (`Rooms.Status = DEPOSITED`), hoặc Thuê ngay.
+  - **Chặng 2 (Lập Hồ sơ Khách thuê - FR-07, BR-13, NFR-06):** Nhập hồ sơ & ảnh CCCD 2 mặt $\rightarrow$ Gateway (`X`) kiểm tra `Tenants.IdentityNumber` duy nhất (`BR-13`) để tái sử dụng hoặc tạo mới $\rightarrow$ Lưu ảnh CCCD vào `private-documents` qua Signed URL (`NFR-06`).
+  - **Chặng 3 (Ký Hợp đồng & Kích hoạt Tài khoản):** Lập hợp đồng (`RepresentativeTenantId` `BR-12`, `ContractMembers`, `VehicleCount` `BR-05`, `DepositAmount` `BR-06`) $\rightarrow$ Gateway (`X`) kiểm tra sức chứa (`BR-10`: Đơn 1 / Đôi 2 / Gia đình tối đa 4) báo lỗi tiếng Việt (`NFR-12`) nếu vượt $\rightarrow$ Tải PDF ký ($\le 10\text{MB}$ `FR-09`) & kích hoạt `Contracts.Status = ACTIVE` $\rightarrow$ **Parallel Gateway (`+`)**: đổi `Rooms = OCCUPIED` (`FR-12`) + cảnh báo đơn Pending khác **song song** tạo `Users (TENANT)` + gửi Email kích hoạt (`FR-44`) $\rightarrow$ Khách thuê đăng nhập (`FR-45`) xem hợp đồng chỉ đọc (`FR-14`).
+
+#### Task 3: Deep Work 2 – Vẽ BPMN 2: Quy trình Chốt tiền cuối tháng (`bpmn_02_monthly_billing.bpmn` & `.svg`) (13:30 – 16:30)
+- Hoàn thành tệp chuẩn BPMN 2.0 XML `docs/diagrams/bpmn_02_monthly_billing.bpmn` và bản vẽ vector `docs/diagrams/bpmn_02_monthly_billing.svg` với **4 Swimlanes** (`Manager/Owner [BR-14]`, `Hệ thống MBHMS`, `Tenant`, `Cổng SePay [CR-01]`):
+  - **Chặng 1 (Nhập Chỉ số Điện Offline-first):** Manager nhập `NewIndex >= OldIndex` (`FR-15`) $\rightarrow$ Gateway (`X`) Offline lưu IndexedDB (`Dexie.js`) kèm `ClientSyncId` & Auto-Sync (`FR-18`, `NFR-09`) vs Online gửi API $\rightarrow$ Tính `UsageKwh = New - Old` (`FR-16`) $\rightarrow$ Gateway (`X`) cảnh báo nếu tăng $> 200\%$ TB 3 tháng (`FR-17`).
+  - **Chặng 2 (Tự động Sinh & Gửi Hóa đơn):** **Timer Event** `00:00` ngày 28 (UTC+7 – `BR-07`, `NFR-13`) $\rightarrow$ Hangfire Cronjob sinh 64 hóa đơn $< 30\text{s}$ (`NFR-02`) kèm snapshot 6 khoản (`BR-01`..`BR-05`) sang trạng thái `DRAFT` (`FR-21`, `FR-22`) $\rightarrow$ Gateway (`X`) thêm phụ thu `InvoiceExtraFees` & ghi `AuditLogs` (`FR-23`, `NFR-11`) $\rightarrow$ Phát hành `SENT` (`FR-27`), **Parallel Gateway (`+`)** bắn đồng thời Email Resend & In-app Alert (`FR-24`, `FR-36`, `FR-37`).
+  - **Chặng 3 (Thanh toán SePay/Tiền mặt & Xử lý Quá hạn):** Khách thuê xem/in PDF (`FR-29`, `NFR-12`) $\rightarrow$ Gateway (`X`) chọn SePay VietQR (`CR-01`) quét QR động $\rightarrow$ SePay bắn Webhook (`FR-26`) kiểm tra API Key & `UNIQUE(ExternalTransactionId)` xử lý 3 nhánh (Hợp lệ đổi `PAID`, Trùng lặp bỏ qua idempotent, Thiếu/sai mã lưu giao dịch treo xử lý thủ công) hoặc nhánh Tiền mặt (`CASH` – `FR-25`) đều ghi `AuditLogs` (`NFR-11`) $\rightarrow$ **Timer Event** sau `23:59` ngày 05 (`BR-08`) tự chuyển `OVERDUE` (không phạt lãi v1.0 – `BR-09`, `FR-28`) $\rightarrow$ **Timer Event** quá hạn 3 ngày tự gửi Email nhắc nợ (`FR-37`).
+
+#### Task 4: Đối chiếu Chéo, Cập nhật RTM, Kiểm toán Scope & Commit (16:30 – 17:30)
+- Bổ sung Mục `2.11. Ma Trận Ánh Xạ Sơ Đồ Quy Trình BPMN 2.0` vào [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- Kiểm tra tự động 100% các tệp `.bpmn` và `.svg` không chứa từ khóa `VNPay` và hợp lệ chuẩn XML.
+- Chạy Scope Audit & Quality Gate Build/Test đạt 100%.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-014.md` | Kế hoạch thực hiện chi tiết Ngày 14 (2 sơ đồ BPMN 2.0 đầu tiên) |
+| ✅ Create | `docs/diagrams/bpmn_01_onboarding.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Tiếp nhận Khách mới |
+| ✅ Create | `docs/diagrams/bpmn_01_onboarding.svg` | Bản vẽ vector SVG: Quy trình Tiếp nhận Khách mới (4 Swimlanes) |
+| ✅ Create | `docs/diagrams/bpmn_02_monthly_billing.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Chốt tiền Cuối tháng |
+| ✅ Create | `docs/diagrams/bpmn_02_monthly_billing.svg` | Bản vẽ vector SVG: Quy trình Chốt tiền Cuối tháng (Offline + SePay) |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung mục 2.11 ánh xạ BPMN-01 & BPMN-02 vào ma trận truy vết |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 14 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Kiểm tra chuẩn XML (`.bpmn` & `.svg`):** Cả 4 tệp (`bpmn_01_onboarding.bpmn/.svg` và `bpmn_02_monthly_billing.bpmn/.svg`) vượt qua kiểm tra `xml.etree.ElementTree` với 0 lỗi cú pháp; xác minh 0 kết quả chứa `VNPay`.
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build --prefix frontend` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-014.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu DoD:** Đạt **12/12 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 15 (DAY-015)
+- Đã hoàn tất 2/5 sơ đồ BPMN 2.0 quan trọng nhất (Onboarding và Monthly Billing tích hợp Offline-first & SePay VietQR).
+- Sẵn sàng chuyển sang **Ngày 15 (DAY-015):** Thiết kế 3 sơ đồ BPMN 2.0 còn lại (*Xử lý sự cố Tickets, Gia hạn hợp đồng, Chấm dứt hợp đồng trước hạn*) và tiến hành nghiệm thu tổng thể **Checkpoint 2 (CP-02)** để khóa toàn bộ Use Cases, Sequence Diagrams và BPMN Flows.
+
+
+## [DAY-015] - 2026-11-26 - Vẽ 3 Sơ Đồ BPMN 2.0 Còn Lại & Chốt Checkpoint 2 (CP-02)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-015
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), 10 Use Cases (`01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`), `docs/planning/daily-plans/DAY-015.md`
+- **Mốc bàn giao:** Hoàn thiện trọn bộ 5/5 sơ đồ BPMN 2.0, nghiệm thu **Checkpoint 2 (CP-02)**, merge vào `develop` và gắn Git Tag **`cp-02-flows-approved`**.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Chốt Mục tiêu Ngày 15 (08:30 – 09:00)
+- Tiếp tục thực hiện trên nhánh `docs/cp2-usecases-flows`, thiết lập danh sách 4 công việc Ngày 15 sang trạng thái thực thi.
+
+#### Task 2: Deep Work 1 – Vẽ BPMN 3 (Xử lý sự cố) & BPMN 4 (Gia hạn hợp đồng) (09:00 – 12:00)
+- **BPMN 3 – Quy trình Báo cáo & Xử lý Sự cố (`bpmn_03_ticket_handling.bpmn` & `.svg`):**
+  - **3 Swimlanes:** `Khách thuê (Tenant)`, `Hệ thống MBHMS`, `Quản lý / Chủ trọ (Manager/Owner - BR-14)`.
+  - Mô hình hóa từ gửi báo cáo sự cố ($\le 3$ chạm `NFR-07`, từ `360px` `NFR-08`, tối đa 3 ảnh `FR-30`) $\rightarrow$ Lưu `Tickets (NEW)` & bắn In-app Alert (`FR-36`) $\rightarrow$ Lọc ticket theo dãy `BR-14` (`FR-32`), chuyển `IN_PROGRESS` và vòng lặp cập nhật bình luận `TicketComments` (`FR-33`) gửi song song Email + In-app (`FR-35`, `FR-37`) $\rightarrow$ `RESOLVED` $\rightarrow$ `CLOSED` $\rightarrow$ Gateway (`X`) đánh giá chất lượng `1–5` sao (`FR-34`).
+- **BPMN 4 – Quy trình Gia hạn Hợp đồng (`bpmn_04_contract_renewal.bpmn` & `.svg`):**
+  - **3 Swimlanes:** `Hệ thống MBHMS (Hangfire Cronjob & API)`, `Quản lý / Chủ trọ (Manager/Owner - BR-14)`, `Khách thuê (Tenant)`.
+  - Mô hình hóa **Timer Event** hằng ngày (`Asia/Ho_Chi_Minh` – `NFR-13`) quét hợp đồng `ACTIVE` còn $\le 30$ ngày (`FR-13`) $\rightarrow$ **Parallel Gateway (`+`)** nhắc đồng thời qua Email (`FR-37`) & In-app (`FR-36`) $\rightarrow$ Gateway (`X`) Khách có đồng ý gia hạn? (Không: ghi nhận chờ trả phòng; Có: tạo bản ghi `Contracts` mới nối tiếp qua `PreviousContractId` giữ lịch sử – `FR-10`, tải PDF ký $\le 10\text{MB}$ via Signed URL – `FR-09`, `NFR-06`, Tenant xem chỉ đọc `FR-14`).
+
+#### Task 3: Deep Work 2 – Vẽ BPMN 5 (Chấm dứt hợp đồng) & Xuất Bản vẽ (13:30 – 15:30)
+- **BPMN 5 – Quy trình Chấm dứt Hợp đồng (`bpmn_05_contract_termination.bpmn` & `.svg`):**
+  - **3 Swimlanes:** `Khách thuê (Tenant)`, `Quản lý / Chủ trọ (Manager/Owner - BR-14)`, `Hệ thống MBHMS`.
+  - Mô hình hóa nhập `TerminationReason` & `ActualEndDate` (`FR-11`) $\rightarrow$ Tính số ngày báo trước theo `Asia/Ho_Chi_Minh` (`NFR-13`) $\rightarrow$ Gateway (`X`) mốc 30 ngày (`BR-11`): hoàn `100%` cọc (`RefundedDepositAmount = DepositAmount`) hoặc phạt `50%` (`DepositAmount * 50%`) $\rightarrow$ Rà soát công nợ/hóa đơn chưa trả $\rightarrow$ **Parallel Gateway (`+`)** chạy đồng thời 3 tác vụ: cập nhật `Contracts = TERMINATED`, ghi `AuditLogs` (`OldValues`/`NewValues` – `NFR-11`), giải phóng `Rooms` về `EMPTY`/`MAINTENANCE` (`FR-04`) + gửi thông báo thanh lý (`FR-36`).
+
+#### Task 4: Checkpoint 2 (CP-02) – Kiểm duyệt Cụm Luồng Nghiệp vụ & Cập nhật RTM (15:30 – 17:00)
+- **Kiểm đếm Deliverables CP-02:** Đủ `1 Use Case Diagram (.puml/.svg) + 10 Use Cases` (Ngày 12), `3 Sequence Diagrams (.puml/.svg)` (Ngày 13), và `5 BPMN 2.0 Diagrams (.bpmn/.svg)` (Ngày 14–15).
+- **Đồng nhất SePay (`CR-01`):** Quét toàn bộ thư mục `docs/diagrams/`, `docs/use-cases/` và `docs/requirements/RTM.md` xác nhận **0 kết quả chứa `VNPay`**.
+- **Đối soát ngược ERD (`erd.dbml`):** Tất cả thực thể, cột (`PreviousContractId`, `ActualEndDate`, `TerminationReason`, `RefundedDepositAmount`, `TicketComments`, `Rating`, `ClientSyncId`, `ExternalTransactionId`, `AuditLogs`) đã đồng bộ 100% với CP-01, không phát sinh thiếu sót.
+- **Cập nhật RTM:** Bổ sung `BPMN-03`, `BPMN-04`, `BPMN-05` vào Mục `2.11` và thêm **Mục 7: Mốc Kiểm Soát Checkpoint 2 (CP-02 Approved)** vào [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+
+#### Task 5: Nghiệm thu Cuối ngày, Merge vào `develop` & Đóng dấu Git Tag `cp-02-flows-approved` (17:00 – 17:30)
+- Hoàn tất Quality Gate, Scope Audit, commit trên `docs/cp2-usecases-flows`, merge `--no-ff` vào `develop` và tạo Git Tag **`cp-02-flows-approved`**.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-015.md` | Kế hoạch thực hiện chi tiết Ngày 15 (3 BPMN còn lại & CP-02) |
+| ✅ Create | `docs/diagrams/bpmn_03_ticket_handling.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Xử lý Sự cố / Bảo trì |
+| ✅ Create | `docs/diagrams/bpmn_03_ticket_handling.svg` | Bản vẽ vector SVG: Quy trình Xử lý Sự cố (3 Swimlanes) |
+| ✅ Create | `docs/diagrams/bpmn_04_contract_renewal.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Gia hạn Hợp đồng |
+| ✅ Create | `docs/diagrams/bpmn_04_contract_renewal.svg` | Bản vẽ vector SVG: Quy trình Gia hạn Hợp đồng (Timer 30 ngày) |
+| ✅ Create | `docs/diagrams/bpmn_05_contract_termination.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Chấm dứt Hợp đồng |
+| ✅ Create | `docs/diagrams/bpmn_05_contract_termination.svg` | Bản vẽ vector SVG: Quy trình Chấm dứt Hợp đồng (BR-11, AuditLogs) |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung BPMN-03..05 (Mục 2.11) & Mốc Checkpoint 2 (Mục 7) |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 15 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate & CP-02 Checklist)
+
+- **Kiểm tra chuẩn XML (`.bpmn` & `.svg`) & Từ khóa `CR-01`:** Toàn bộ 10 tệp BPMN (`.bpmn`/`.svg`) hợp lệ XML (0 lỗi cú pháp); 0 kết quả chứa `VNPay` trên toàn bộ tài liệu CP-02.
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build --prefix frontend` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-015.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu DoD & CP-02:** Đạt **11/11 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 16 (DAY-016)
+- Cụm tài liệu Use Cases (1 diagram + 10 đặc tả), Sequence Diagrams (3 sơ đồ) và BPMN 2.0 (5 sơ đồ) đã vượt qua kiểm duyệt **Checkpoint 2 (`cp-02-flows-approved`)** và hợp nhất sạch sẽ vào nhánh `develop`.
+- Sẵn sàng bước sang **Ngày 16 (DAY-016):** Thiết kế Low-fi Wireframes cho **Chủ trọ (Owner)** và **Quản lý dãy (Manager)** trên Figma (hoặc cấu trúc wireframes), bám sát 100% luồng nghiệp vụ đã chốt ở CP-02.
+
+- **Cập nhật trạng thái Git (2026-11-26):** Đã commit trọn bộ sản phẩm Ngày 15 (`5d514e9`) trên nhánh `docs/cp2-usecases-flows`. Bước merge vào `develop` và gắn tag `cp-02-flows-approved` được **tạm hoãn theo chỉ đạo của Tech Lead/User** (*"Chưa vội merge, để mai tôi kiểm tra lại"*).

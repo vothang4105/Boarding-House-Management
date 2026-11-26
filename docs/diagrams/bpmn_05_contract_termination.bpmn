@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_ContractTermination"
+                  targetNamespace="http://mbhms.local/bpmn/contract-termination">
+  <bpmn:collaboration id="Collaboration_ContractTermination">
+    <bpmn:participant id="Participant_MBHMS_Termination"
+                      name="Quy trình Chấm dứt Hợp đồng &amp; Hoàn / Phạt Tiền Cọc (MBHMS)"
+                      processRef="Process_ContractTermination" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_ContractTermination" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Termination">
+      <bpmn:lane id="Lane_Tenant" name="Khách thuê (Tenant)">
+        <bpmn:flowNodeRef>Start_RequestTerminate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_NotifyCheckout</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Staff" name="Quản lý / Chủ trọ (Manager/Owner - BR-14)">
+        <bpmn:flowNodeRef>Task_InputTerminationInfo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ReviewDebtAndHandover</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_System" name="Hệ thống MBHMS">
+        <bpmn:flowNodeRef>Task_CalcNoticeDays</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_Notice30Days</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Refund100</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Penalty50</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_ParallelSplit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateContractTerminated</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_WriteAuditLog</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FreeRoomAndNotify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Msg_SendLiquidationNotice</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_ParallelJoin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_TerminationComplete</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_RequestTerminate" name="Khách yêu cầu trả phòng">
+      <bpmn:outgoing>Flow_01</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:userTask id="Task_NotifyCheckout" name="Thông báo chấm dứt hợp đồng (Trước hạn / Đúng hạn)">
+      <bpmn:incoming>Flow_01</bpmn:incoming>
+      <bpmn:outgoing>Flow_02</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:userTask id="Task_InputTerminationInfo" name="Mở HĐ (BR-14) &amp; Nhập TerminationReason, ActualEndDate (FR-11)">
+      <bpmn:incoming>Flow_02</bpmn:incoming>
+      <bpmn:outgoing>Flow_03</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="Task_CalcNoticeDays" name="Tính số ngày báo trước theo Asia/Ho_Chi_Minh (NFR-13)">
+      <bpmn:incoming>Flow_03</bpmn:incoming>
+      <bpmn:outgoing>Flow_04</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Gw_Notice30Days" name="Báo trước &gt;= 30 ngày? (BR-11)">
+      <bpmn:incoming>Flow_04</bpmn:incoming>
+      <bpmn:outgoing>Flow_NoticeGe30</bpmn:outgoing>
+      <bpmn:outgoing>Flow_NoticeLt30</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="Task_Refund100" name="Hoàn 100% tiền cọc (RefundedDepositAmount = DepositAmount)">
+      <bpmn:incoming>Flow_NoticeGe30</bpmn:incoming>
+      <bpmn:outgoing>Flow_Merge1</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="Task_Penalty50" name="Phạt 50% tiền cọc (RefundedDepositAmount = DepositAmount * 50%)">
+      <bpmn:incoming>Flow_NoticeLt30</bpmn:incoming>
+      <bpmn:outgoing>Flow_Merge2</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:userTask id="Task_ReviewDebtAndHandover" name="Rà soát công nợ/hóa đơn chưa trả, kiểm tra phòng &amp; Xác nhận thanh lý">
+      <bpmn:incoming>Flow_Merge1</bpmn:incoming>
+      <bpmn:incoming>Flow_Merge2</bpmn:incoming>
+      <bpmn:outgoing>Flow_05</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:parallelGateway id="Gw_ParallelSplit" name="Thực thi đồng thời 3 tác vụ">
+      <bpmn:incoming>Flow_05</bpmn:incoming>
+      <bpmn:outgoing>Flow_BrContract</bpmn:outgoing>
+      <bpmn:outgoing>Flow_BrAudit</bpmn:outgoing>
+      <bpmn:outgoing>Flow_BrRoom</bpmn:outgoing>
+    </bpmn:parallelGateway>
+
+    <bpmn:serviceTask id="Task_UpdateContractTerminated" name="Đổi Contracts = TERMINATED &amp; Lưu RefundedDepositAmount">
+      <bpmn:incoming>Flow_BrContract</bpmn:incoming>
+      <bpmn:outgoing>Flow_JnContract</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="Task_WriteAuditLog" name="Ghi AuditLogs (OldValues / NewValues JSON - NFR-11)">
+      <bpmn:incoming>Flow_BrAudit</bpmn:incoming>
+      <bpmn:outgoing>Flow_JnAudit</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="Task_FreeRoomAndNotify" name="Giải phóng Rooms = EMPTY (hoặc MAINTENANCE - FR-04)">
+      <bpmn:incoming>Flow_BrRoom</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToNotify</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:intermediateThrowEvent id="Msg_SendLiquidationNotice" name="Gửi thông báo xác nhận thanh lý cho Khách thuê (FR-36)">
+      <bpmn:incoming>Flow_ToNotify</bpmn:incoming>
+      <bpmn:outgoing>Flow_JnRoom</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_Liquidation" />
+    </bpmn:intermediateThrowEvent>
+
+    <bpmn:parallelGateway id="Gw_ParallelJoin" name="Đồng bộ hoàn tất">
+      <bpmn:incoming>Flow_JnContract</bpmn:incoming>
+      <bpmn:incoming>Flow_JnAudit</bpmn:incoming>
+      <bpmn:incoming>Flow_JnRoom</bpmn:incoming>
+      <bpmn:outgoing>Flow_06</bpmn:outgoing>
+    </bpmn:parallelGateway>
+
+    <bpmn:endEvent id="End_TerminationComplete" name="Hoàn tất thanh lý hợp đồng">
+      <bpmn:incoming>Flow_06</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_01" sourceRef="Start_RequestTerminate" targetRef="Task_NotifyCheckout" />
+    <bpmn:sequenceFlow id="Flow_02" sourceRef="Task_NotifyCheckout" targetRef="Task_InputTerminationInfo" />
+    <bpmn:sequenceFlow id="Flow_03" sourceRef="Task_InputTerminationInfo" targetRef="Task_CalcNoticeDays" />
+    <bpmn:sequenceFlow id="Flow_04" sourceRef="Task_CalcNoticeDays" targetRef="Gw_Notice30Days" />
+    <bpmn:sequenceFlow id="Flow_NoticeGe30" name="Đúng (&gt;= 30 ngày)" sourceRef="Gw_Notice30Days" targetRef="Task_Refund100" />
+    <bpmn:sequenceFlow id="Flow_NoticeLt30" name="Sai (&lt; 30 ngày)" sourceRef="Gw_Notice30Days" targetRef="Task_Penalty50" />
+    <bpmn:sequenceFlow id="Flow_Merge1" sourceRef="Task_Refund100" targetRef="Task_ReviewDebtAndHandover" />
+    <bpmn:sequenceFlow id="Flow_Merge2" sourceRef="Task_Penalty50" targetRef="Task_ReviewDebtAndHandover" />
+    <bpmn:sequenceFlow id="Flow_05" sourceRef="Task_ReviewDebtAndHandover" targetRef="Gw_ParallelSplit" />
+    <bpmn:sequenceFlow id="Flow_BrContract" sourceRef="Gw_ParallelSplit" targetRef="Task_UpdateContractTerminated" />
+    <bpmn:sequenceFlow id="Flow_BrAudit" sourceRef="Gw_ParallelSplit" targetRef="Task_WriteAuditLog" />
+    <bpmn:sequenceFlow id="Flow_BrRoom" sourceRef="Gw_ParallelSplit" targetRef="Task_FreeRoomAndNotify" />
+    <bpmn:sequenceFlow id="Flow_ToNotify" sourceRef="Task_FreeRoomAndNotify" targetRef="Msg_SendLiquidationNotice" />
+    <bpmn:sequenceFlow id="Flow_JnContract" sourceRef="Task_UpdateContractTerminated" targetRef="Gw_ParallelJoin" />
+    <bpmn:sequenceFlow id="Flow_JnAudit" sourceRef="Task_WriteAuditLog" targetRef="Gw_ParallelJoin" />
+    <bpmn:sequenceFlow id="Flow_JnRoom" sourceRef="Msg_SendLiquidationNotice" targetRef="Gw_ParallelJoin" />
+    <bpmn:sequenceFlow id="Flow_06" sourceRef="Gw_ParallelJoin" targetRef="End_TerminationComplete" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_ContractTermination">
+    <bpmndi:BPMNPlane id="BPMNPlane_ContractTermination" bpmnElement="Collaboration_ContractTermination">
+      <bpmndi:BPMNShape id="Shape_Part_Term" bpmnElement="Participant_MBHMS_Termination" isHorizontal="true">
+        <dc:Bounds x="30" y="100" width="2100" height="770" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Tenant" bpmnElement="Lane_Tenant" isHorizontal="true">
+        <dc:Bounds x="70" y="100" width="2060" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Staff" bpmnElement="Lane_Staff" isHorizontal="true">
+        <dc:Bounds x="70" y="280" width="2060" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_System" bpmnElement="Lane_System" isHorizontal="true">
+        <dc:Bounds x="70" y="520" width="2060" height="350" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Start_RequestTerminate" bpmnElement="Start_RequestTerminate">
+        <dc:Bounds x="175" y="172" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_NotifyCheckout" bpmnElement="Task_NotifyCheckout">
+        <dc:Bounds x="250" y="155" width="180" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_InputTerminationInfo" bpmnElement="Task_InputTerminationInfo">
+        <dc:Bounds x="460" y="365" width="190" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CalcNoticeDays" bpmnElement="Task_CalcNoticeDays">
+        <dc:Bounds x="685" y="645" width="185" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_Notice30Days" bpmnElement="Gw_Notice30Days" isMarkerVisible="true">
+        <dc:Bounds x="915" y="654" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Refund100" bpmnElement="Task_Refund100">
+        <dc:Bounds x="1015" y="565" width="195" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Penalty50" bpmnElement="Task_Penalty50">
+        <dc:Bounds x="1015" y="725" width="195" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ReviewDebtAndHandover" bpmnElement="Task_ReviewDebtAndHandover">
+        <dc:Bounds x="1260" y="364" width="200" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_ParallelSplit" bpmnElement="Gw_ParallelSplit">
+        <dc:Bounds x="1510" y="654" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_UpdateContractTerminated" bpmnElement="Task_UpdateContractTerminated">
+        <dc:Bounds x="1615" y="540" width="210" height="62" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_WriteAuditLog" bpmnElement="Task_WriteAuditLog">
+        <dc:Bounds x="1615" y="648" width="210" height="62" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_FreeRoomAndNotify" bpmnElement="Task_FreeRoomAndNotify">
+        <dc:Bounds x="1615" y="752" width="210" height="62" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Msg_SendLiquidationNotice" bpmnElement="Msg_SendLiquidationNotice">
+        <dc:Bounds x="1862" y="765" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_ParallelJoin" bpmnElement="Gw_ParallelJoin">
+        <dc:Bounds x="1940" y="654" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_TerminationComplete" bpmnElement="End_TerminationComplete">
+        <dc:Bounds x="2042" y="661" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Edge_Term_01" bpmnElement="Flow_01">
+        <di:waypoint x="211" y="190" />
+        <di:waypoint x="250" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_02" bpmnElement="Flow_02">
+        <di:waypoint x="430" y="190" />
+        <di:waypoint x="555" y="190" />
+        <di:waypoint x="555" y="365" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_03" bpmnElement="Flow_03">
+        <di:waypoint x="650" y="400" />
+        <di:waypoint x="777" y="400" />
+        <di:waypoint x="777" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_04" bpmnElement="Flow_04">
+        <di:waypoint x="870" y="679" />
+        <di:waypoint x="915" y="679" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_Ge30" bpmnElement="Flow_NoticeGe30">
+        <di:waypoint x="940" y="654" />
+        <di:waypoint x="940" y="597" />
+        <di:waypoint x="1015" y="597" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_Lt30" bpmnElement="Flow_NoticeLt30">
+        <di:waypoint x="940" y="704" />
+        <di:waypoint x="940" y="757" />
+        <di:waypoint x="1015" y="757" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_Merge1" bpmnElement="Flow_Merge1">
+        <di:waypoint x="1210" y="597" />
+        <di:waypoint x="1360" y="597" />
+        <di:waypoint x="1360" y="436" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_Merge2" bpmnElement="Flow_Merge2">
+        <di:waypoint x="1210" y="757" />
+        <di:waypoint x="1360" y="757" />
+        <di:waypoint x="1360" y="436" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_05" bpmnElement="Flow_05">
+        <di:waypoint x="1460" y="400" />
+        <di:waypoint x="1535" y="400" />
+        <di:waypoint x="1535" y="654" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_BrContract" bpmnElement="Flow_BrContract">
+        <di:waypoint x="1535" y="654" />
+        <di:waypoint x="1535" y="571" />
+        <di:waypoint x="1615" y="571" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_BrAudit" bpmnElement="Flow_BrAudit">
+        <di:waypoint x="1560" y="679" />
+        <di:waypoint x="1615" y="679" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_BrRoom" bpmnElement="Flow_BrRoom">
+        <di:waypoint x="1535" y="704" />
+        <di:waypoint x="1535" y="783" />
+        <di:waypoint x="1615" y="783" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_ToNotify" bpmnElement="Flow_ToNotify">
+        <di:waypoint x="1825" y="783" />
+        <di:waypoint x="1862" y="783" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_JnContract" bpmnElement="Flow_JnContract">
+        <di:waypoint x="1825" y="571" />
+        <di:waypoint x="1965" y="571" />
+        <di:waypoint x="1965" y="654" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_JnAudit" bpmnElement="Flow_JnAudit">
+        <di:waypoint x="1825" y="679" />
+        <di:waypoint x="1940" y="679" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_JnRoom" bpmnElement="Flow_JnRoom">
+        <di:waypoint x="1898" y="783" />
+        <di:waypoint x="1965" y="783" />
+        <di:waypoint x="1965" y="704" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Term_06" bpmnElement="Flow_06">
+        <di:waypoint x="1990" y="679" />
+        <di:waypoint x="2042" y="679" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

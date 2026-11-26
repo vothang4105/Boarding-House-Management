@@ -119,6 +119,45 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ---
 
+### 2.9. Ma Trận Ánh Xạ 48 Yêu Cầu Chức Năng sang 10 Use Cases Chính (FR to Use Case Mapping)
+
+| Nhóm Phân Hệ | Dải Yêu Cầu FR | Mã Use Case Chính | Tên Use Case & Tài Liệu Đặc Tả |
+| :--- | :--- | :---: | :--- |
+| **Nhà & Phòng** | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06 | **UC-01** | Quản lý Dãy trọ, Phòng & Sơ đồ phòng Grid (`01_rooms_and_contracts.md`) |
+| **Khách vãng lai** | Đăng ký xem phòng trống (Guest) | **UC-02** | Đăng ký & Xử lý Đơn xem phòng (`01_rooms_and_contracts.md`) |
+| **Khách thuê & HĐ** | FR-07, FR-08, FR-09, FR-12 | **UC-03** | Tạo Hồ sơ Khách thuê & Ký Hợp đồng Mới (`01_rooms_and_contracts.md`) |
+| **Khách thuê & HĐ** | FR-10, FR-13, FR-14 | **UC-04** | Gia hạn Hợp đồng & Nhắc Hết hạn Tự động (`01_rooms_and_contracts.md`) |
+| **Khách thuê & HĐ** | FR-11 | **UC-05** | Chấm dứt Hợp đồng Trước hạn & Xử lý Hoàn/Phạt Cọc (`01_rooms_and_contracts.md`) |
+| **Chỉ số Điện Nước**| FR-15, FR-16, FR-17, FR-18, FR-20 | **UC-06** | Nhập Chỉ số Điện Offline & Tự động Đồng bộ (`02_billing_tickets_auth.md`) |
+| **Hóa đơn Dịch vụ** | FR-19, FR-21, FR-22, FR-23, FR-24, FR-27, FR-28, FR-29 | **UC-07** | Tự động Sinh Hóa đơn Hàng tháng & Quản lý Phụ thu (`02_billing_tickets_auth.md`) |
+| **Thanh toán SePay**| FR-25, FR-26 (CR-01) | **UC-08** | Thanh toán Hóa đơn qua SePay VietQR / Tiền mặt & Đối soát (`02_billing_tickets_auth.md`) |
+| **Sự cố & Bảo trì** | FR-30, FR-31, FR-32, FR-33, FR-34, FR-35 | **UC-09** | Báo cáo & Xử lý Sự cố / Bảo trì (`02_billing_tickets_auth.md`) |
+| **Quản trị & Báo cáo**| FR-36, FR-37, FR-38, FR-39, FR-40, FR-41, FR-42, FR-43, FR-44, FR-45, FR-46, FR-47, FR-48 | **UC-10** | Quản trị Tài khoản, Phân quyền BR-14 & Xem Dashboard/Báo cáo (`02_billing_tickets_auth.md`) |
+
+---
+
+### 2.10. Ma Trận Ánh Xạ Sequence Diagrams sang Kiến Trúc Kỹ Thuật (Sequence Diagram Mapping)
+
+| Mã Sơ Đồ | Tên Quy Trình Tuần Tự | Phân Hệ Phụ Trách | Yêu Cầu FR Bao Phủ | Ràng Buộc BR & NFR | Tệp Mã Nguồn PlantUML & Bản Vẽ Vector |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **SEQ-01** | Đăng nhập, Xác thực JWT & Phân quyền Manager Scope | Module 8: Auth & RBAC | FR-44, FR-45, FR-47, FR-48 | BR-14, NFR-04 (Bcrypt $\ge$ 10), NFR-05 (403 Forbidden), NFR-12 | `docs/diagrams/seq_01_auth_rbac.puml`<br>`docs/diagrams/seq_01_auth_rbac.svg` |
+| **SEQ-02** | Sinh Hóa đơn Tự động ngày 28 & Phát hành Hàng tháng | Module 4: Hóa đơn & Phụ thu | FR-21, FR-22, FR-23, FR-24, FR-27, FR-28 | BR-01..05 (Snapshot giá), BR-07 (00:00 ngày 28), BR-08 (Hạn ngày 05), NFR-02 (< 30s) | `docs/diagrams/seq_02_auto_billing.puml`<br>`docs/diagrams/seq_02_auto_billing.svg` |
+| **SEQ-03** | Thanh toán SePay VietQR & Webhook Đối soát Tự động | Module 4: Thanh toán Trực tuyến | FR-25, FR-26, FR-27, CR-01 | CR-01 (NAPAS247 VietQR), NFR-11 (Ghi vết AuditLogs), Chống trùng `ExternalTransactionId` | `docs/diagrams/seq_03_sepay_payment.puml`<br>`docs/diagrams/seq_03_sepay_payment.svg` |
+
+---
+
+### 2.11. Ma Trận Ánh Xạ Sơ Đồ Quy Trình BPMN 2.0 (BPMN Mapping)
+
+| Mã BPMN | Tên Quy Trình Nghiệp Vụ | Swimlanes (Tác Nhân) | Yêu Cầu FR Bao Phủ | Ràng Buộc BR & NFR | Tệp Nguồn `.bpmn` & Bản Vẽ Vector `.svg` |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **BPMN-01** | Quy trình Tiếp nhận Khách thuê Mới & Ký Hợp đồng | Guest, Manager/Owner, Hệ thống MBHMS, Tenant | FR-04, FR-07, FR-08, FR-09, FR-12, FR-14, FR-36, FR-44, FR-45 | BR-05, BR-06, BR-10, BR-12, BR-13, BR-14, NFR-06, NFR-07, NFR-12 | `docs/diagrams/bpmn_01_onboarding.bpmn`<br>`docs/diagrams/bpmn_01_onboarding.svg` |
+| **BPMN-02** | Quy trình Chốt Chỉ số Điện Offline, Sinh Hóa đơn & Thanh toán SePay | Manager/Owner, Hệ thống MBHMS, Tenant, Cổng SePay | FR-15..FR-19, FR-21..FR-29, FR-36, FR-37, CR-01 | BR-01..05, BR-07, BR-08, BR-09, BR-14, CR-01, NFR-02, NFR-09, NFR-11, NFR-12, NFR-13 | `docs/diagrams/bpmn_02_monthly_billing.bpmn`<br>`docs/diagrams/bpmn_02_monthly_billing.svg` |
+| **BPMN-03** | Quy trình Báo cáo & Xử lý Sự cố / Bảo trì | Tenant, Hệ thống MBHMS, Manager/Owner | FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-36, FR-37 | BR-14, NFR-07, NFR-08 | `docs/diagrams/bpmn_03_ticket_handling.bpmn`<br>`docs/diagrams/bpmn_03_ticket_handling.svg` |
+| **BPMN-04** | Quy trình Nhắc Hết hạn & Gia hạn Hợp đồng Thuê phòng | Hệ thống MBHMS, Manager/Owner, Tenant | FR-09, FR-10, FR-13, FR-14, FR-36, FR-37 | BR-14, NFR-06, NFR-13 | `docs/diagrams/bpmn_04_contract_renewal.bpmn`<br>`docs/diagrams/bpmn_04_contract_renewal.svg` |
+| **BPMN-05** | Quy trình Chấm dứt Hợp đồng & Hoàn / Phạt Tiền Cọc | Tenant, Manager/Owner, Hệ thống MBHMS | FR-04, FR-11, FR-36 | BR-11, BR-14, NFR-11, NFR-13 | `docs/diagrams/bpmn_05_contract_termination.bpmn`<br>`docs/diagrams/bpmn_05_contract_termination.svg` |
+
+---
+
 ## 3. Ma Trận Truy Vết Quy Tắc Nghiệp Vụ (BR-01 đến BR-14)
 
 | Mã BR | Tên Quy Tắc Nghiệp Vụ | Nội Dung Ràng Buộc Kỹ Thuật | Áp Dụng Cho FR | Cơ Chế Thực Thi Trong Hệ Thống |
@@ -183,3 +222,17 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
   - Snapshot trực tiếp đơn giá và số lượng dịch vụ trên `Invoices` (BR-01 đến BR-05).
   - Áp dụng `Soft Delete` (`IsDeleted`) đồng bộ kết hợp bảng `AuditLogs` (NFR-11).
   - Composite Indexes: `Rooms(BuildingId, Status)`, `Invoices(BillingMonth, Status)`, `Notifications(UserId, IsRead)`.
+
+---
+
+## 7. Mốc Kiểm Soát Checkpoint 2: Cụm Luồng Nghiệp Vụ & Tương Tác Hệ Thống (CP-02 Approved)
+
+- **Trạng thái:** ✅ **ĐÃ NGHIỆM THU (APPROVED - 2026-11-27)** | **Nhánh:** `docs/cp2-usecases-flows` $\rightarrow$ hợp nhất `develop` (Git Tag: **`cp-02-flows-approved`**)
+- **Tài liệu bàn giao hoàn chỉnh (Ngày 12 – Ngày 15):**
+  - **Use Case Diagram & Đặc tả:** `docs/diagrams/use-case-overview.puml/.svg` và 10 Use Cases (`docs/use-cases/01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`).
+  - **3 Sequence Diagrams (PlantUML + SVG):** `seq_01_auth_rbac`, `seq_02_auto_billing`, `seq_03_sepay_payment`.
+  - **5 BPMN 2.0 Diagrams (`.bpmn` + `.svg`):** `bpmn_01_onboarding`, `bpmn_02_monthly_billing`, `bpmn_03_ticket_handling`, `bpmn_04_contract_renewal`, `bpmn_05_contract_termination`.
+- **Kết quả kiểm duyệt CP-02:**
+  - 100% tên bảng, cột và enum trạng thái khớp hoàn toàn với `docs/diagrams/erd.dbml` (CP-01), không phát sinh bảng/cột bị thiếu.
+  - 100% đồng nhất sang **SePay VietQR & Webhook (`CR-01`)** (0 từ khóa `VNPay` trong toàn bộ hồ sơ thiết kế).
+  - Bao phủ trọn vẹn các ngoại lệ trọng yếu: sức chứa 1/2/4 (`BR-10`), phạt cọc 50% trước 30 ngày (`BR-11`), đổi `Rooms -> OCCUPIED` (`FR-12`), sinh hóa đơn ngày 28 `< 30s` (`BR-07`, `NFR-02`), quá hạn sau ngày 05 (`BR-08`), và nhập điện Offline `Dexie.js` (`ClientSyncId`, `NFR-09`).
