@@ -158,6 +158,32 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ---
 
+### 2.12. Ma Trận Truy Vết Wireframes & Giao Diện UI/UX (CP-03)
+
+| Mã Màn Hình | Cụm Màn Hình / Luồng | Vai Trò | Breakpoint | Yêu Cầu FR / UC Bao Phủ | Ràng Buộc BR & NFR | Trạng Thái & Tệp Thiết Kế |
+| :---: | :--- | :---: | :---: | :--- | :--- | :--- |
+| **WF-OM-01** | Đăng nhập, Quên mật khẩu & Hồ sơ | Owner, Manager | `1440px` + `360px` | FR-45, FR-46, FR-48 | NFR-04, NFR-08, NFR-12 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/01_owner_auth_shell_dashboard.svg` |
+| **WF-OM-02** | App Shell, Chuông Thông báo & Bộ chuyển Dãy | Owner (Full) / Manager (Khóa dãy) | `1440px` + `360px` | FR-36, UC-10 | BR-14, NFR-07 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/01_owner_auth_shell_dashboard.svg` |
+| **WF-OW-03** | Dashboard Tổng quan 4 KPI & Việc cần xử lý | Owner Only | `1440px` + `360px` | FR-39 | NFR-01, NFR-12 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/01_owner_auth_shell_dashboard.svg` |
+| **WF-OW-04** | Báo cáo Doanh thu 12T, Lấp đầy & Công nợ (`.xlsx`) | Owner Only | `1440px` + `360px` | FR-40, FR-41, FR-42, FR-43 | NFR-08, NFR-12 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/02_owner_reports_buildings_rbac.svg` |
+| **WF-OW-05** | Quản trị Dãy trọ, Tạo Manager & Thông báo chung | Owner Only | `1440px` + `360px` | FR-01, FR-47, FR-38 | BR-14 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/02_owner_reports_buildings_rbac.svg` |
+| **WF-OP-06** | Sơ đồ phòng Grid 4 trạng thái & Đơn xem phòng | Manager, Owner | `360px` + `1440px` | FR-02–FR-06, UC-01, UC-02 | BR-10, BR-14, NFR-07, NFR-08 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/03_ops_room_grid_and_viewing.svg` |
+| **WF-OP-07** | Hồ sơ Khách (CCCD), Tạo HĐ, Gia hạn & Chấm dứt HĐ | Manager, Owner | `360px` | FR-07–FR-12, UC-03–UC-05 | BR-05, BR-06, BR-10–BR-13, NFR-06 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/04_ops_tenants_and_contracts.svg` |
+| **WF-OP-08** | Nhập Chỉ số Điện Offline-first & Cảnh báo `> 200%` | Manager, Owner | `360px` | FR-15–FR-18, FR-20, UC-06 | BR-01, BR-14, NFR-07, NFR-09 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/05_ops_electricity_offline_first.svg` |
+| **WF-OP-09** | Hóa đơn (Nháp/Phụ thu/Tiền mặt/SePay/PDF) & Công nợ dãy | Manager, Owner | `360px` | FR-23–FR-25, FR-27, FR-29, FR-41 | BR-07, BR-08, BR-14, CR-01, NFR-12 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/06_ops_invoices_sepay_and_tickets.svg` |
+| **WF-OP-10** | Quản lý Sự cố / Ticket, 4 Trạng thái & Bình luận | Manager, Owner | `360px` | FR-31–FR-33, UC-09 | BR-14, NFR-07, NFR-08 | ✅ **Low-fi Done (Ngày 16)**<br>`docs/design/wireframes_owner_manager/06_ops_invoices_sepay_and_tickets.svg` |
+| **WF-TN-01** | Kích hoạt TK, Đăng nhập, Quên MK & Hồ sơ cá nhân | Tenant | `360px` | FR-44, FR-45, FR-46, FR-48 | NFR-04, NFR-08 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/01_tenant_auth_home_notifications.svg` |
+| **WF-TN-02** | Trang chủ Tenant (Thẻ hóa đơn hiện tại) & Thông báo | Tenant | `360px` | FR-36 | NFR-07, NFR-08, NFR-12 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/01_tenant_auth_home_notifications.svg` |
+| **WF-TN-03** | Hóa đơn (3 trạng thái), Chi tiết PDF & SePay VietQR | Tenant | `360px` | FR-25, FR-27, FR-29 | BR-01–05, BR-08, CR-01, NFR-07, NFR-12 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/02_tenant_invoices_sepay_vietqr.svg` |
+| **WF-TN-04** | Hợp đồng (Chỉ đọc + PDF) & Lịch sử Điện 12 tháng | Tenant | `360px` | FR-14, FR-20 | NFR-06, NFR-08 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/03_tenant_contract_electricity_history.svg` |
+| **WF-TN-05** | Ticket sự cố (3 ảnh), Bình luận & Đánh giá 1–5 sao | Tenant | `360px` | FR-30, FR-31, FR-34, FR-35 | NFR-07, NFR-08 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/04_tenant_tickets_and_rating.svg` |
+| **WF-GS-01** | Danh sách Phòng trống Công khai & Bộ lọc | Guest | `360px` | FR-03, FR-04, UC-02 | BR-10, NFR-08, NFR-12 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` |
+| **WF-GS-02** | Chi tiết Phòng trống (5 ảnh, Giá dịch vụ, Sticky CTA) | Guest | `360px` | FR-06, UC-02 | BR-01–05, NFR-07, NFR-12 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` |
+| **WF-GS-03** | Form Đăng ký xem phòng & Trạng thái (Thành công / `AF-02`) | Guest | `360px` | UC-02 (`AF-02`) | NFR-07, NFR-13 | ✅ **Low-fi SVG Done (Ngày 17)**<br>`docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` |
+| **Hi-fi CP-03** | 11 màn hình Hi-Fi `shadcn/ui` PNG 2x & Token Handoff | Tất cả | `1440px` + `360px` | Toàn hệ thống (FR-01–FR-48) | DESIGN.md, CR-01, BR-14, NFR-07, NFR-08, NFR-12 | ✅ **Hi-Fi 2x PNG Done (Ngày 18)**<br>`docs/design/mockups_hifi/01_login.png` – `11_guest_room_detail.png` |
+
+---
+
 ## 3. Ma Trận Truy Vết Quy Tắc Nghiệp Vụ (BR-01 đến BR-14)
 
 | Mã BR | Tên Quy Tắc Nghiệp Vụ | Nội Dung Ràng Buộc Kỹ Thuật | Áp Dụng Cho FR | Cơ Chế Thực Thi Trong Hệ Thống |
@@ -236,3 +262,16 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
   - 100% tên bảng, cột và enum trạng thái khớp hoàn toàn với `docs/diagrams/erd.dbml` (CP-01), không phát sinh bảng/cột bị thiếu.
   - 100% đồng nhất sang **SePay VietQR & Webhook (`CR-01`)** (0 từ khóa `VNPay` trong toàn bộ hồ sơ thiết kế).
   - Bao phủ trọn vẹn các ngoại lệ trọng yếu: sức chứa 1/2/4 (`BR-10`), phạt cọc 50% trước 30 ngày (`BR-11`), đổi `Rooms -> OCCUPIED` (`FR-12`), sinh hóa đơn ngày 28 `< 30s` (`BR-07`, `NFR-02`), quá hạn sau ngày 05 (`BR-08`), và nhập điện Offline `Dexie.js` (`ClientSyncId`, `NFR-09`).
+
+---
+
+## 8. Mốc Kiểm Soát Checkpoint 3: Giao Diện Low-fi & 11 Mockup Hi-Fi (CP-03 Approved)
+
+- **Trạng thái:** ✅ **ĐÃ NGHIỆM THU (APPROVED - 2026-11-27)** | **Nhánh:** `docs/cp3-ui-ux` $\rightarrow$ hợp nhất `develop` (Git Tag: **`cp-03-ui-ux-approved`**)
+- **Tài liệu bàn giao hoàn chỉnh (Ngày 16 – Ngày 18):**
+  - **Low-fi Wireframes (11 bảng SVG + Figma Live):** `docs/design/wireframes_owner_manager/` (`6` bảng Owner/Manager) và `docs/design/wireframes_tenant_guest/` (`5` bảng Tenant/Guest).
+  - **11 Hi-Fi Mockups PNG 2x (`docs/design/mockups_hifi/`):** `01_login.png` đến `11_guest_room_detail.png` (chuẩn `Be Vietnam Pro`, `1440px` & `360px`, bộ Handoff thay thế Figma MCP).
+  - **Design System Tokens:** Khóa đầy đủ 8 Color Styles (`4 trạng thái phòng`, `4 trạng thái hóa đơn`) & bảng ánh xạ Tailwind/`shadcn/ui` trong `DESIGN.md` (Mục `7`) và `frontend/src/app/globals.css`.
+- **Kết quả kiểm duyệt CP-03:**
+  - `100%` màn hình mobile vừa vặn `360px`, không tràn ngang (`NFR-08`), thao tác chính $\le 3$ chạm (`NFR-07`).
+  - `100%` tiếng Việt chuẩn mực (0 mã kỹ thuật trên UI, tách riêng từng ô nhập liệu), tiền tệ `2.500.000₫` (`NFR-12`), đồng nhất **SePay VietQR (`CR-01`)**.

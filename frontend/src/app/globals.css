@@ -22,11 +22,17 @@
   --ring: hsl(221.2 83.2% 53.3%);
   --radius: 0.5rem;
 
-  /* Status Colors */
+  /* Status Colors - Rooms (FR-04) */
   --status-available: hsl(142.1 76.2% 36.3%);
   --status-occupied: hsl(221.2 83.2% 53.3%);
   --status-reserved: hsl(37.7 92.1% 50.2%);
   --status-maintenance: hsl(346.8 77.2% 49.8%);
+
+  /* Status Colors - Invoices (FR-27) */
+  --status-invoice-draft: hsl(215.4 16.3% 46.9%);
+  --status-invoice-sent: hsl(37.7 92.1% 50.2%);
+  --status-invoice-paid: hsl(160.1 84.1% 39.4%);
+  --status-invoice-overdue: hsl(0 84.2% 60.2%);
 }
 
 .dark {
