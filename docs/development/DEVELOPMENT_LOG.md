@@ -1554,3 +1554,22 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-018.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
   - Soát trực quan toàn bộ `11/11` file PNG 2x và kiểm tra sạch mã quy chiếu kỹ thuật trên HTML nguồn (`0` matches).
 - **Nghiệm thu & Chốt CP-03 (2026-11-27):** Người dùng đã duyệt bộ 11 Mockup Hi-Fi; cập nhật `docs/requirements/RTM.md` (Mục 8: `CP-03 Approved`), hoàn tất tiêu chí DoD `DAY-018.md`, chuẩn bị commit trên `docs/cp3-ui-ux`, hợp nhất vào `develop` và gắn tag `cp-03-ui-ux-approved`.
+
+---
+
+## [DAY-019] - 2026-12-03: Hoàn thiện Tài liệu Data Dictionary Chi tiết 16 Bảng (Chuẩn bị CP-04)
+
+- **Daily Plan:** [DAY-019.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-019.md)
+- **Branch:** `docs/cp4-srs-datadict` *(tách mới từ `develop` tại tag `cp-03-ui-ux-approved`; chờ người dùng duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Viết mới hoàn chỉnh `docs/03_data_dictionary.md` (10 mục lớn, 16 bảng, 184 cột):**
+     - **Mục 1 & 2:** Thiết lập quy ước phân tầng kế thừa (`AuditableEntity` Nhóm A có Soft Delete, `BaseEntity` Nhóm B & C), bảng ánh xạ kiểu dữ liệu vật lý `PostgreSQL 16` $\leftrightarrow$ `C# .NET 10 EF Core` (`numeric(12,0)` cho tiền VNĐ `NFR-12`, `timestamptz` múi giờ `Asia/Ho_Chi_Minh` `NFR-13`, `date` $\leftrightarrow$ `DateOnly`, `jsonb` cho Webhook/Audit) và danh mục **11 Enum toàn hệ thống** kèm nhãn tiếng Việt khớp `DESIGN.md`.
+     - **Mục 3 – 7:** Đặc tả chi tiết 100% cột của **16 bảng** thuộc 5 cụm (`Users`, `Buildings`, `Rooms`, `RoomImages`, `ViewingRequests`, `Tenants`, `Contracts`, `ContractMembers`, `ElectricityReadings`, `Invoices`, `InvoiceExtraFees`, `PaymentTransactions`, `Tickets`, `TicketComments`, `Notifications`, `AuditLogs`), bao phủ trọn vẹn `BR-01`–`BR-14`, `NFR-01`–`NFR-13` và `CR-01` SePay.
+     - **Mục 8 – 10:** Bổ sung ma trận công thức suy dẫn cho các trường hiển thị động trên 11 màn hình Mockup Hi-Fi (`CP-03`), bảng chiến lược 16 Index (gồm 3 Composite Indexes `idx_rooms_building_status`, `idx_invoices_month_status`, `idx_notifications_user_read`), chính sách `ON DELETE` / phân tách Bucket Supabase Storage (`public-rooms` vs `private-documents` + Signed URL `NFR-06`) và phụ lục đồng bộ mã nguồn nháp Ngày 7 chuẩn bị cho **Ngày 22 (`EF Core Entities`)**.
+  2. **Cập nhật Ma trận Truy vết (`docs/requirements/RTM.md`):**
+     - Bổ sung Mục `2.13` (`Ma Trận Truy Vết Từ Điển Dữ Liệu 16 Bảng`) và Mục `9` (`Checkpoint 4 In Progress — Điểm Rà Soát 1: Data Dictionary Hoàn Tất`).
+- **Kiểm chứng:**
+  - Script đối chiếu tự động `erd.dbml` $\leftrightarrow$ `03_data_dictionary.md`: **PASS** (`Tables matched: 16/16`, `Columns matched in exact table sections: 184/184`, `Missing tables: []`, `Missing columns: []`).
+  - Rà soát từ khóa `CR-01` trong `docs/03_data_dictionary.md`: **PASS** (`0` kết quả `VNPay`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-019.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Commit Ngày 19 (2026-12-03):** Người dùng xác nhận duyệt `docs/03_data_dictionary.md`; hoàn tất toàn bộ tiêu chí DoD `DAY-019.md` và commit lên nhánh `docs/cp4-srs-datadict`, sẵn sàng tổng hợp `SRS v1.0` vào Ngày 20 (`CP-04`).

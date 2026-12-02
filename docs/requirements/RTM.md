@@ -184,6 +184,18 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ---
 
+### 2.13. Ma Trận Truy Vết Từ Điển Dữ Liệu 16 Bảng (`docs/03_data_dictionary.md` – Chuẩn bị CP-04)
+
+| Cụm Nghiệp Vụ | Danh Sách Bảng Vật Lý (`PostgreSQL 16` $\leftrightarrow$ `C# .NET 10`) | Mục Trong `docs/03_data_dictionary.md` | Yêu Cầu FR / UC Ánh Xạ | Quy Tắc BR, NFR & Index Trọng Yếu |
+| :--- | :--- | :---: | :--- | :--- |
+| **Cụm 1: Người dùng, Nhà & Phòng** *(5 bảng)* | `Users`, `Buildings`, `Rooms`, `RoomImages`, `ViewingRequests` | Mục `3.1` – `3.5` | FR-01–FR-06, FR-44–FR-48, UC-01, UC-02, UC-10 | `BR-10` (`MaxOccupants IN (1,2,4)`), `BR-14` (`Buildings.ManagerId`), `NFR-01` (`idx_rooms_building_status`), `NFR-04` (`Bcrypt >= 10`), Bucket `public-rooms` |
+| **Cụm 2: Khách thuê & Hợp đồng** *(3 bảng)* | `Tenants`, `Contracts`, `ContractMembers` | Mục `4.1` – `4.3` | FR-07–FR-14, UC-03–UC-05 | `BR-05`, `BR-06`, `BR-10`–`BR-13` (`IdentityNumber UNIQUE` 12 số), `NFR-06` (`private-documents` + Signed URL), `NFR-11` |
+| **Cụm 3: Chỉ số Điện Offline-First** *(1 bảng)* | `ElectricityReadings` | Mục `5.1` | FR-15–FR-18, FR-20, UC-06 | `BR-01` (`NewIndex >= OldIndex`), `FR-17` (`IsAbnormal > 200%`), `NFR-09` (`ClientSyncId UNIQUE` từ `Dexie.js`), `idx_readings_room_month` |
+| **Cụm 4: Hóa đơn & Đối soát SePay** *(3 bảng)* | `Invoices`, `InvoiceExtraFees`, `PaymentTransactions` | Mục `6.1` – `6.3` | FR-19, FR-21–FR-29, FR-39–FR-43, UC-07, UC-08 | `BR-01`–`BR-05` (17 cột Snapshot), `BR-07`–`BR-09`, `CR-01` (`InvoiceCode` VietQR + `ExternalTransactionId UNIQUE`), `NFR-02` (`idx_invoices_month_status`), `NFR-12` (`numeric(12,0)`) |
+| **Cụm 5: Sự cố, Thông báo & Audit Log** *(4 bảng)* | `Tickets`, `TicketComments`, `Notifications`, `AuditLogs` | Mục `7.1` – `7.4` | FR-30–FR-38, UC-09, UC-10 | `FR-34` (`Rating 1..5` khi `CLOSED`), `FR-36` (`idx_notifications_user_read`), `NFR-11` (`OldValues`/`NewValues jsonb` qua `SaveChangesInterceptor`), `NFR-13` (`Asia/Ho_Chi_Minh`) |
+
+---
+
 ## 3. Ma Trận Truy Vết Quy Tắc Nghiệp Vụ (BR-01 đến BR-14)
 
 | Mã BR | Tên Quy Tắc Nghiệp Vụ | Nội Dung Ràng Buộc Kỹ Thuật | Áp Dụng Cho FR | Cơ Chế Thực Thi Trong Hệ Thống |
@@ -275,3 +287,11 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 - **Kết quả kiểm duyệt CP-03:**
   - `100%` màn hình mobile vừa vặn `360px`, không tràn ngang (`NFR-08`), thao tác chính $\le 3$ chạm (`NFR-07`).
   - `100%` tiếng Việt chuẩn mực (0 mã kỹ thuật trên UI, tách riêng từng ô nhập liệu), tiền tệ `2.500.000₫` (`NFR-12`), đồng nhất **SePay VietQR (`CR-01`)**.
+
+---
+
+## 9. Mốc Kiểm Soát Checkpoint 4: Đặc Tả Dữ Liệu & Baseline SRS v1.0 (CP-04 In Progress — Ngày 19/20)
+
+- **Trạng thái:** 🔄 **HOÀN TẤT ĐIỂM RÀ SOÁT 1: DATA DICTIONARY (2026-12-03) — CHỜ HỢP NHẤT SRS v1.0 (NGÀY 20)** | **Nhánh:** `docs/cp4-srs-datadict`
+- **Tài liệu đã hoàn thành tại Ngày 19:**
+  - **`docs/03_data_dictionary.md`:** Đặc tả toàn diện **16 bảng / 184 cột** khớp 100% với `docs/diagrams/erd.dbml` (`CP-01`), ánh xạ song song `PostgreSQL 16` $\leftrightarrow$ `C# .NET 10 (EF Core)`, danh mục 11 Enum kèm nhãn tiếng Việt (`NFR-12`), ma trận trường tính toán động từ 11 màn hình Hi-Fi (`CP-03`), chiến lược 16 Index (gồm 3 Composite Indexes `NFR-01`, `NFR-02`, `FR-36`) và phụ lục đồng bộ mã nguồn chuẩn bị cho Ngày 22.
