@@ -94,10 +94,17 @@ Boarding-House-Management/
 │   │   ├── lib/                    # api-client.ts, offline-db.ts, formatters.ts
 │   │   └── types/                  # TypeScript Interfaces đồng bộ Backend
 │   └── package.json
-├── docs/                   # Tài liệu dự án
-│   ├── requirements/       # SRS v1.0, RTM Matrix (Traceability)
-│   ├── planning/           # Master Plan (80 ngày) & Daily Plans (DAY-001 -> DAY-010)
-│   └── development/        # DEVELOPMENT_LOG.md (Nhật ký Append-Only)
+├── docs/                   # Hồ sơ Phân tích Nghiệp vụ (BA), Kiến trúc & Kế hoạch
+│   ├── MBHMS_SRS_v1.0.md   # Tài liệu SRS Baseline v1.0 hoàn chỉnh (CP-04 Gate 1)
+│   ├── 02_vision_and_scope.md # Tầm nhìn, Phạm vi & Ma trận phân quyền RBAC chi tiết
+│   ├── 03_data_dictionary.md  # Từ điển dữ liệu 16 bảng (PostgreSQL 16 <-> .NET 10 EF Core)
+│   ├── CR-01_Change_Payment_Gateway_To_SePay.md # Phiếu thay đổi sang SePay VietQR & Webhook
+│   ├── diagrams/           # Sơ đồ ERD, Use Case, 3 Sequence & 5 BPMN 2.0 (.svg/.dbml/.puml/.bpmn)
+│   ├── use-cases/          # Đặc tả chi tiết 10 Use Cases cốt lõi (UC-01 -> UC-10)
+│   ├── design/             # Low-fi Wireframes SVG & 11 màn hình Mockup Hi-Fi (PNG 2x)
+│   ├── requirements/       # Ma trận truy vết yêu cầu hai chiều (RTM.md) & SRS đầu vào
+│   ├── planning/           # Master Plan (80 ngày) & Daily Plans (DAY-001 -> DAY-020)
+│   └── development/        # DEVELOPMENT_LOG.md (Nhật ký phát triển Append-Only)
 ├── scripts/                # Scripts kiểm toán phạm vi (verify-scope.ps1)
 ├── docker-compose.yml      # Khởi chạy Postgres 16 & Backend .NET 10
 ├── PRODUCT.md              # Bối cảnh sản phẩm định hình bởi Impeccable
@@ -105,6 +112,17 @@ Boarding-House-Management/
 ├── AGENTS.md               # Quy tắc phát triển Daily Plan-Driven
 └── README.md               # Tài liệu giới thiệu dự án
 ```
+
+### 4.1. Mục lục Truy cập Nhanh Hồ sơ Phân tích & Thiết kế (`BA & Architecture Docs`)
+
+| Nhóm Tài liệu | Tệp / Thư mục Chính thức | Mốc Kiểm soát |
+| :--- | :--- | :---: |
+| **Đặc tả Yêu cầu Phần mềm (SRS v1.0)** | [docs/MBHMS_SRS_v1.0.md](./docs/MBHMS_SRS_v1.0.md) | `CP-04 Gate 1` |
+| **Từ điển Dữ liệu 16 Bảng & Sơ đồ ERD** | [docs/03_data_dictionary.md](./docs/03_data_dictionary.md) · [docs/diagrams/erd.svg](./docs/diagrams/erd.svg) | `CP-01` & `CP-04` |
+| **Tầm nhìn, RBAC & Phiếu Thay đổi SePay** | [docs/02_vision_and_scope.md](./docs/02_vision_and_scope.md) · [CR-01 SePay](./docs/CR-01_Change_Payment_Gateway_To_SePay.md) | `Phase 1–2` |
+| **10 Use Cases, 3 Sequence & 5 BPMN 2.0** | [UC 01–05](./docs/use-cases/01_rooms_and_contracts.md) · [UC 06–10](./docs/use-cases/02_billing_tickets_auth.md) · [Sơ đồ](./docs/diagrams) | `CP-02` |
+| **Wireframes, 11 Mockup Hi-Fi & Design System** | [docs/design/README.md](./docs/design/README.md) · [Mockups PNG 2x](./docs/design/mockups_hifi) · [DESIGN.md](./DESIGN.md) | `CP-03` |
+| **Ma trận Truy vết Yêu cầu & Lộ trình 80 Ngày** | [docs/requirements/RTM.md](./docs/requirements/RTM.md) · [MASTER_PLAN.md](./docs/planning/MASTER_PLAN.md) | `Live Sync` |
 
 ---
 

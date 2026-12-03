@@ -2,10 +2,10 @@
 # Ma Trận Truy Vết Yêu Cầu - Hệ Thống Quản Lý Nhà Trọ Mini (MBHMS)
 
 > **Dự án:** Mini Boarding House Management System (MBHMS)  
-> **Tài liệu nguồn:** `docs/requirements/SRS.md` v1.0 (Chốt), `docs/planning/MASTER_PLAN.md`  
+> **Tài liệu nguồn:** `docs/MBHMS_SRS_v1.0.md` (Official Baseline), `docs/03_data_dictionary.md`, `docs/planning/MASTER_PLAN.md`  
 > **Người lập:** Solo Developer / BA  
-> **Phiên bản:** 1.0 (Official Baseline)  
-> **Ngày lập:** 15/11/2026  
+> **Phiên bản:** 1.1 (Đồng bộ CP-04 Gate 1 — BA Baseline Locked)  
+> **Ngày cập nhật:** 03/12/2026  
 
 ---
 
@@ -26,21 +26,21 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 ### 2.1. Module 1: Quản lý Nhà & Phòng (Room & Building Management)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-01** | Tạo/sửa/xóa Dãy trọ | **[M]** | Owner | `Building` (ManagerId) | BR-14 | Sprint 1 / Ngày 38 | API CRUD Test + UI Form Test |
-| **FR-02** | Tạo/sửa/xóa Phòng trọ | **[M]** | Owner, Manager | `Room`, `Building` | BR-10, BR-14 | Sprint 1 / Ngày 38 | API CRUD Test + Role Scope Check |
-| **FR-03** | Hỗ trợ 3 loại phòng: Đơn (1), Đôi (2), Gia đình (3-4) | **[M]** | Owner | `Room` (RoomType, MaxTenants) | BR-06, BR-10 | Sprint 1 / Ngày 38 | Unit test logic kiểm tra sức chứa phòng |
-| **FR-04** | 4 trạng thái phòng: Trống, Đang thuê, Đặt cọc, Bảo trì | **[M]** | Owner, Manager | `Room` (Status) | BR-10 | Sprint 1 / Ngày 38 | State transition validation test |
-| **FR-05** | Sơ đồ phòng dạng Grid màu theo trạng thái | **[M]** | Owner, Manager | `Room`, `Building` | BR-14, NFR-01 | Sprint 1 / Ngày 39 | UI component render test trên mobile & desktop |
-| **FR-06** | Upload tối đa 5 ảnh/phòng ($\le$ 5MB/ảnh) | **[S]** | Owner, Manager | `RoomImage`, Supabase Storage | - | Sprint 1 / Ngày 39 | Integration test upload file + chặn file > 5MB |
+| **FR-01** | Tạo/sửa/xóa Dãy trọ | **[M]** | Owner | `Buildings` (`ManagerId`) | BR-14 | Sprint 1 / Ngày 38 | API CRUD Test + UI Form Test |
+| **FR-02** | Tạo/sửa/xóa Phòng trọ | **[M]** | Owner, Manager | `Rooms`, `Buildings` | BR-10, BR-14 | Sprint 1 / Ngày 38 | API CRUD Test + Role Scope Check |
+| **FR-03** | Hỗ trợ 3 loại phòng: Đơn (1), Đôi (2), Gia đình (3-4) | **[M]** | Owner | `Rooms` (`RoomType`, `MaxOccupants`) | BR-06, BR-10 | Sprint 1 / Ngày 38 | Unit test logic kiểm tra sức chứa phòng |
+| **FR-04** | 4 trạng thái phòng: Trống, Đang thuê, Đặt cọc, Bảo trì | **[M]** | Owner, Manager | `Rooms` (`Status`) | BR-10 | Sprint 1 / Ngày 38 | State transition validation test |
+| **FR-05** | Sơ đồ phòng dạng Grid màu theo trạng thái | **[M]** | Owner, Manager | `Rooms`, `Buildings` | BR-14, NFR-01 | Sprint 1 / Ngày 39 | UI component render test trên mobile & desktop |
+| **FR-06** | Upload tối đa 5 ảnh/phòng ($\le$ 5MB/ảnh) | **[S]** | Owner, Manager | `RoomImages`, Bucket `public-rooms` | - | Sprint 1 / Ngày 39 | Integration test upload file + chặn file > 5MB |
 
 ---
 
 ### 2.2. Module 2: Khách Thuê & Hợp Đồng (Tenant & Contract Management)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-07** | Tạo hồ sơ khách thuê (CCCD, SĐT, ảnh CCCD) | **[M]** | Owner, Manager | `Tenant`, `User` | BR-13, NFR-06 | Sprint 1 / Ngày 40 | Check ràng buộc unique CCCD 12 số + Signed URL |
-| **FR-08** | Tạo hợp đồng thuê phòng | **[M]** | Owner, Manager | `Contract`, `ContractMember`, `Room` | BR-06, BR-09, BR-10, BR-12 | Sprint 1 / Ngày 41 | Test chặn tạo HĐ vượt sức chứa hoặc phòng không trống |
-| **FR-09** | Upload file hợp đồng PDF đã ký ($\le$ 10MB) | **[M]** | Owner, Manager | `Contract` (SignedPdfUrl), Supabase | NFR-06 | Sprint 1 / Ngày 42 | Test upload file PDF lên Supabase Storage qua signed URL |
+| **FR-07** | Tạo hồ sơ khách thuê (CCCD, SĐT, ảnh CCCD) | **[M]** | Owner, Manager | `Tenants`, `Users` | BR-13, NFR-06 | Sprint 1 / Ngày 40 | Check ràng buộc unique CCCD 12 số + Signed URL |
+| **FR-08** | Tạo hợp đồng thuê phòng | **[M]** | Owner, Manager | `Contracts`, `ContractMembers`, `Rooms` | BR-05, BR-06, BR-10, BR-12 | Sprint 1 / Ngày 41 | Test chặn tạo HĐ vượt sức chứa hoặc phòng không trống |
+| **FR-09** | Upload file hợp đồng PDF đã ký ($\le$ 10MB) | **[M]** | Owner, Manager | `Contracts` (`SignedPdfKey`), `private-documents` | NFR-06 | Sprint 1 / Ngày 42 | Test upload file PDF lên Supabase Storage qua signed URL |
 | **FR-10** | Gia hạn hợp đồng (nối tiếp, giữ lịch sử) | **[M]** | Owner, Manager | `Contract` (PreviousContractId) | - | Sprint 1 / Ngày 43 | Test logic sinh HĐ mới và liên kết chuỗi lịch sử |
 | **FR-11** | Chấm dứt HĐ trước hạn & xử lý phạt cọc | **[M]** | Owner, Manager | `Contract` | BR-11 | Sprint 1 / Ngày 43 | Unit test tính toán hoàn cọc 100% vs phạt 50% (< 30 ngày) |
 | **FR-12** | Tự động đổi trạng thái phòng sang "Đang thuê" | **[M]** | Hệ thống | `Room` (Status) | BR-10 | Sprint 1 / Ngày 41 | Database transaction test khi kích hoạt HĐ |
@@ -52,35 +52,35 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 ### 2.3. Module 3: Chỉ Số Điện & Nước (Utility Management)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-15** | Nhập chỉ số điện từng phòng theo tháng | **[M]** | Manager | `ElectricityReading` | BR-01 | Sprint 2 / Ngày 46 | Form validation test: Chỉ số mới $\ge$ Chỉ số cũ |
-| **FR-16** | Tự tính số kWh tiêu thụ = số mới - số cũ | **[M]** | Hệ thống | `ElectricityReading` (ConsumptionKWh) | BR-01 | Sprint 2 / Ngày 46 | Unit test tính toán số kWh chính xác |
-| **FR-17** | Cảnh báo điện tăng bất thường (> 200% TB 3 tháng) | **[S]** | Hệ thống | `ElectricityReading` | - | Sprint 2 / Ngày 46 | Test thuật toán so sánh với TB cộng 3 kỳ trước |
-| **FR-18** | Hỗ trợ nhập số điện Offline & tự động Auto-Sync | **[M]** | Manager | Dexie.js (IndexedDB) -> API Backend | NFR-09 | Sprint 2 / Ngày 47 | E2E Offline simulation: Tắt mạng nhập -> bật mạng sync |
-| **FR-19** | Nước tính khoán theo đầu người trong HĐ | **[M]** | Hệ thống | `Invoice`, `ContractMember` | BR-02 | Sprint 2 / Ngày 48 | Unit test tính tiền nước: `Số người * 100.000đ` |
-| **FR-20** | Xem lịch sử chỉ số điện 12 tháng gần nhất | **[S]** | Owner, Manager, Tenant | `ElectricityReading` | BR-14 | Sprint 2 / Ngày 48 | Query performance test + biểu đồ Recharts |
+| **FR-15** | Nhập chỉ số điện từng phòng theo tháng | **[M]** | Manager | `ElectricityReadings` | BR-01 | Sprint 2 / Ngày 46 | Form validation test: Chỉ số mới $\ge$ Chỉ số cũ |
+| **FR-16** | Tự tính số kWh tiêu thụ = số mới - số cũ | **[M]** | Hệ thống | `ElectricityReadings` (`UsageKwh`) | BR-01 | Sprint 2 / Ngày 46 | Unit test tính toán số kWh chính xác |
+| **FR-17** | Cảnh báo điện tăng bất thường (> 200% TB 3 tháng) | **[S]** | Hệ thống | `ElectricityReadings` (`IsAbnormal`) | - | Sprint 2 / Ngày 46 | Test thuật toán so sánh với TB cộng 3 kỳ trước |
+| **FR-18** | Hỗ trợ nhập số điện Offline & tự động Auto-Sync | **[M]** | Manager | Dexie.js (`IndexedDB`) -> `ClientSyncId` | NFR-09 | Sprint 2 / Ngày 47 | E2E Offline simulation: Tắt mạng nhập -> bật mạng sync |
+| **FR-19** | Nước tính khoán theo đầu người trong HĐ | **[M]** | Hệ thống | `Invoices`, `ContractMembers` | BR-02 | Sprint 2 / Ngày 48 | Unit test tính tiền nước: `Số người * 100.000đ` |
+| **FR-20** | Xem lịch sử chỉ số điện 12 tháng gần nhất | **[S]** | Owner, Manager, Tenant | `ElectricityReadings` | BR-14 | Sprint 2 / Ngày 48 | Query performance test + biểu đồ Recharts |
 
 ---
 
 ### 2.4. Module 4: Hóa Đơn & Thanh Toán (Billing & Payments)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-21** | Cronjob tự động sinh hóa đơn ngày 28 hàng tháng | **[M]** | Hệ thống | `Invoice`, `Contract`, `ElectricityReading` | BR-07, NFR-02 | Sprint 2 / Ngày 49 | Benchmark test: Sinh 64 hóa đơn trong $< 30$ giây |
-| **FR-22** | Cấu trúc hóa đơn đầy đủ các khoản mục | **[M]** | Hệ thống | `Invoice` | BR-01 -> BR-05 | Sprint 2 / Ngày 49 | Unit test kiểm tra công thức tổng tiền hóa đơn |
-| **FR-23** | Thêm/sửa khoản phụ thu trước khi phát hành | **[S]** | Owner, Manager | `Invoice` (AdditionalCharge) | - | Sprint 2 / Ngày 50 | API & UI test điều chỉnh phụ thu trạng thái DRAFT |
-| **FR-24** | Gửi hóa đơn qua Email (Resend) + In-app | **[M]** | Hệ thống | `Notification`, Resend API | - | Sprint 2 / Ngày 51 | Integration test gửi mail mẫu hóa đơn đến hộp thư test |
-| **FR-25** | Khách thuê đóng tiền qua mã QR VietQR (SePay) hoặc đánh dấu "đã đóng tiền mặt" | **[M]** | Tenant, Manager | `Invoice`, SePay VietQR Gateway | CR-01 | Sprint 2 / Ngày 52 | E2E VietQR payment flow: Quét mã QR SePay / Test mode |
-| **FR-26** | Đối soát thanh toán tự động qua SePay Webhook (xác thực API Key/HMAC & bóc tách mã hóa đơn) | **[M]** | Hệ thống | `Invoice` (Status = PAID, PaymentMethod = SEPAY) | CR-01 | Sprint 2 / Ngày 53 | Webhook verification test: API Key auth + bóc tách mã HĐ + đổi trạng thái |
-| **FR-27** | Hóa đơn có 4 trạng thái (Nháp, Đã gửi, Đã trả, Quá hạn) | **[M]** | Hệ thống | `Invoice` (Status Enum) | - | Sprint 2 / Ngày 54 | State machine validation test |
-| **FR-28** | Tự động chuyển Quá hạn sau ngày 5 tháng tiếp theo | **[M]** | Hệ thống | `Invoice` | BR-08, BR-09 | Sprint 2 / Ngày 54 | Cronjob test chuyển trạng thái OVERDUE sau 23:59 ngày 5 |
-| **FR-29** | In / Xuất hóa đơn ra file PDF chuẩn định dạng VNĐ | **[S]** | Owner, Manager, Tenant | `Invoice`, PDF Renderer | NFR-12 | Sprint 2 / Ngày 55 | Kiểm tra định dạng tiền tệ và layout trang in PDF |
+| **FR-21** | Cronjob tự động sinh hóa đơn ngày 28 hàng tháng | **[M]** | Hệ thống | `Invoices`, `Contracts`, `ElectricityReadings` | BR-07, NFR-02 | Sprint 2 / Ngày 49 | Benchmark test: Sinh 64 hóa đơn trong $< 30$ giây |
+| **FR-22** | Cấu trúc hóa đơn đầy đủ các khoản mục | **[M]** | Hệ thống | `Invoices` (17 cột Snapshot) | BR-01 -> BR-05 | Sprint 2 / Ngày 49 | Unit test kiểm tra công thức tổng tiền hóa đơn |
+| **FR-23** | Thêm/sửa khoản phụ thu trước khi phát hành | **[M]** | Owner, Manager | `Invoices` (`ExtraFeesAmount`), `InvoiceExtraFees` | NFR-11 | Sprint 2 / Ngày 50 | API & UI test điều chỉnh phụ thu trạng thái DRAFT |
+| **FR-24** | Gửi hóa đơn qua Email (Resend) + In-app | **[M]** | Hệ thống | `Notifications`, Resend API | - | Sprint 2 / Ngày 51 | Integration test gửi mail mẫu hóa đơn đến hộp thư test |
+| **FR-25** | Khách thuê đóng tiền qua mã QR VietQR (SePay) hoặc đánh dấu "đã đóng tiền mặt" | **[M]** | Tenant, Manager | `Invoices` (`InvoiceCode`, `PaymentMethod`) | CR-01 | Sprint 2 / Ngày 52 | E2E VietQR payment flow: Quét mã QR SePay / Test mode |
+| **FR-26** | Đối soát thanh toán tự động qua SePay Webhook (xác thực API Key/HMAC & bóc tách mã hóa đơn) | **[M]** | Hệ thống | `Invoices`, `PaymentTransactions` (`SEPAY_VIETQR`) | CR-01 | Sprint 2 / Ngày 53 | Webhook verification test: API Key auth + bóc tách mã HĐ + đổi trạng thái |
+| **FR-27** | Hóa đơn có 4 trạng thái (Nháp, Đã gửi, Đã trả, Quá hạn) | **[M]** | Hệ thống | `Invoices` (`Status`: `DRAFT/SENT/PAID/OVERDUE`) | - | Sprint 2 / Ngày 54 | State machine validation test |
+| **FR-28** | Tự động chuyển Quá hạn sau ngày 5 tháng tiếp theo | **[M]** | Hệ thống | `Invoices` (`DueDate`) | BR-08, BR-09 | Sprint 2 / Ngày 54 | Cronjob test chuyển trạng thái OVERDUE sau 23:59 ngày 5 |
+| **FR-29** | In / Xuất hóa đơn ra file PDF chuẩn định dạng VNĐ | **[S]** | Owner, Manager, Tenant | `Invoices`, PDF Renderer | NFR-12 | Sprint 2 / Ngày 55 | Kiểm tra định dạng tiền tệ và layout trang in PDF |
 
 ---
 
 ### 2.5. Module 5: Sự Cố & Bảo Trì (Ticket & Issue Management)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-30** | Khách tạo ticket sự cố kèm tối đa 3 ảnh | **[M]** | Tenant | `Ticket` (ImageKey1-3) | BR-14 | Sprint 3 / Ngày 56 | Form validation test: chặn tải quá 3 ảnh, bắt buộc tiêu đề |
-| **FR-31** | 4 trạng thái ticket: Mới, Đang xử lý, Đã xử lý, Đã đóng | **[M]** | Hệ thống | `Ticket` (Status) | - | Sprint 3 / Ngày 57 | State transition test (OPEN -> PROCESSING -> RESOLVED -> CLOSED) |
+| **FR-30** | Khách tạo ticket sự cố kèm tối đa 3 ảnh | **[M]** | Tenant | `Tickets` (`ImageKey1..3`) | BR-14 | Sprint 3 / Ngày 56 | Form validation test: chặn tải quá 3 ảnh, bắt buộc tiêu đề |
+| **FR-31** | 4 trạng thái ticket: Mới, Đang xử lý, Đã xử lý, Đã đóng | **[M]** | Hệ thống | `Tickets` (`Status`) | - | Sprint 3 / Ngày 57 | State transition test (`NEW -> IN_PROGRESS -> RESOLVED -> CLOSED`) |
 | **FR-32** | Xem danh sách ticket, lọc theo dãy/trạng thái | **[M]** | Owner, Manager | `Ticket`, `Building` | BR-14 | Sprint 3 / Ngày 57 | Query test kiểm tra Manager chỉ xem ticket dãy mình phụ trách |
 | **FR-33** | Bình luận và cập nhật tiến độ xử lý ticket | **[M]** | Owner, Manager | `TicketComment` | - | Sprint 3 / Ngày 57 | Real-time / Polling comment thread test |
 | **FR-34** | Đánh giá 1-5 sao sau khi ticket đóng | **[S]** | Tenant | `Ticket` (Rating, RatingComment) | - | Sprint 3 / Ngày 57 | UI rating component test + lưu điểm đánh giá |
@@ -184,6 +184,18 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ---
 
+### 2.13. Ma Trận Truy Vết Từ Điển Dữ Liệu 16 Bảng (`docs/03_data_dictionary.md` – Chuẩn bị CP-04)
+
+| Cụm Nghiệp Vụ | Danh Sách Bảng Vật Lý (`PostgreSQL 16` $\leftrightarrow$ `C# .NET 10`) | Mục Trong `docs/03_data_dictionary.md` | Yêu Cầu FR / UC Ánh Xạ | Quy Tắc BR, NFR & Index Trọng Yếu |
+| :--- | :--- | :---: | :--- | :--- |
+| **Cụm 1: Người dùng, Nhà & Phòng** *(5 bảng)* | `Users`, `Buildings`, `Rooms`, `RoomImages`, `ViewingRequests` | Mục `3.1` – `3.5` | FR-01–FR-06, FR-44–FR-48, UC-01, UC-02, UC-10 | `BR-10` (`MaxOccupants IN (1,2,4)`), `BR-14` (`Buildings.ManagerId`), `NFR-01` (`idx_rooms_building_status`), `NFR-04` (`Bcrypt >= 10`), Bucket `public-rooms` |
+| **Cụm 2: Khách thuê & Hợp đồng** *(3 bảng)* | `Tenants`, `Contracts`, `ContractMembers` | Mục `4.1` – `4.3` | FR-07–FR-14, UC-03–UC-05 | `BR-05`, `BR-06`, `BR-10`–`BR-13` (`IdentityNumber UNIQUE` 12 số), `NFR-06` (`private-documents` + Signed URL), `NFR-11` |
+| **Cụm 3: Chỉ số Điện Offline-First** *(1 bảng)* | `ElectricityReadings` | Mục `5.1` | FR-15–FR-18, FR-20, UC-06 | `BR-01` (`NewIndex >= OldIndex`), `FR-17` (`IsAbnormal > 200%`), `NFR-09` (`ClientSyncId UNIQUE` từ `Dexie.js`), `idx_readings_room_month` |
+| **Cụm 4: Hóa đơn & Đối soát SePay** *(3 bảng)* | `Invoices`, `InvoiceExtraFees`, `PaymentTransactions` | Mục `6.1` – `6.3` | FR-19, FR-21–FR-29, FR-39–FR-43, UC-07, UC-08 | `BR-01`–`BR-05` (17 cột Snapshot), `BR-07`–`BR-09`, `CR-01` (`InvoiceCode` VietQR + `ExternalTransactionId UNIQUE`), `NFR-02` (`idx_invoices_month_status`), `NFR-12` (`numeric(12,0)`) |
+| **Cụm 5: Sự cố, Thông báo & Audit Log** *(4 bảng)* | `Tickets`, `TicketComments`, `Notifications`, `AuditLogs` | Mục `7.1` – `7.4` | FR-30–FR-38, UC-09, UC-10 | `FR-34` (`Rating 1..5` khi `CLOSED`), `FR-36` (`idx_notifications_user_read`), `NFR-11` (`OldValues`/`NewValues jsonb` qua `SaveChangesInterceptor`), `NFR-13` (`Asia/Ho_Chi_Minh`) |
+
+---
+
 ## 3. Ma Trận Truy Vết Quy Tắc Nghiệp Vụ (BR-01 đến BR-14)
 
 | Mã BR | Tên Quy Tắc Nghiệp Vụ | Nội Dung Ràng Buộc Kỹ Thuật | Áp Dụng Cho FR | Cơ Chế Thực Thi Trong Hệ Thống |
@@ -192,16 +204,16 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 | **BR-02** | Đơn giá nước | 100.000đ/người/tháng, tính theo số người trong HĐ | FR-19, FR-22 | Service tính tiền tự động nhân `Contract.Members.Count` |
 | **BR-03** | Đơn giá Internet | Cố định 50.000đ/người/tháng | FR-22 | Cấu hình tham số hệ thống trong `AppSettings` |
 | **BR-04** | Đơn giá rác | Cố định 20.000đ/phòng/tháng | FR-22 | Cấu hình tham số hệ thống trong `AppSettings` |
-| **BR-05** | Phí giữ xe máy | 100.000đ/xe/tháng, khai báo khi lập hợp đồng | FR-22 | Lưu trường `RegisteredMotorbikes` trong bảng `Contract` |
+| **BR-05** | Phí giữ xe máy | 100.000đ/xe/tháng, khai báo khi lập hợp đồng | FR-22 | Lưu trường `VehicleCount` trong bảng `Contracts` |
 | **BR-06** | Tiền đặt cọc | Mặc định = 1 tháng tiền phòng cơ bản (`BasePrice`) | FR-08 | Giá trị mặc định khi tạo form HĐ, cho phép sửa tay |
 | **BR-07** | Chu kỳ hóa đơn | Tự động sinh lúc 00:00 ngày 28 hàng tháng | FR-21 | Hangfire / Quartz.NET Cronjob: `0 0 28 * *` |
 | **BR-08** | Hạn đóng tiền | Hạn 23:59 ngày 5 tháng sau, sau đó chuyển OVERDUE | FR-27, FR-28 | Cronjob quét trạng thái: `if (Now > DueDate) OVERDUE` |
 | **BR-09** | Phạt trễ hạn | Không tính lãi phạt trong v1.0, chỉ ghi nhận trạng thái | FR-28, FR-41 | Không cộng dồn lãi suất, phục vụ lọc báo cáo công nợ |
-| **BR-10** | Giới hạn sức chứa | Đơn: 1 người \| Đôi: 2 người \| Gia đình: tối đa 4 người | FR-02, FR-03, FR-08 | FluentValidation chặn thêm người vượt quá `Room.MaxTenants` |
-| **BR-11** | Chấm dứt trước hạn | Báo $\ge$ 30 ngày: trả đủ 100% cọc; Báo < 30 ngày: phạt 50% cọc | FR-11 | Business Logic trong `ContractService.TerminateContract()` |
-| **BR-12** | Người đại diện | Mỗi HĐ có đúng 1 Tenant đứng tên chịu trách nhiệm pháp lý | FR-08, FR-14 | Bảng `Contract` có 1 trường `TenantId` (Primary Tenant) |
-| **BR-13** | CCCD duy nhất | Mỗi khách thuê chỉ có 1 hồ sơ duy nhất trên hệ thống | FR-07 | Ràng buộc `UNIQUE` trên cột `CitizenId` trong bảng `Tenants` |
-| **BR-14** | Manager Scope | Manager chỉ thấy và thao tác dữ liệu dãy được phân công | FR-01, 02, 05, 32, 41, 47 | **EF Core Global Query Filter** chặn rò rỉ dữ liệu mức Data Layer |
+| **BR-10** | Giới hạn sức chứa | Đơn: 1 người \| Đôi: 2 người \| Gia đình: tối đa 4 người | FR-02, FR-03, FR-08 | FluentValidation chặn thêm người vượt quá `Rooms.MaxOccupants` |
+| **BR-11** | Chấm dứt trước hạn | Báo $\ge$ 30 ngày: trả đủ 100% cọc; Báo < 30 ngày: phạt 50% cọc | FR-11 | Business Logic trong `ContractService.TerminateContract()` (`RefundedDepositAmount`) |
+| **BR-12** | Người đại diện | Mỗi HĐ có đúng 1 Tenant đứng tên chịu trách nhiệm pháp lý | FR-08, FR-14 | Bảng `Contracts` có 1 trường `RepresentativeTenantId` (`NOT NULL`) |
+| **BR-13** | CCCD duy nhất | Mỗi khách thuê chỉ có 1 hồ sơ duy nhất trên hệ thống | FR-07 | Ràng buộc `UNIQUE` trên cột `IdentityNumber` (12 số) trong bảng `Tenants` |
+| **BR-14** | Manager Scope | Manager chỉ thấy và thao tác dữ liệu dãy được phân công | FR-01, 02, 05, 32, 41, 47 | **EF Core Global Query Filter** qua `Buildings.ManagerId` chặn rò rỉ mức Data Layer |
 
 ---
 
@@ -228,11 +240,11 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 ## 5. Thống Kê Bao Phủ Yêu Cầu (Coverage Summary)
 
 - **Tổng số Yêu cầu Chức năng:** 48/48 (100% bao phủ)
-  - *Must-have (Bắt buộc cho MVP):* 39 yêu cầu (chiếm 81.25%)
-  - *Should-have (Mở rộng sau MVP):* 9 yêu cầu (chiếm 18.75%)
+  - *Must-have (Bắt buộc cho MVP):* 40 yêu cầu (chiếm 83.33%) — `100%` đã ánh xạ đầy đủ tới Use Case, BPMN/Sequence, Bảng DB (`03_data_dictionary.md`) & Mockup Hi-Fi (`CP-03`)
+  - *Should-have (Mở rộng trong Sprint 1–3):* 8 yêu cầu (chiếm 16.67%)
 - **Tổng số Quy tắc Nghiệp vụ:** 14/14 (100% bao phủ)
 - **Tổng số Yêu cầu Phi chức năng:** 13/13 (100% bao phủ)
-- **Tình trạng:** Sẵn sàng làm căn cứ cho việc thiết kế sơ đồ ERD, Use Case và mã nguồn từ Sprint 1.
+- **Tình trạng:** Đã khóa Baseline phân tích nghiệp vụ (`CP-04 Gate 1`), sẵn sàng thiết kế API Contract (Ngày 21) và phát triển mã nguồn.
 
 ---
 
@@ -275,3 +287,13 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 - **Kết quả kiểm duyệt CP-03:**
   - `100%` màn hình mobile vừa vặn `360px`, không tràn ngang (`NFR-08`), thao tác chính $\le 3$ chạm (`NFR-07`).
   - `100%` tiếng Việt chuẩn mực (0 mã kỹ thuật trên UI, tách riêng từng ô nhập liệu), tiền tệ `2.500.000₫` (`NFR-12`), đồng nhất **SePay VietQR (`CR-01`)**.
+
+---
+
+## 9. Mốc Kiểm Soát Checkpoint 4 (Điểm Rà Soát 1): Baseline SRS v1.0 & Data Dictionary (CP-04 Gate 1 Approved)
+
+- **Trạng thái:** ✅ **ĐÃ NGHIỆM THU ĐIỂM RÀ SOÁT 1 (APPROVED - 2026-12-04)** | **Nhánh:** `docs/cp4-srs-datadict` $\rightarrow$ hợp nhất `develop` (Git Tag: **`cp-04-ba-docs-approved`**)
+- **Tài liệu trung tâm đã hoàn thành & đối chiếu chéo 3 chiều (Ngày 19 – Ngày 20):**
+  - **`docs/MBHMS_SRS_v1.0.md`:** Tài liệu SRS Baseline v1.0 hoàn chỉnh 10 chương, nhúng trực tiếp các sơ đồ `.svg` (`ERD`, `Use Case`, `3 Sequence`, `5 BPMN 2.0`), liên kết `11` màn hình Mockup Hi-Fi (`CP-03`) và đồng bộ 100% sang **SePay VietQR & Webhook (`CR-01`)**.
+  - **`docs/03_data_dictionary.md`:** Đặc tả toàn diện **16 bảng / 184 cột** khớp 100% với `docs/diagrams/erd.dbml` (`CP-01`), ánh xạ song song `PostgreSQL 16` $\leftrightarrow$ `C# .NET 10 (EF Core)`, 11 Enum, công thức trường UI động, 16 Index và phụ lục chuẩn bị cho Ngày 22.
+  - **`docs/requirements/RTM.md`:** Đồng bộ 100% tên bảng/cột/trạng thái và mức ưu tiên MoSCoW (`40 Must-have / 8 Should-have`), không để sót bất kỳ dòng yêu cầu Must-have nào.
