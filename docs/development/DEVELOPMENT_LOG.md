@@ -1593,3 +1593,22 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Quét đồng bộ `CR-01` trên toàn bộ tài liệu BA & Thiết kế (`MBHMS_SRS_v1.0.md`, `01..03`, `use-cases/*`, `diagrams/*`): **PASS** (`0` kết quả cổng thanh toán cũ).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-020.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
 - **Nghiệm thu & Chốt CP-04 Gate 1 (2026-12-04):** Người dùng duyệt `docs/MBHMS_SRS_v1.0.md` và bộ tài liệu BA; cập nhật `docs/requirements/RTM.md` (Mục `9`: `CP-04 Gate 1 Approved`), hoàn tất toàn bộ tiêu chí DoD `DAY-020.md`, commit trên `docs/cp4-srs-datadict`, hợp nhất vào `develop` và gắn Git Tag `cp-04-ba-docs-approved`.
+
+---
+
+## [DAY-021] - 2026-12-04: Thiết kế RESTful API Contract & Cấu trúc JSON Request/Response
+
+- **Daily Plan:** [DAY-021.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-021.md)
+- **Branch:** `docs/cp4-api-contract` *(tách mới từ `develop` tại tag `cp-04-ba-docs-approved`; chờ người dùng duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Viết mới hoàn chỉnh `docs/04_api_contract.md` (10 mục lớn, 8 nhóm tài nguyên RESTful API):**
+     - **Mục 1:** Khóa cứng quy ước toàn hệ thống khớp 100% mã nguồn hiện hữu: Base URL `/api/...` (`BaseApiController` & `api-client.ts`), 3 vùng xác thực (`Bearer JWT`, `AllowAnonymous` cho `/api/public/*`, `Apikey` cho SePay Webhook), khung `ApiResponse<T>` & `PagedResponse<T>`, bảng mã HTTP `200..500` và định dạng thời gian ISO-8601 `+07:00` (`NFR-13`).
+     - **Mục 2 – 9:** Đặc tả chi tiết đủ 5 thành phần (`Method & Path`, `Allowed Roles & Scope BR-14`, `Request`, `Response 200/201`, `Error Cases`) cho toàn bộ 8 nhóm API: Auth & Users (`FR-44..48`), Public Guest (`UC-02`), Nhà/Phòng/Grid/Lịch xem (`FR-01..06`), Khách thuê & Hợp đồng Signed URL (`FR-07..14`, `NFR-06`), Điện Offline-Sync `clientSyncId` (`FR-15..20`, `NFR-09`), Hóa đơn & SePay VietQR/Webhook `POST /api/webhooks/sepay` (`FR-21..29`, `CR-01`), Ticket & Thông báo (`FR-30..38`), Dashboard & Báo cáo `.xlsx` (`FR-39..43`, `NFR-01`).
+     - **Mục 10:** Bảng đối chiếu 3 chiều (`11 Màn hình Mockup Hi-Fi CP-03` $\leftrightarrow$ `API Endpoints` $\leftrightarrow$ `16 Bảng DB`), bảng bao phủ `48/48 FR` + `UC-02` và ghi chú chuẩn bị cho Ngày 22–25 (`EF Core Entities`, `Global Query Filters`, `SaveChangesInterceptor`).
+  2. **Cập nhật Ma trận Truy vết (`docs/requirements/RTM.md`):**
+     - Bổ sung Mục `2.14` (`Ma Trận Truy Vết RESTful API Contract`) và Mục `10` (Tiến độ chuẩn bị `CP-04 Gate 2` Ngày 21–25).
+- **Kiểm chứng:**
+  - Script đối chiếu tự động `verify_api_contract.py`: **PASS** (`Local links & anchors checked: 15/15, broken: []`, `FR coverage: 48/48`, `UC-02 present: True`, `Hi-Fi Mockups covered: 11/11`, `DB Tables referenced: 16/16`).
+  - Quét từ khóa `CR-01` trong `docs/04_api_contract.md`: **PASS** (`0` kết quả cổng thanh toán cũ).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-021.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Commit Ngày 21 (2026-12-05):** Người dùng xác nhận duyệt `docs/04_api_contract.md`; hoàn tất toàn bộ tiêu chí DoD `DAY-021.md` và commit lên nhánh `docs/cp4-api-contract`, sẵn sàng bước sang viết 16 Database Entities & Foreign Keys bằng EF Core vào Ngày 22.
