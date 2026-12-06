@@ -120,7 +120,5 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasIndex(i => i.RoomId);
         builder.HasIndex(i => i.Status);
         builder.HasIndex(i => i.DueDate);
-
-        builder.HasQueryFilter(i => !i.IsDeleted);
     }
 }

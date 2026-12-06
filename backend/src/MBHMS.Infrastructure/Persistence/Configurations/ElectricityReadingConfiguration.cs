@@ -55,7 +55,5 @@ public class ElectricityReadingConfiguration : IEntityTypeConfiguration<Electric
 
         builder.HasIndex(er => er.ClientSyncId).IsUnique();
         builder.HasIndex(er => er.BillingMonth);
-
-        builder.HasQueryFilter(er => !er.Room.IsDeleted && !er.RecordedByUser.IsDeleted);
     }
 }

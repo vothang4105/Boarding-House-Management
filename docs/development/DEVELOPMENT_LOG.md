@@ -1636,3 +1636,35 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `dotnet ef database update` trực tiếp lên `localhost:5432`: **CHƯA ÁP DỤNG TRỰC TIẾP** do máy hiện không cài/chạy Docker Desktop hoặc dịch vụ PostgreSQL local tại cổng `5432` (`SocketException 10061`); Migration đã sẵn sàng chạy ngay khi mở PostgreSQL local hoặc nối Supabase Cloud.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-022.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
 - **Nghiệm thu & Commit Ngày 22 (2026-12-07):** Người dùng xác nhận duyệt kết quả triển khai 16 Entities, 16 Fluent API Configurations và Migration `AddFullDomainSchema`; hoàn tất toàn bộ tiêu chí DoD `DAY-022.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 23 (Cấu hình EF Core Global Query Filters cho Manager `BR-14`).
+
+
+---
+
+## [DAY-023] - 2026-12-07: Cấu hình EF Core Global Query Filters (Phân quyền Manager BR-14, Tenant Scope & Soft Delete)
+
+- **Daily Plan:** [DAY-023.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-023.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(chờ người dùng xem duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Hoàn thiện `ICurrentUserService` & `CurrentUserService` (Đọc JWT Claims tại tầng `WebApi`):**
+     - Mở rộng [ICurrentUserService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Common/Interfaces/ICurrentUserService.cs) bổ sung 3 thuộc tính tiện ích `IsOwner`, `IsManager`, `IsTenant` bên cạnh `UserId`, `Email`, `Role`, `AssignedBuildingIds`, `IsAuthenticated`.
+     - Hiện thực hóa [CurrentUserService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Services/CurrentUserService.cs) trích xuất an toàn `ClaimTypes.NameIdentifier`/`"sub"`, `ClaimTypes.Email`/`"email"`, `ClaimTypes.Role`/`"role"` và `"building_ids"` (hỗ trợ cả nhiều claim rời, chuỗi phân tách dấu phẩy và mảng JSON) từ `IHttpContextAccessor`.
+     - Đăng ký `AddHttpContextAccessor()` và `AddScoped<ICurrentUserService, CurrentUserService>()` trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs).
+  2. **Cấu hình hợp nhất EF Core Global Query Filters (`L0..L4` DAG) trên `AppDbContext`:**
+     - Cập nhật [AppDbContext.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/AppDbContext.cs): inject tùy chọn `ICurrentUserService? currentUserService = null` (tương thích 100% với CLI `dotnet ef` design-time), khai báo các thuộc tính instance động (`CurrentUserId`, `IsOwner`, `IsManager`, `IsTenant`) để EF Core sinh truy vấn tham số hóa theo từng `Scoped` HTTP Request mà không bị cache cứng người dùng đầu tiên.
+     - Gỡ các lời gọi `HasQueryFilter` xóa mềm đơn lẻ ở 15 lớp `Configurations/*.cs` và gom 100% về `ApplyGlobalQueryFilters(ModelBuilder)` theo đồ thị có hướng không chu trình (`L0`: `Users`, `Buildings`, `Tenants`, `AuditLogs` $\rightarrow$ `L1`: `Rooms`, `Notifications` $\rightarrow$ `L2`: `RoomImages`, `ViewingRequests`, `Contracts`, `Tickets` $\rightarrow$ `L3`: `ContractMembers`, `ElectricityReadings`, `Invoices`, `TicketComments` $\rightarrow$ `L4`: `InvoiceExtraFees`, `PaymentTransactions`), đảm bảo `0` cảnh báo `EF Core 10622` và cho phép `.Include(c => c.Room).ThenInclude(r => r.Building)` hoạt động trọn vẹn với `Tenant` trong khi giữ chặt cô lập dãy `BR-14` cho `Manager` và ẩn hóa đơn `DRAFT` đối với `Tenant` (`FR-27`).
+     - Tài liệu hóa tường minh 4 trường hợp duy nhất được phép dùng `.IgnoreQueryFilters()` ngay trong XML Doc của `AppDbContext`: kiểm tra trùng CCCD toàn hệ thống (`BR-13`), cổng công khai Guest (`UC-02`), SePay Webhook (`CR-01`) và Background Workers / Cronjobs (`FR-13`, `FR-21`, `FR-28`).
+  3. **Viết bộ kiểm thử tự động [GlobalQueryFilterTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Persistence/GlobalQueryFilterTests.cs) & đồng bộ [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md):**
+     - Gắn `Microsoft.EntityFrameworkCore.InMemory` (`10.0.4`) và tham chiếu `MBHMS.WebApi` vào [MBHMS.UnitTests.csproj](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj).
+     - Xây dựng 5 phương thức kiểm thử thực thi truy vấn LINQ thật trên kịch bản 2 dãy (`Dãy A` – `Manager A`, `Dãy B` – `Manager B`) và 3 phòng (`A101`, `A102`, `B201`):
+       1. `TestCase1_ManagerScope_IsolatesDataStrictlyByAssignedBuilding_BR14`: kiểm chứng `Manager A` nhận `0` bản ghi `Dãy B` xuyên suốt 12 bảng và đổi sang `Manager B` trên cùng database không bị cache cứng `UserId`.
+       2. `TestCase2_OwnerScope_SeesAllBuildingsAndAuditLogs_WhileNotificationsStayPersonal`: `Owner` thấy đủ 2 dãy, toàn bộ `AuditLogs`, và chỉ thấy thông báo của chính mình.
+       3. `TestCase3_TenantScope_SeesOnlyOwnRoomRecords_AndHidesDraftInvoices`: `Tenant A101` chỉ thấy hồ sơ/hợp đồng/lịch sử điện/ticket của phòng `A101`, `.Include(c => c.Room).ThenInclude(r => r.Building)` trả đúng `A101 - Dãy A`, không đọc được phòng `A102`/`B201`, hóa đơn `DRAFT` hay `AuditLogs`.
+       4. `TestCase4_SoftDeleteAndIgnoreQueryFilters_EnforcesSoftDeleteAndSupportsGuestAndWebhookPatterns`: kiểm chứng xóa mềm ẩn với cả `Owner`, `Unauthenticated` trả `0` phòng nội bộ, và `.IgnoreQueryFilters().Where(!IsDeleted && ...)` hoạt động đúng cho luồng Guest/Webhook.
+       5. `TestCase5_CurrentUserService_ExtractsJwtClaimsAccurately`: kiểm chứng trích xuất claims chuẩn .NET, claims JWT ngắn (`sub`, `role`, mảng JSON `building_ids`) và ngữ cảnh ẩn danh.
+- **Kiểm chứng:**
+  - `dotnet build backend/MBHMS.sln`: **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Kiểm tra mô hình EF Core (`dotnet ef dbcontext info`): **PASS** (`0` cảnh báo `EF Core 10622` Required Navigation with Query Filter).
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`: **PASS** (`Total tests: 29, Passed: 29, Failed: 0` — gồm `24` test schema Ngày 22 + `5` test Global Query Filters Ngày 23).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-023.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Đánh giá sẵn sàng cho Ngày 24:** Tầng đọc ngữ cảnh người dùng (`ICurrentUserService`) và mô hình truy vấn an toàn của `AppDbContext` đã hoàn chỉnh, sẵn sàng 100% để triển khai **Ngày 24 (`AuditLogSaveChangesInterceptor` tự động chụp `OldValues` / `NewValues` `jsonb` cho `Contracts` & `Invoices` – `NFR-11`)**.
+- **Nghiệm thu & Commit Ngày 23 (2026-12-07):** Người dùng xác nhận duyệt kết quả triển khai `CurrentUserService`, hợp nhất Global Query Filters (`L0..L4` DAG) trên `AppDbContext` và bộ `29/29` xUnit Tests PASS; hoàn tất toàn bộ tiêu chí DoD `DAY-023.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 24 (`AuditLogSaveChangesInterceptor` – `NFR-11`).

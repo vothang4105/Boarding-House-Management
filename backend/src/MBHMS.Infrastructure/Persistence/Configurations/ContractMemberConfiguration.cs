@@ -41,7 +41,5 @@ public class ContractMemberConfiguration : IEntityTypeConfiguration<ContractMemb
         builder.HasIndex(cm => new { cm.ContractId, cm.TenantId })
             .IsUnique()
             .HasFilter("\"TenantId\" IS NOT NULL");
-
-        builder.HasQueryFilter(cm => !cm.Contract.IsDeleted);
     }
 }

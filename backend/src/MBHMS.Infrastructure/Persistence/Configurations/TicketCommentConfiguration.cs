@@ -33,7 +33,5 @@ public class TicketCommentConfiguration : IEntityTypeConfiguration<TicketComment
 
         builder.HasIndex(tc => tc.TicketId);
         builder.HasIndex(tc => tc.UserId);
-
-        builder.HasQueryFilter(tc => !tc.User.IsDeleted && !tc.Ticket.Room.IsDeleted && !tc.Ticket.Tenant.IsDeleted);
     }
 }

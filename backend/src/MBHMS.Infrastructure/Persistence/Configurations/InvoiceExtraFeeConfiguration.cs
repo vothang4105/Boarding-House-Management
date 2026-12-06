@@ -37,7 +37,5 @@ public class InvoiceExtraFeeConfiguration : IEntityTypeConfiguration<InvoiceExtr
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(ef => ef.InvoiceId);
-
-        builder.HasQueryFilter(ef => !ef.Invoice.IsDeleted);
     }
 }

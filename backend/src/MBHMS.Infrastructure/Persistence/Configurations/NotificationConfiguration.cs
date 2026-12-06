@@ -48,7 +48,5 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.HasIndex(n => new { n.UserId, n.IsRead })
             .HasDatabaseName("IX_Notifications_UserId_IsRead");
         builder.HasIndex(n => n.CreatedAt);
-
-        builder.HasQueryFilter(n => !n.User.IsDeleted);
     }
 }

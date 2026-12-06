@@ -38,7 +38,5 @@ public class RoomImageConfiguration : IEntityTypeConfiguration<RoomImage>
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(ri => ri.RoomId);
-
-        builder.HasQueryFilter(ri => !ri.Room.IsDeleted);
     }
 }

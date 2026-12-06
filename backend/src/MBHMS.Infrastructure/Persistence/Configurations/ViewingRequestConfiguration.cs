@@ -59,7 +59,5 @@ public class ViewingRequestConfiguration : IEntityTypeConfiguration<ViewingReque
         builder.HasIndex(vr => vr.RoomId);
         builder.HasIndex(vr => vr.Status);
         builder.HasIndex(vr => vr.PreferredTime);
-
-        builder.HasQueryFilter(vr => !vr.Room.IsDeleted);
     }
 }

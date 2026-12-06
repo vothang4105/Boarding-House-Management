@@ -73,7 +73,5 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.HasIndex(r => new { r.BuildingId, r.Status })
             .HasDatabaseName("IX_Rooms_BuildingId_Status");
         builder.HasIndex(r => r.Status);
-
-        builder.HasQueryFilter(r => !r.IsDeleted);
     }
 }

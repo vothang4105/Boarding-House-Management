@@ -49,7 +49,5 @@ public class BuildingConfiguration : IEntityTypeConfiguration<Building>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(b => b.ManagerId);
-
-        builder.HasQueryFilter(b => !b.IsDeleted);
     }
 }

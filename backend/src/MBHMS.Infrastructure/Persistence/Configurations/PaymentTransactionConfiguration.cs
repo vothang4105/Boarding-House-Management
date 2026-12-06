@@ -50,7 +50,5 @@ public class PaymentTransactionConfiguration : IEntityTypeConfiguration<PaymentT
         builder.HasIndex(pt => pt.ExternalTransactionId).IsUnique();
         builder.HasIndex(pt => pt.InvoiceId);
         builder.HasIndex(pt => pt.TransactionDate);
-
-        builder.HasQueryFilter(pt => !pt.Invoice.IsDeleted);
     }
 }

@@ -90,7 +90,5 @@ public class ContractConfiguration : IEntityTypeConfiguration<Contract>
         builder.HasIndex(c => c.RepresentativeTenantId);
         builder.HasIndex(c => c.Status);
         builder.HasIndex(c => new { c.StartDate, c.EndDate });
-
-        builder.HasQueryFilter(c => !c.IsDeleted);
     }
 }

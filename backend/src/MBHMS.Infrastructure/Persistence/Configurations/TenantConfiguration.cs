@@ -54,7 +54,5 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
 
         builder.HasIndex(t => t.IdentityNumber).IsUnique();
         builder.HasIndex(t => t.UserId);
-
-        builder.HasQueryFilter(t => !t.IsDeleted);
     }
 }

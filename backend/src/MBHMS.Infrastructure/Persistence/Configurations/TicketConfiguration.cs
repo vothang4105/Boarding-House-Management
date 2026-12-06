@@ -79,7 +79,5 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.HasIndex(t => t.TenantId);
         builder.HasIndex(t => t.Status);
         builder.HasIndex(t => t.Severity);
-
-        builder.HasQueryFilter(t => !t.Room.IsDeleted && !t.Tenant.IsDeleted);
     }
 }
