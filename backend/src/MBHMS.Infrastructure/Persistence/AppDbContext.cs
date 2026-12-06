@@ -17,9 +17,22 @@ public class AppDbContext : DbContext, IApplicationDbContext
         _auditableEntitySaveChangesInterceptor = auditableEntitySaveChangesInterceptor;
     }
 
+    public DbSet<User> Users => Set<User>();
     public DbSet<Building> Buildings => Set<Building>();
-
-    IQueryable<Building> IApplicationDbContext.Buildings => Buildings;
+    public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<RoomImage> RoomImages => Set<RoomImage>();
+    public DbSet<ViewingRequest> ViewingRequests => Set<ViewingRequest>();
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<ContractMember> ContractMembers => Set<ContractMember>();
+    public DbSet<ElectricityReading> ElectricityReadings => Set<ElectricityReading>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceExtraFee> InvoiceExtraFees => Set<InvoiceExtraFee>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+    public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<TicketComment> TicketComments => Set<TicketComment>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {

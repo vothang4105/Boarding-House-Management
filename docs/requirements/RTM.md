@@ -317,6 +317,7 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ## 10. Tiến Độ Chuẩn Bị Checkpoint 4 (Điểm Rà Soát 2): Thiết Kế API Contract & Hạ Tầng EF Core (Ngày 21 – Ngày 25)
 
-- **Trạng thái hiện tại:** 🔄 **HOÀN TẤT NGÀY 21 (`docs/04_api_contract.md`) — ĐANG TIẾP TỤC NGÀY 22–25 TRÊN NHÁNH KỸ THUẬT** | **Nhánh:** `docs/cp4-api-contract`
+- **Trạng thái hiện tại:** 🔄 **ĐANG THỰC HIỆN NGÀY 22 (`feat/cp4-efcore-foundation`) — TIẾP TỤC NGÀY 23–25**
 - **Hạng mục đã hoàn thành:**
   - **[Ngày 21] `docs/04_api_contract.md`:** Đặc tả toàn bộ 8 nhóm RESTful API Endpoints khớp 100% `ApiResponse<T>` / `PagedResponse<T>`, bao phủ `48/48 FR` + `UC-02`, đối chiếu đủ `11/11` màn hình Mockup Hi-Fi (`CP-03`) và khóa chặt `BR-14`, Signed URL (`NFR-06`), Offline Batch Sync `clientSyncId` (`NFR-09`) cùng `POST /api/webhooks/sepay` (`CR-01`).
+  - **[Ngày 22] `MBHMS.Domain` & `MBHMS.Infrastructure` (16 Entities + 16 Fluent API Configurations + Migration `AddFullDomainSchema`):** Hiện thực hóa trọn bộ 11 Enums, `BusinessRulesConstants` chuẩn hóa, 16 Entities sạch (0 external dependencies), 16 lớp `IEntityTypeConfiguration<T>` (`PascalCase`, `numeric(12,0)`, `timestamptz`, `jsonb`, 19 FK `DeleteBehavior`, khóa `UNIQUE`, 3 Composite Indexes `IX_Rooms_BuildingId_Status`, `IX_Invoices_BillingMonth_Status`, `IX_Notifications_UserId_IsRead`), biên dịch `0 Warnings / 0 Errors` và đạt `24/24` xUnit Tests PASS.

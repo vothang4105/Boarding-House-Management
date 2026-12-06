@@ -1612,3 +1612,27 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Quét từ khóa `CR-01` trong `docs/04_api_contract.md`: **PASS** (`0` kết quả cổng thanh toán cũ).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-021.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
 - **Nghiệm thu & Commit Ngày 21 (2026-12-05):** Người dùng xác nhận duyệt `docs/04_api_contract.md`; hoàn tất toàn bộ tiêu chí DoD `DAY-021.md` và commit lên nhánh `docs/cp4-api-contract`, sẵn sàng bước sang viết 16 Database Entities & Foreign Keys bằng EF Core vào Ngày 22.
+
+---
+
+## [DAY-022] - 2026-12-06: Code Toàn bộ 16 Database Entities & Thiết lập Fluent API / Foreign Keys trong EF Core (.NET 10)
+
+- **Daily Plan:** [DAY-022.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-022.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(tách nối tiếp từ `docs/cp4-api-contract`; chờ người dùng duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Chuẩn hóa `MBHMS.Domain` (Thuần C#, `0` package phụ thuộc ngoài):**
+     - Nâng cấp `ISoftDeletable.cs` và `AuditableEntity.cs` sang `DateTimeOffset` (`timestamptz` múi giờ `Asia/Ho_Chi_Minh` – `NFR-13`).
+     - Đồng bộ `BusinessRulesConstants.cs` khớp `MBHMS_SRS_v1.0.md` & `03_data_dictionary.md`: `InternetUnitPricePerPerson = 50_000m` (`BR-03`), `WasteUnitPricePerRoom = 20_000m` (`BR-04`), `ParkingUnitPricePerVehicle = 100_000m` (`BR-05`).
+     - Hoàn thiện **11 Enum** (`UserRole`, `RoomType`, `RoomStatus`, `ViewingRequestStatus`, `ContractStatus`, `InvoiceStatus`, `PaymentMethod`, `TicketSeverity`, `TicketStatus`, `NotificationType`, `AuditAction`) và **16 Domain Entities** (`User`, `Building`, `Room`, `RoomImage`, `ViewingRequest`, `Tenant`, `Contract`, `ContractMember`, `ElectricityReading`, `Invoice`, `InvoiceExtraFee`, `PaymentTransaction`, `Ticket`, `TicketComment`, `Notification`, `AuditLog`).
+  2. **Cấu hình Tầng `MBHMS.Application` & `MBHMS.Infrastructure` (`EF Core 10.0.4` + `Npgsql 10.0.3`):**
+     - Khai báo đủ **16 `DbSet<T>`** trên `IApplicationDbContext` và `AppDbContext`; đồng bộ `AuditableEntitySaveChangesInterceptor` dùng `_dateTimeProvider.NowOffset`.
+     - Hiện thực hóa **16 lớp `IEntityTypeConfiguration<T>`**: tên bảng/cột `PascalCase` khớp `erd.dbml`, `19` cột tiền tệ VNĐ `numeric(12,0)` (`HasPrecision(12, 0)`), `3` cột `jsonb` (`GatewayResponsePayload`, `OldValues`, `NewValues`), `22` Foreign Keys (`Restrict` / `Cascade` / `SetNull`), `CHECK` constraints, `12` Unique Indexes, `.HasSentinel(...)` cho các cột Enum có giá trị mặc định, và **3 Composite Indexes** (`IX_Rooms_BuildingId_Status`, `IX_Invoices_BillingMonth_Status`, `IX_Notifications_UserId_IsRead`).
+     - Sinh Migration `20261205075708_AddFullDomainSchema` (`0` cảnh báo EF Core) và viết mới bộ kiểm thử `DomainSchemaModelTests.cs`.
+- **Kiểm chứng:**
+  - `dotnet build backend/MBHMS.sln`: **PASS** (`0 Warning(s), 0 Error(s)`).
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`: **PASS** (`Total tests: 24, Passed: 24`).
+  - Kiểm toán DDL PostgreSQL (`dotnet ef migrations script --idempotent`): **PASS** (`16` bảng `PascalCase`, `19` cột `numeric(12,0)`, `3` cột `jsonb`, `22` Foreign Keys, `12` Unique Indexes, `3/3` NFR Composite Indexes).
+  - Probe runtime `GET http://127.0.0.1:5143/api/health`: **PASS** (HTTP `200 OK`, `AppDbContext` khởi tạo sạch, trả `timeZone: "Asia/Ho_Chi_Minh (UTC+7)"`).
+  - `dotnet ef database update` trực tiếp lên `localhost:5432`: **CHƯA ÁP DỤNG TRỰC TIẾP** do máy hiện không cài/chạy Docker Desktop hoặc dịch vụ PostgreSQL local tại cổng `5432` (`SocketException 10061`); Migration đã sẵn sàng chạy ngay khi mở PostgreSQL local hoặc nối Supabase Cloud.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-022.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Commit Ngày 22 (2026-12-07):** Người dùng xác nhận duyệt kết quả triển khai 16 Entities, 16 Fluent API Configurations và Migration `AddFullDomainSchema`; hoàn tất toàn bộ tiêu chí DoD `DAY-022.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 23 (Cấu hình EF Core Global Query Filters cho Manager `BR-14`).
