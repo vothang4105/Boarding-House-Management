@@ -1593,3 +1593,18 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Quét đồng bộ `CR-01` trên toàn bộ tài liệu BA & Thiết kế (`MBHMS_SRS_v1.0.md`, `01..03`, `use-cases/*`, `diagrams/*`): **PASS** (`0` kết quả cổng thanh toán cũ).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-020.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
 - **Nghiệm thu & Chốt CP-04 Gate 1 (2026-12-04):** Người dùng duyệt `docs/MBHMS_SRS_v1.0.md` và bộ tài liệu BA; cập nhật `docs/requirements/RTM.md` (Mục `9`: `CP-04 Gate 1 Approved`), hoàn tất toàn bộ tiêu chí DoD `DAY-020.md`, commit trên `docs/cp4-srs-datadict`, hợp nhất vào `develop` và gắn Git Tag `cp-04-ba-docs-approved`.
+
+
+---
+
+## [UI-REFRESH-PROMAX] - 2026-12-10: Nâng cấp Chính thức Design System v2.0 & Trọn bộ 13 Màn hình Hi-Fi bằng Skill `ui-ux-pro-max`
+
+- **Branch:** `docs/ui-refresh-promax` *(tách sạch từ `develop`, giữ nguyên nhánh Backend `feat/cp4-efcore-foundation`; chờ người dùng duyệt trước khi commit)*
+- **Skill áp dụng:** `ui-ux-pro-max` (cài đặt Global tại `C:\Users\THANG\.gemini\config\skills\ui-ux-pro-max`).
+- **Thực hiện:**
+  1. **Cập nhật chuẩn Design System v2.0 ([DESIGN.md](file:///d:/TaDuss/Boarding-House-Management/DESIGN.md)) & CSS Tokens ([globals.css](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/globals.css)):** Chuyển sang phong cách **Minimalism & Swiss Style** với bảng màu **Trust Teal (`#0F766E`) + Dark Pine Sidebar (`#0B2524`) + Ocean Accent (`#0369A1`) + Swiss Canvas (`#F4F7F6`)**, chuẩn tương phản WCAG AAA/AA, `color-not-only`, `tabular-nums` và `Be Vietnam Pro`.
+  2. **Hoàn thiện & xuất trọn bộ 13 màn hình Hi-Fi PNG 2x** vào `docs/design/mockups_hifi/` (nâng cấp đủ 11 màn hình `01`–`11` và bổ sung 2 màn hình còn thiếu `12_owner_reports_buildings.png` cho `WF-OW-04`/`WF-OW-05` & `13_tenant_contract_electric.png` cho `WF-TN-04`).
+  3. **Kiểm duyệt trực quan 13/13 tệp PNG 2x:** Đã mở ảnh thật rà soát toàn bộ 13 màn hình, tinh chỉnh lỗi tràn khung ở `01_login.png`, xuống dòng tiêu đề ở `05_electricity_offline.png` và `12_owner_reports_buildings.png` đạt **13/13 sạch không lỗi tràn**.
+  4. **Đồng bộ danh mục Handoff:** Cập nhật bảng 13 màn hình tại [docs/design/README.md](file:///d:/TaDuss/Boarding-House-Management/docs/design/README.md).
+  5. **Làm sạch ngôn ngữ giao diện & Lưu 6 Ghi chú Triển khai:** Loại bỏ 100% mã đặc tả nội bộ (`FR-*`, `BR-*`, `NFR-*`, `UC-*`, `CR-*`) khỏi toàn bộ 13 màn hình Hi-Fi; khởi tạo [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md) và bổ sung Nguyên tắc số `8` tại [AGENTS.md](file:///d:/TaDuss/Boarding-House-Management/AGENTS.md) ghi nhận 6 lưu ý (`NOTE-01`–`NOTE-06`) áp dụng cho Sprint 1–3.
+- **Nghiệm thu & Hợp nhất (2026-12-10):** Người dùng xác nhận duyệt bộ 13 màn hình `ui-ux-pro-max` và 6 ghi chú triển khai; commit trên `docs/ui-refresh-promax` và hợp nhất vào `develop`.
