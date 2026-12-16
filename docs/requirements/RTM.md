@@ -196,6 +196,21 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ---
 
+### 2.14. Ma Trận Truy Vết RESTful API Contract (`docs/04_api_contract.md` – Chuẩn bị CP-04 Gate 2)
+
+| Nhóm Tài Nguyên API | Gốc Định Tuyến & Endpoints Tiêu Biểu | Phân Quyền & Scope (`BR-14` / `NFR-05`) | Yêu Cầu FR / UC Bao Phủ | Cơ Chế Kỹ Thuật Trọng Tâm |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Auth & Users** | `POST /api/auth/login`, `/activate`, `/forgot-password`, `/reset-password`; `GET/PUT /api/users/me`; `POST /api/users/managers`, `/tenants` | `PUBLIC` (Auth), `OWNER` (Managers), `OWNER/MANAGER` (Tenants `BR-14`) | FR-44 – FR-48, UC-10 | `BCrypt cost >= 10` (`NFR-04`), JWT Claims `role` + `building_ids` |
+| **2. Public Guest Portal** | `GET /api/public/rooms`, `GET /api/public/rooms/{id}`, `POST /api/public/viewing-requests` | `PUBLIC` (`[AllowAnonymous]`) | FR-03, FR-04, FR-06, UC-02 | Chỉ lộ phòng `EMPTY`; trả `409 Conflict` tiếng Việt nếu vừa hết phòng (`AF-02`) |
+| **3. Nhà, Phòng & Lịch xem** | `CRUD /api/buildings`, `CRUD /api/rooms`, `GET /api/rooms/grid`, `POST /api/rooms/{id}/images`, `PATCH /api/viewing-requests/{id}/status` | `OWNER` (`buildings`), `OWNER/MANAGER` *(Scope `BR-14`)* | FR-01 – FR-06, UC-01, UC-02 | DTO Grid tinh gọn tải `< 3s` (`NFR-01`), chặn `> 5` ảnh hoặc `> 5MB` |
+| **4. Khách thuê & Hợp đồng** | `CRUD /api/tenants`, `GET /api/tenants/{id}/id-card-url`, `GET/POST /api/contracts`, `POST .../upload-pdf`, `GET .../pdf-url`, `POST .../renew`, `POST .../terminate` | `OWNER/MANAGER` *(Scope `BR-14`)*, `TENANT` *(chỉ đọc HĐ mình)* | FR-07 – FR-14, UC-03 – UC-05 | `409` trùng CCCD (`BR-13`), **Signed URL TTL 15 phút** (`NFR-06`), tính cọc `100%/50%` (`BR-11`), `AuditLogs` (`NFR-11`) |
+| **5. Điện Offline-First** | `GET/POST /api/electricity-readings`, `POST /api/electricity-readings/sync-batch`, `GET /api/rooms/{id}/electricity-history` | `OWNER/MANAGER` *(Scope `BR-14`)*, `TENANT` *(lịch sử 12T)* | FR-15 – FR-20, UC-06 | Idempotent Batch Sync qua `clientSyncId` từ `Dexie.js` (`NFR-09`), cảnh báo `isAbnormal > 200%` |
+| **6. Hóa đơn & SePay** | `GET /api/invoices`, `POST .../generate-monthly`, `CRUD .../extra-fees`, `POST .../send`, `GET .../qr`, `POST .../mark-cash-paid`, `GET .../pdf`, **`POST /api/webhooks/sepay`** | `OWNER/MANAGER` *(Scope `BR-14`)*, `TENANT` *(ẩn `DRAFT`)*, `Apikey` *(Webhook)* | FR-19, FR-21 – FR-29, UC-07, UC-08, `CR-01` | VietQR động SePay + Webhook chống trùng `ExternalTransactionId`, `AuditLogs` (`NFR-11`) |
+| **7. Ticket & Thông báo** | `GET/POST /api/tickets`, `PATCH .../status`, `POST .../comments`, `POST .../rating`; `GET /api/notifications`, `PATCH .../read`, `POST .../broadcast` | `TENANT` (tạo & chấm sao khi `CLOSED`), `OWNER/MANAGER` *(Scope `BR-14`)*, `OWNER` (`broadcast`) | FR-30 – FR-38, UC-09, UC-10 | Tối đa 3 ảnh sự cố, `unreadCount` trên Index `idx_notifications_user_read` |
+| **8. Dashboard & Báo cáo** | `GET /api/dashboard/summary`, `GET /api/reports/revenue`, `/occupancy`, `/overdue-debts`, `/export-excel` | Chỉ `OWNER` *(riêng `overdue-debts` mở cho `MANAGER` theo dãy `BR-14`)* | FR-39 – FR-43, UC-10 | Gom 4 KPI trong 1 request `< 3s` (`NFR-01`), xuất stream `.xlsx` chuẩn VNĐ |
+
+---
+
 ## 3. Ma Trận Truy Vết Quy Tắc Nghiệp Vụ (BR-01 đến BR-14)
 
 | Mã BR | Tên Quy Tắc Nghiệp Vụ | Nội Dung Ràng Buộc Kỹ Thuật | Áp Dụng Cho FR | Cơ Chế Thực Thi Trong Hệ Thống |
@@ -297,3 +312,15 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
   - **`docs/MBHMS_SRS_v1.0.md`:** Tài liệu SRS Baseline v1.0 hoàn chỉnh 10 chương, nhúng trực tiếp các sơ đồ `.svg` (`ERD`, `Use Case`, `3 Sequence`, `5 BPMN 2.0`), liên kết `11` màn hình Mockup Hi-Fi (`CP-03`) và đồng bộ 100% sang **SePay VietQR & Webhook (`CR-01`)**.
   - **`docs/03_data_dictionary.md`:** Đặc tả toàn diện **16 bảng / 184 cột** khớp 100% với `docs/diagrams/erd.dbml` (`CP-01`), ánh xạ song song `PostgreSQL 16` $\leftrightarrow$ `C# .NET 10 (EF Core)`, 11 Enum, công thức trường UI động, 16 Index và phụ lục chuẩn bị cho Ngày 22.
   - **`docs/requirements/RTM.md`:** Đồng bộ 100% tên bảng/cột/trạng thái và mức ưu tiên MoSCoW (`40 Must-have / 8 Should-have`), không để sót bất kỳ dòng yêu cầu Must-have nào.
+
+---
+
+## 10. Tiến Độ Chuẩn Bị Checkpoint 4 (Điểm Rà Soát 2): Thiết Kế API Contract & Hạ Tầng EF Core (Ngày 21 – Ngày 25)
+
+- **Trạng thái hiện tại:** ✅ **ĐÃ NGHIỆM THU TOÀN DIỆN (CP-04 GATE 2 APPROVED — PHASE 2 CLOSED | Tag: `cp-04-analysis-baseline` / `v0.2-phase2`)**
+- **Hạng mục đã hoàn thành:**
+  - **[Ngày 21] `docs/04_api_contract.md`:** Đặc tả toàn bộ 8 nhóm RESTful API Endpoints khớp 100% `ApiResponse<T>` / `PagedResponse<T>`, bao phủ `48/48 FR` + `UC-02`, đối chiếu đủ màn hình Mockup Hi-Fi (`CP-03`) và khóa chặt `BR-14`, Signed URL (`NFR-06`), Offline Batch Sync `clientSyncId` (`NFR-09`) cùng `POST /api/webhooks/sepay` (`CR-01`).
+  - **[Ngày 22] `MBHMS.Domain` & `MBHMS.Infrastructure` (16 Entities + 16 Fluent API Configurations + Migration `AddFullDomainSchema`):** Hiện thực hóa trọn bộ Enums, `BusinessRulesConstants` chuẩn hóa, 16 Entities sạch (0 external dependencies), 16 lớp `IEntityTypeConfiguration<T>` (`PascalCase`, `numeric(12,0)`, `timestamptz`, `jsonb`, FK `DeleteBehavior`, khóa `UNIQUE`, 3 Composite Indexes `IX_Rooms_BuildingId_Status`, `IX_Invoices_BillingMonth_Status`, `IX_Notifications_UserId_IsRead`), biên dịch `0 Warnings / 0 Errors` và đạt `24/24` xUnit Tests PASS.
+  - **[Ngày 23] `ICurrentUserService` / `CurrentUserService` & EF Core Global Query Filters (`AppDbContext`):** Triển khai `CurrentUserService` đọc JWT Claims (`UserId`, `Email`, `Role`, `AssignedBuildingIds`, `IsOwner`/`IsManager`/`IsTenant`), cấu hình hợp nhất đồ thị không chu trình `L0..L4` `ApplyGlobalQueryFilters` cho toàn bộ 16 bảng trong `AppDbContext` cưỡng chế cô lập dãy `Manager` (`BR-14`), cô lập dữ liệu cá nhân `Tenant` + ẩn hóa đơn `DRAFT` (`FR-14`, `FR-20`, `FR-27`, `NFR-05`), xóa mềm `!IsDeleted`, quy định 4 luồng `.IgnoreQueryFilters()` (`BR-13`, `UC-02`, `CR-01`, Cronjobs), đạt `0` cảnh báo `EF Core 10622`, `0 Warnings / 0 Errors` khi build và `29/29` xUnit Tests PASS (`GlobalQueryFilterTests`).
+  - **[Ngày 24] `AuditLogSaveChangesInterceptor` (Tự động ghi `AuditLogs` bất biến – `NFR-11`):** Hiện thực hóa interceptor nối chuỗi sau `AuditableEntitySaveChangesInterceptor` trên `AppDbContext`, tự động ghi nhận nguyên tử `INSERT` / `UPDATE` (diff-only bỏ qua no-op) / `DELETE` (bao gồm Soft Delete `IsDeleted: false -> true`) cho `Contract` & `Invoice`, tuần tự hóa tiếng Việt có dấu + Enum chuỗi vào `jsonb`, hỗ trợ `PerformedByUserId = null` cho Cronjob/SePay Webhook, kèm `Append-Only Guard` cấm sửa/xóa bản ghi kiểm toán; đạt `0 Warnings / 0 Errors` và `36/36` xUnit Tests PASS (`AuditLogInterceptorTests`).
+  - **[Ngày 25] Tổng duyệt Giai đoạn 2 & Chốt `CP-04 Gate 2` (`cp-04-analysis-baseline`):** Hoàn tất đối chiếu chéo 3 lớp (`UI ↔ API ↔ DB`, `0` từ khóa cấu hình `VNPay` sót, `0` credentials thật lộ), xuất script SQL Idempotent `docs/database/supabase_schema_v1.0.sql` (`16` bảng, `19` cột `numeric(12,0)`, `3` cột `jsonb`, `3` Composite Indexes) kèm hướng dẫn 3 bước & 2 Storage Buckets (`docs/database/SUPABASE_SETUP.md`), kiểm chứng sạch toàn Monorepo (Backend `0/0`, `36/36` Tests PASS, Frontend `npm run build` `0 Errors`), tạo `docs/PROJECT_STATE.md`, đồng bộ `README.md` và khép lại Giai đoạn 2 sẵn sàng 100% cho Sprint 1 (Ngày 36).

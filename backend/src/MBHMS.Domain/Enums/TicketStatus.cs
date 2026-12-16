@@ -2,8 +2,8 @@ namespace MBHMS.Domain.Enums;
 
 public enum TicketStatus
 {
-    Open = 1,
-    Processing = 2,
+    New = 1,
+    InProgress = 2,
     Resolved = 3,
     Closed = 4
 }

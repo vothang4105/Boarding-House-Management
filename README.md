@@ -5,7 +5,8 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.0-38B2AC?logo=tailwind-css)
-![Milestone](https://img.shields.io/badge/Milestone-v0.1.0--foundation-success)
+![Milestone](https://img.shields.io/badge/Milestone-cp--04--analysis--baseline-0F766E)
+![Phase](https://img.shields.io/badge/Phase_2-Completed_(36%2F36_Tests_PASS)-success)
 
 Hệ thống Quản lý Nhà trọ Mini (MBHMS) được thiết kế và phát triển nhằm tối ưu hóa toàn bộ quy trình vận hành, quản lý doanh thu, nhân sự và tương tác với khách thuê cho mô hình nhà trọ quy mô vừa và nhỏ. Dự án được cấu hình thực tế dựa trên yêu cầu cụ thể của khách hàng (quy mô 3 dãy - 64 phòng tại Làng Đại học Thủ Đức, TP.HCM).
 
@@ -51,7 +52,7 @@ Hệ thống cung cấp giải pháp tập trung trên nền tảng Cloud, đồ
 
 ### 3.1. Backend (Server-side)
 * **Nền tảng:** **ASP.NET Core Web API (.NET 10)** kiến trúc **Clean Architecture** (Domain, Application, Infrastructure, WebApi).
-* **ORM:** **Entity Framework Core 10** kết hợp **Npgsql PostgreSQL**, hỗ trợ Migration, **Global Query Filters** (cô lập dữ liệu BR-14), và **AuditableEntitySaveChangesInterceptor** (lưu vết Audit và Soft Delete theo NFR-11).
+* **ORM:** **Entity Framework Core 10** kết hợp **Npgsql PostgreSQL**, gồm trọn bộ **16 Entities & 16 Fluent API Configurations**, Migration `AddFullDomainSchema`, **Global Query Filters** (cô lập dữ liệu Manager `BR-14`, Tenant `NFR-05`, Soft Delete), và chuỗi **SaveChangesInterceptors** (`AuditableEntitySaveChangesInterceptor` + `AuditLogSaveChangesInterceptor` Append-Only theo `NFR-11`).
 * **Múi giờ:** Khóa cứng chuẩn `Asia/Ho_Chi_Minh` (UTC+7 theo NFR-13) ở cả cấp độ DateTimeProvider và container Linux.
 * **Bảo mật:** Mã hóa mật khẩu `BCrypt` (cost $\ge$ 10 theo NFR-04), cấp quyền JWT Bearer Token theo ma trận RBAC.
 
@@ -65,7 +66,7 @@ Hệ thống cung cấp giải pháp tập trung trên nền tảng Cloud, đồ
 ### 3.3. Database & DevOps
 * **Cơ sở dữ liệu:** **PostgreSQL 16** (Docker Compose cho Local Dev, **Supabase Cloud** cho môi trường Production).
 * **Đóng gói:** Dockerfile đa tầng (Multi-stage build) và `docker-compose.yml`.
-* **CI/CD:** **GitHub Actions** tự động hóa kiểm tra biên dịch và chạy 17 Unit Tests song song.
+* **CI/CD:** **GitHub Actions** tự động hóa kiểm tra biên dịch (.NET 10 + Next.js 16) và chạy **36 Unit Tests** song song.
 
 ---
 
@@ -83,7 +84,7 @@ Boarding-House-Management/
 │   │   ├── MBHMS.Infrastructure/   # EF Core DbContext, PostgreSQL, Interceptors, Migrations
 │   │   └── MBHMS.WebApi/           # REST Controllers, Middlewares, Program.cs
 │   ├── tests/
-│   │   └── MBHMS.UnitTests/        # Bộ kiểm thử tự động xUnit (17 Tests)
+│   │   └── MBHMS.UnitTests/        # Bộ kiểm thử tự động xUnit (36 Tests PASS)
 │   ├── Dockerfile                  # Dockerfile đa tầng khóa múi giờ UTC+7
 │   └── MBHMS.sln                   # Solution file .NET 10
 ├── frontend/               # Next.js App Router (TypeScript + Tailwind CSS + shadcn/ui)
@@ -95,15 +96,18 @@ Boarding-House-Management/
 │   │   └── types/                  # TypeScript Interfaces đồng bộ Backend
 │   └── package.json
 ├── docs/                   # Hồ sơ Phân tích Nghiệp vụ (BA), Kiến trúc & Kế hoạch
+│   ├── PROJECT_STATE.md    # Trạng thái tổng kết Giai đoạn 1–2 & Sẵn sàng Sprint 1
 │   ├── MBHMS_SRS_v1.0.md   # Tài liệu SRS Baseline v1.0 hoàn chỉnh (CP-04 Gate 1)
 │   ├── 02_vision_and_scope.md # Tầm nhìn, Phạm vi & Ma trận phân quyền RBAC chi tiết
 │   ├── 03_data_dictionary.md  # Từ điển dữ liệu 16 bảng (PostgreSQL 16 <-> .NET 10 EF Core)
+│   ├── 04_api_contract.md  # Đặc tả 8 nhóm RESTful API Endpoints, Offline Sync & SePay Webhook
 │   ├── CR-01_Change_Payment_Gateway_To_SePay.md # Phiếu thay đổi sang SePay VietQR & Webhook
+│   ├── database/           # Script SQL Idempotent Supabase (16 bảng) & hướng dẫn 2 Buckets
 │   ├── diagrams/           # Sơ đồ ERD, Use Case, 3 Sequence & 5 BPMN 2.0 (.svg/.dbml/.puml/.bpmn)
 │   ├── use-cases/          # Đặc tả chi tiết 10 Use Cases cốt lõi (UC-01 -> UC-10)
-│   ├── design/             # Low-fi Wireframes SVG & 11 màn hình Mockup Hi-Fi (PNG 2x)
-│   ├── requirements/       # Ma trận truy vết yêu cầu hai chiều (RTM.md) & SRS đầu vào
-│   ├── planning/           # Master Plan (80 ngày) & Daily Plans (DAY-001 -> DAY-020)
+│   ├── design/             # Low-fi Wireframes SVG & 13 màn hình Mockup Hi-Fi v2.0 (PNG 2x)
+│   ├── requirements/       # Ma trận truy vết (RTM.md), SRS gốc & 6 Ghi chú triển khai
+│   ├── planning/           # Master Plan (80 ngày) & Daily Plans (DAY-001 -> DAY-025)
 │   └── development/        # DEVELOPMENT_LOG.md (Nhật ký phát triển Append-Only)
 ├── scripts/                # Scripts kiểm toán phạm vi (verify-scope.ps1)
 ├── docker-compose.yml      # Khởi chạy Postgres 16 & Backend .NET 10
@@ -117,12 +121,13 @@ Boarding-House-Management/
 
 | Nhóm Tài liệu | Tệp / Thư mục Chính thức | Mốc Kiểm soát |
 | :--- | :--- | :---: |
+| **Trạng thái Dự án & Sẵn sàng Sprint 1** | [docs/PROJECT_STATE.md](./docs/PROJECT_STATE.md) · [Supabase Setup](./docs/database/SUPABASE_SETUP.md) | `CP-04 Gate 2` |
 | **Đặc tả Yêu cầu Phần mềm (SRS v1.0)** | [docs/MBHMS_SRS_v1.0.md](./docs/MBHMS_SRS_v1.0.md) | `CP-04 Gate 1` |
 | **Từ điển Dữ liệu 16 Bảng & Sơ đồ ERD** | [docs/03_data_dictionary.md](./docs/03_data_dictionary.md) · [docs/diagrams/erd.svg](./docs/diagrams/erd.svg) | `CP-01` & `CP-04` |
-| **Tầm nhìn, RBAC & Phiếu Thay đổi SePay** | [docs/02_vision_and_scope.md](./docs/02_vision_and_scope.md) · [CR-01 SePay](./docs/CR-01_Change_Payment_Gateway_To_SePay.md) | `Phase 1–2` |
+| **RESTful API Contract (8 Nhóm API)** | [docs/04_api_contract.md](./docs/04_api_contract.md) · [CR-01 SePay](./docs/CR-01_Change_Payment_Gateway_To_SePay.md) | `CP-04 Gate 2` |
 | **10 Use Cases, 3 Sequence & 5 BPMN 2.0** | [UC 01–05](./docs/use-cases/01_rooms_and_contracts.md) · [UC 06–10](./docs/use-cases/02_billing_tickets_auth.md) · [Sơ đồ](./docs/diagrams) | `CP-02` |
-| **Wireframes, 11 Mockup Hi-Fi & Design System** | [docs/design/README.md](./docs/design/README.md) · [Mockups PNG 2x](./docs/design/mockups_hifi) · [DESIGN.md](./DESIGN.md) | `CP-03` |
-| **Ma trận Truy vết Yêu cầu & Lộ trình 80 Ngày** | [docs/requirements/RTM.md](./docs/requirements/RTM.md) · [MASTER_PLAN.md](./docs/planning/MASTER_PLAN.md) | `Live Sync` |
+| **Wireframes, 13 Mockup Hi-Fi v2.0 & Design System** | [docs/design/README.md](./docs/design/README.md) · [Mockups PNG 2x](./docs/design/mockups_hifi) · [DESIGN.md](./DESIGN.md) | `CP-03 (v2.0)` |
+| **Ma trận Truy vết Yêu cầu & Ghi chú Triển khai** | [docs/requirements/RTM.md](./docs/requirements/RTM.md) · [IMPLEMENTATION_NOTES.md](./docs/requirements/IMPLEMENTATION_NOTES.md) | `Live Sync` |
 
 ---
 
@@ -213,6 +218,19 @@ npm run dev
 | **DAY-008** | Dựng khung Frontend Next.js App Router, shadcn/ui, Dexie.js, PRODUCT/DESIGN.md | ✅ COMPLETED |
 | **DAY-009** | Cấu hình EF Core, Npgsql, Soft Delete, migration InitialCreate, canConnect | ✅ COMPLETED |
 | **DAY-010** | Đóng gói Dockerfile đa tầng, GitHub Actions CI, README.md, Release Tag v0.1.0 | ✅ COMPLETED |
+
+---
+
+## 8. Tổng kết Mốc Giai đoạn 2 (Phase 2 Baseline: `cp-04-analysis-baseline` / `v0.2-phase2`)
+
+| Cụm Ngày | Mốc Kiểm Soát | Nội dung hoàn thành | Trạng thái |
+| :---: | :---: | :--- | :---: |
+| **DAY-011** | `cp-01-erd-approved` | Thiết kế sơ đồ ERD chuẩn hóa 16 bảng (`erd.dbml` / `erd.svg`) | ✅ COMPLETED |
+| **DAY-012 → 015** | `cp-02-flows-approved` | Use Case Overview, 10 đặc tả UC, 3 Sequence Diagrams & 5 BPMN 2.0 | ✅ COMPLETED |
+| **DAY-016 → 018** | `cp-03-ui-ux-approved` | Low-fi Wireframes & nâng cấp trọn bộ **13 Mockup Hi-Fi v2.0** (`ui-ux-pro-max` Trust Teal) | ✅ COMPLETED |
+| **DAY-019 → 020** | `cp-04-ba-docs-approved` | Từ điển Dữ liệu 16 bảng (`03_data_dictionary.md`) & Tài liệu `MBHMS_SRS_v1.0.md` | ✅ COMPLETED |
+| **DAY-021 → 024** | `CP-04 Gate 2` | `04_api_contract.md`, 16 Entities + Fluent API, Global Query Filters (`BR-14`), `AuditLogSaveChangesInterceptor` (`NFR-11`), `36/36` xUnit Tests PASS | ✅ COMPLETED |
+| **DAY-025** | **`cp-04-analysis-baseline`** | Đối chiếu chéo 3 lớp, xuất `supabase_schema_v1.0.sql` + `SUPABASE_SETUP.md`, chốt `PROJECT_STATE.md`, đóng Giai đoạn 2 | ✅ COMPLETED |
 
 ---
 

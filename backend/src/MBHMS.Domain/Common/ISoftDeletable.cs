@@ -3,6 +3,6 @@ namespace MBHMS.Domain.Common;
 public interface ISoftDeletable
 {
     bool IsDeleted { get; set; }
-    DateTime? DeletedAt { get; set; }
+    DateTimeOffset? DeletedAt { get; set; }
     Guid? DeletedBy { get; set; }
 }

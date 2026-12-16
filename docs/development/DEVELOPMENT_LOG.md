@@ -1594,7 +1594,6 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-020.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
 - **Nghiệm thu & Chốt CP-04 Gate 1 (2026-12-04):** Người dùng duyệt `docs/MBHMS_SRS_v1.0.md` và bộ tài liệu BA; cập nhật `docs/requirements/RTM.md` (Mục `9`: `CP-04 Gate 1 Approved`), hoàn tất toàn bộ tiêu chí DoD `DAY-020.md`, commit trên `docs/cp4-srs-datadict`, hợp nhất vào `develop` và gắn Git Tag `cp-04-ba-docs-approved`.
 
-
 ---
 
 ## [UI-REFRESH-PROMAX] - 2026-12-10: Nâng cấp Chính thức Design System v2.0 & Trọn bộ 13 Màn hình Hi-Fi bằng Skill `ui-ux-pro-max`
@@ -1608,3 +1607,129 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   4. **Đồng bộ danh mục Handoff:** Cập nhật bảng 13 màn hình tại [docs/design/README.md](file:///d:/TaDuss/Boarding-House-Management/docs/design/README.md).
   5. **Làm sạch ngôn ngữ giao diện & Lưu 6 Ghi chú Triển khai:** Loại bỏ 100% mã đặc tả nội bộ (`FR-*`, `BR-*`, `NFR-*`, `UC-*`, `CR-*`) khỏi toàn bộ 13 màn hình Hi-Fi; khởi tạo [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md) và bổ sung Nguyên tắc số `8` tại [AGENTS.md](file:///d:/TaDuss/Boarding-House-Management/AGENTS.md) ghi nhận 6 lưu ý (`NOTE-01`–`NOTE-06`) áp dụng cho Sprint 1–3.
 - **Nghiệm thu & Hợp nhất (2026-12-10):** Người dùng xác nhận duyệt bộ 13 màn hình `ui-ux-pro-max` và 6 ghi chú triển khai; commit trên `docs/ui-refresh-promax` và hợp nhất vào `develop`.
+
+---
+
+## [DAY-021] - 2026-12-04: Thiết kế RESTful API Contract & Cấu trúc JSON Request/Response
+
+- **Daily Plan:** [DAY-021.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-021.md)
+- **Branch:** `docs/cp4-api-contract` *(tách mới từ `develop` tại tag `cp-04-ba-docs-approved`; chờ người dùng duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Viết mới hoàn chỉnh `docs/04_api_contract.md` (10 mục lớn, 8 nhóm tài nguyên RESTful API):**
+     - **Mục 1:** Khóa cứng quy ước toàn hệ thống khớp 100% mã nguồn hiện hữu: Base URL `/api/...` (`BaseApiController` & `api-client.ts`), 3 vùng xác thực (`Bearer JWT`, `AllowAnonymous` cho `/api/public/*`, `Apikey` cho SePay Webhook), khung `ApiResponse<T>` & `PagedResponse<T>`, bảng mã HTTP `200..500` và định dạng thời gian ISO-8601 `+07:00` (`NFR-13`).
+     - **Mục 2 – 9:** Đặc tả chi tiết đủ 5 thành phần (`Method & Path`, `Allowed Roles & Scope BR-14`, `Request`, `Response 200/201`, `Error Cases`) cho toàn bộ 8 nhóm API: Auth & Users (`FR-44..48`), Public Guest (`UC-02`), Nhà/Phòng/Grid/Lịch xem (`FR-01..06`), Khách thuê & Hợp đồng Signed URL (`FR-07..14`, `NFR-06`), Điện Offline-Sync `clientSyncId` (`FR-15..20`, `NFR-09`), Hóa đơn & SePay VietQR/Webhook `POST /api/webhooks/sepay` (`FR-21..29`, `CR-01`), Ticket & Thông báo (`FR-30..38`), Dashboard & Báo cáo `.xlsx` (`FR-39..43`, `NFR-01`).
+     - **Mục 10:** Bảng đối chiếu 3 chiều (`11 Màn hình Mockup Hi-Fi CP-03` $\leftrightarrow$ `API Endpoints` $\leftrightarrow$ `16 Bảng DB`), bảng bao phủ `48/48 FR` + `UC-02` và ghi chú chuẩn bị cho Ngày 22–25 (`EF Core Entities`, `Global Query Filters`, `SaveChangesInterceptor`).
+  2. **Cập nhật Ma trận Truy vết (`docs/requirements/RTM.md`):**
+     - Bổ sung Mục `2.14` (`Ma Trận Truy Vết RESTful API Contract`) và Mục `10` (Tiến độ chuẩn bị `CP-04 Gate 2` Ngày 21–25).
+- **Kiểm chứng:**
+  - Script đối chiếu tự động `verify_api_contract.py`: **PASS** (`Local links & anchors checked: 15/15, broken: []`, `FR coverage: 48/48`, `UC-02 present: True`, `Hi-Fi Mockups covered: 11/11`, `DB Tables referenced: 16/16`).
+  - Quét từ khóa `CR-01` trong `docs/04_api_contract.md`: **PASS** (`0` kết quả cổng thanh toán cũ).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-021.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Commit Ngày 21 (2026-12-05):** Người dùng xác nhận duyệt `docs/04_api_contract.md`; hoàn tất toàn bộ tiêu chí DoD `DAY-021.md` và commit lên nhánh `docs/cp4-api-contract`, sẵn sàng bước sang viết 16 Database Entities & Foreign Keys bằng EF Core vào Ngày 22.
+
+---
+
+## [DAY-022] - 2026-12-06: Code Toàn bộ 16 Database Entities & Thiết lập Fluent API / Foreign Keys trong EF Core (.NET 10)
+
+- **Daily Plan:** [DAY-022.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-022.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(tách nối tiếp từ `docs/cp4-api-contract`; chờ người dùng duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Chuẩn hóa `MBHMS.Domain` (Thuần C#, `0` package phụ thuộc ngoài):**
+     - Nâng cấp `ISoftDeletable.cs` và `AuditableEntity.cs` sang `DateTimeOffset` (`timestamptz` múi giờ `Asia/Ho_Chi_Minh` – `NFR-13`).
+     - Đồng bộ `BusinessRulesConstants.cs` khớp `MBHMS_SRS_v1.0.md` & `03_data_dictionary.md`: `InternetUnitPricePerPerson = 50_000m` (`BR-03`), `WasteUnitPricePerRoom = 20_000m` (`BR-04`), `ParkingUnitPricePerVehicle = 100_000m` (`BR-05`).
+     - Hoàn thiện **11 Enum** (`UserRole`, `RoomType`, `RoomStatus`, `ViewingRequestStatus`, `ContractStatus`, `InvoiceStatus`, `PaymentMethod`, `TicketSeverity`, `TicketStatus`, `NotificationType`, `AuditAction`) và **16 Domain Entities** (`User`, `Building`, `Room`, `RoomImage`, `ViewingRequest`, `Tenant`, `Contract`, `ContractMember`, `ElectricityReading`, `Invoice`, `InvoiceExtraFee`, `PaymentTransaction`, `Ticket`, `TicketComment`, `Notification`, `AuditLog`).
+  2. **Cấu hình Tầng `MBHMS.Application` & `MBHMS.Infrastructure` (`EF Core 10.0.4` + `Npgsql 10.0.3`):**
+     - Khai báo đủ **16 `DbSet<T>`** trên `IApplicationDbContext` và `AppDbContext`; đồng bộ `AuditableEntitySaveChangesInterceptor` dùng `_dateTimeProvider.NowOffset`.
+     - Hiện thực hóa **16 lớp `IEntityTypeConfiguration<T>`**: tên bảng/cột `PascalCase` khớp `erd.dbml`, `19` cột tiền tệ VNĐ `numeric(12,0)` (`HasPrecision(12, 0)`), `3` cột `jsonb` (`GatewayResponsePayload`, `OldValues`, `NewValues`), `22` Foreign Keys (`Restrict` / `Cascade` / `SetNull`), `CHECK` constraints, `12` Unique Indexes, `.HasSentinel(...)` cho các cột Enum có giá trị mặc định, và **3 Composite Indexes** (`IX_Rooms_BuildingId_Status`, `IX_Invoices_BillingMonth_Status`, `IX_Notifications_UserId_IsRead`).
+     - Sinh Migration `20261205075708_AddFullDomainSchema` (`0` cảnh báo EF Core) và viết mới bộ kiểm thử `DomainSchemaModelTests.cs`.
+- **Kiểm chứng:**
+  - `dotnet build backend/MBHMS.sln`: **PASS** (`0 Warning(s), 0 Error(s)`).
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`: **PASS** (`Total tests: 24, Passed: 24`).
+  - Kiểm toán DDL PostgreSQL (`dotnet ef migrations script --idempotent`): **PASS** (`16` bảng `PascalCase`, `19` cột `numeric(12,0)`, `3` cột `jsonb`, `22` Foreign Keys, `12` Unique Indexes, `3/3` NFR Composite Indexes).
+  - Probe runtime `GET http://127.0.0.1:5143/api/health`: **PASS** (HTTP `200 OK`, `AppDbContext` khởi tạo sạch, trả `timeZone: "Asia/Ho_Chi_Minh (UTC+7)"`).
+  - `dotnet ef database update` trực tiếp lên `localhost:5432`: **CHƯA ÁP DỤNG TRỰC TIẾP** do máy hiện không cài/chạy Docker Desktop hoặc dịch vụ PostgreSQL local tại cổng `5432` (`SocketException 10061`); Migration đã sẵn sàng chạy ngay khi mở PostgreSQL local hoặc nối Supabase Cloud.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-022.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Commit Ngày 22 (2026-12-07):** Người dùng xác nhận duyệt kết quả triển khai 16 Entities, 16 Fluent API Configurations và Migration `AddFullDomainSchema`; hoàn tất toàn bộ tiêu chí DoD `DAY-022.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 23 (Cấu hình EF Core Global Query Filters cho Manager `BR-14`).
+
+
+---
+
+## [DAY-023] - 2026-12-07: Cấu hình EF Core Global Query Filters (Phân quyền Manager BR-14, Tenant Scope & Soft Delete)
+
+- **Daily Plan:** [DAY-023.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-023.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(chờ người dùng xem duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Hoàn thiện `ICurrentUserService` & `CurrentUserService` (Đọc JWT Claims tại tầng `WebApi`):**
+     - Mở rộng [ICurrentUserService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Common/Interfaces/ICurrentUserService.cs) bổ sung 3 thuộc tính tiện ích `IsOwner`, `IsManager`, `IsTenant` bên cạnh `UserId`, `Email`, `Role`, `AssignedBuildingIds`, `IsAuthenticated`.
+     - Hiện thực hóa [CurrentUserService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Services/CurrentUserService.cs) trích xuất an toàn `ClaimTypes.NameIdentifier`/`"sub"`, `ClaimTypes.Email`/`"email"`, `ClaimTypes.Role`/`"role"` và `"building_ids"` (hỗ trợ cả nhiều claim rời, chuỗi phân tách dấu phẩy và mảng JSON) từ `IHttpContextAccessor`.
+     - Đăng ký `AddHttpContextAccessor()` và `AddScoped<ICurrentUserService, CurrentUserService>()` trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs).
+  2. **Cấu hình hợp nhất EF Core Global Query Filters (`L0..L4` DAG) trên `AppDbContext`:**
+     - Cập nhật [AppDbContext.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/AppDbContext.cs): inject tùy chọn `ICurrentUserService? currentUserService = null` (tương thích 100% với CLI `dotnet ef` design-time), khai báo các thuộc tính instance động (`CurrentUserId`, `IsOwner`, `IsManager`, `IsTenant`) để EF Core sinh truy vấn tham số hóa theo từng `Scoped` HTTP Request mà không bị cache cứng người dùng đầu tiên.
+     - Gỡ các lời gọi `HasQueryFilter` xóa mềm đơn lẻ ở 15 lớp `Configurations/*.cs` và gom 100% về `ApplyGlobalQueryFilters(ModelBuilder)` theo đồ thị có hướng không chu trình (`L0`: `Users`, `Buildings`, `Tenants`, `AuditLogs` $\rightarrow$ `L1`: `Rooms`, `Notifications` $\rightarrow$ `L2`: `RoomImages`, `ViewingRequests`, `Contracts`, `Tickets` $\rightarrow$ `L3`: `ContractMembers`, `ElectricityReadings`, `Invoices`, `TicketComments` $\rightarrow$ `L4`: `InvoiceExtraFees`, `PaymentTransactions`), đảm bảo `0` cảnh báo `EF Core 10622` và cho phép `.Include(c => c.Room).ThenInclude(r => r.Building)` hoạt động trọn vẹn với `Tenant` trong khi giữ chặt cô lập dãy `BR-14` cho `Manager` và ẩn hóa đơn `DRAFT` đối với `Tenant` (`FR-27`).
+     - Tài liệu hóa tường minh 4 trường hợp duy nhất được phép dùng `.IgnoreQueryFilters()` ngay trong XML Doc của `AppDbContext`: kiểm tra trùng CCCD toàn hệ thống (`BR-13`), cổng công khai Guest (`UC-02`), SePay Webhook (`CR-01`) và Background Workers / Cronjobs (`FR-13`, `FR-21`, `FR-28`).
+  3. **Viết bộ kiểm thử tự động [GlobalQueryFilterTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Persistence/GlobalQueryFilterTests.cs) & đồng bộ [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md):**
+     - Gắn `Microsoft.EntityFrameworkCore.InMemory` (`10.0.4`) và tham chiếu `MBHMS.WebApi` vào [MBHMS.UnitTests.csproj](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj).
+     - Xây dựng 5 phương thức kiểm thử thực thi truy vấn LINQ thật trên kịch bản 2 dãy (`Dãy A` – `Manager A`, `Dãy B` – `Manager B`) và 3 phòng (`A101`, `A102`, `B201`):
+       1. `TestCase1_ManagerScope_IsolatesDataStrictlyByAssignedBuilding_BR14`: kiểm chứng `Manager A` nhận `0` bản ghi `Dãy B` xuyên suốt 12 bảng và đổi sang `Manager B` trên cùng database không bị cache cứng `UserId`.
+       2. `TestCase2_OwnerScope_SeesAllBuildingsAndAuditLogs_WhileNotificationsStayPersonal`: `Owner` thấy đủ 2 dãy, toàn bộ `AuditLogs`, và chỉ thấy thông báo của chính mình.
+       3. `TestCase3_TenantScope_SeesOnlyOwnRoomRecords_AndHidesDraftInvoices`: `Tenant A101` chỉ thấy hồ sơ/hợp đồng/lịch sử điện/ticket của phòng `A101`, `.Include(c => c.Room).ThenInclude(r => r.Building)` trả đúng `A101 - Dãy A`, không đọc được phòng `A102`/`B201`, hóa đơn `DRAFT` hay `AuditLogs`.
+       4. `TestCase4_SoftDeleteAndIgnoreQueryFilters_EnforcesSoftDeleteAndSupportsGuestAndWebhookPatterns`: kiểm chứng xóa mềm ẩn với cả `Owner`, `Unauthenticated` trả `0` phòng nội bộ, và `.IgnoreQueryFilters().Where(!IsDeleted && ...)` hoạt động đúng cho luồng Guest/Webhook.
+       5. `TestCase5_CurrentUserService_ExtractsJwtClaimsAccurately`: kiểm chứng trích xuất claims chuẩn .NET, claims JWT ngắn (`sub`, `role`, mảng JSON `building_ids`) và ngữ cảnh ẩn danh.
+- **Kiểm chứng:**
+  - `dotnet build backend/MBHMS.sln`: **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Kiểm tra mô hình EF Core (`dotnet ef dbcontext info`): **PASS** (`0` cảnh báo `EF Core 10622` Required Navigation with Query Filter).
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`: **PASS** (`Total tests: 29, Passed: 29, Failed: 0` — gồm `24` test schema Ngày 22 + `5` test Global Query Filters Ngày 23).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-023.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Đánh giá sẵn sàng cho Ngày 24:** Tầng đọc ngữ cảnh người dùng (`ICurrentUserService`) và mô hình truy vấn an toàn của `AppDbContext` đã hoàn chỉnh, sẵn sàng 100% để triển khai **Ngày 24 (`AuditLogSaveChangesInterceptor` tự động chụp `OldValues` / `NewValues` `jsonb` cho `Contracts` & `Invoices` – `NFR-11`)**.
+- **Nghiệm thu & Commit Ngày 23 (2026-12-07):** Người dùng xác nhận duyệt kết quả triển khai `CurrentUserService`, hợp nhất Global Query Filters (`L0..L4` DAG) trên `AppDbContext` và bộ `29/29` xUnit Tests PASS; hoàn tất toàn bộ tiêu chí DoD `DAY-023.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 24 (`AuditLogSaveChangesInterceptor` – `NFR-11`).
+
+
+---
+
+## [DAY-024] - 2026-12-10: Cấu hình EF Core SaveChangesInterceptor tự động ghi Audit Log cho Hợp đồng & Hóa đơn (NFR-11)
+
+- **Daily Plan:** [DAY-024.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-024.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(chờ người dùng xem duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Hiện thực hóa [AuditLogSaveChangesInterceptor.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/Interceptors/AuditLogSaveChangesInterceptor.cs):**
+     - Tự động chụp nhật ký kiểm toán bất biến vào `AuditLogs` trong cùng giao dịch ACID (`SavingChanges` / `SavingChangesAsync`) cho hai thực thể trọng yếu `Contract` và `Invoice` (`NFR-11`, `03_data_dictionary.md` §7.4).
+     - Phân loại chính xác `AuditAction`: `Insert` (`OldValues = null`, `NewValues = JSON` toàn bộ thuộc tính vô hướng), `Update` (diff-only chỉ ghi các trường nghiệp vụ thực sự thay đổi, loại trừ `UpdatedAt`/`UpdatedBy` và bỏ qua cập nhật rỗng no-op), và `Delete` (bắt cả Soft Delete `IsDeleted: false -> true` lẫn Hard Delete với `OldValues` trước khi xóa và `NewValues = null`).
+     - Tuần tự hóa JSONB bằng `System.Text.Json` với `JsonStringEnumConverter` (Enum lưu dạng chuỗi dễ đọc như `"Active"`, `"Paid"`, `"SePayVietQR"`) và `JavaScriptEncoder.UnsafeRelaxedJsonEscaping` (giữ nguyên tiếng Việt có dấu rõ ràng).
+     - Tích hợp **Append-Only Guard** ném `InvalidOperationException` nếu có bất kỳ nỗ lực sửa (`Modified`) hoặc xóa (`Deleted`) trực tiếp bản ghi `AuditLogs`; trích xuất `PerformedByUserId` từ `ICurrentUserService` (cho phép `null` với Cronjob/SePay Webhook) và `Timestamp` múi giờ `Asia/Ho_Chi_Minh (+07:00)` từ `IDateTimeProvider`.
+  2. **Tích hợp chuỗi 2 Interceptor trên [AppDbContext.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/AppDbContext.cs) & [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):**
+     - Đăng ký Scoped `AuditLogSaveChangesInterceptor` trong DI container và bổ sung tham số tùy chọn vào constructor của `AppDbContext` để giữ tương thích ngược 100% với CLI `dotnet ef` và 29 Unit Tests trước đó.
+     - Cố định thứ tự chạy trong `OnConfiguring`: `AuditableEntitySaveChangesInterceptor` chạy trước (điền timestamp `UTC+7` & chuyển `Deleted` $\rightarrow$ Soft Delete), `AuditLogSaveChangesInterceptor` chạy sau (phân loại chuẩn `Delete` cho Soft Delete và ghi `AuditLogs`).
+  3. **Viết bộ kiểm thử tự động [AuditLogInterceptorTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Persistence/AuditLogInterceptorTests.cs) (`7` kịch bản) & cập nhật [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md):**
+     - Kiểm chứng trọn vẹn `Insert` (`Contract` + `Invoice`, tiếng Việt không escape, offset `+07:00`), `Update` diff-only (`Status`, `PaymentMethod`, `TotalAmount`), `no-op Update`, `Soft Delete` via `Remove()`, `SystemJob/Webhook` (`PerformedByUserId == null`), thực thể ngoài phạm vi (`Room`/`Ticket` $\rightarrow$ `0` log), và `Append-Only Guard` (chặn sửa & xóa `AuditLog`).
+- **Kiểm chứng:**
+  - `dotnet build backend/MBHMS.sln`: **PASS** (`0 Warning(s), 0 Error(s)`).
+  - `dotnet ef dbcontext info`: **PASS** (`AppDbContext` khởi tạo sạch qua DI, `0` cảnh báo EF Core).
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`: **PASS** (`Total tests: 36, Passed: 36, Failed: 0` — gồm `24` test Ngày 22 + `5` test Ngày 23 + `7` test Ngày 24).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-024.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Đánh giá sẵn sàng cho Ngày 25:** Toàn bộ hạ tầng EF Core nền tảng (16 Entities + 16 Fluent API Configurations + Global Query Filters `BR-14` + `AuditLogSaveChangesInterceptor` `NFR-11`) đã hoàn thiện 100%, sẵn sàng bước sang **Ngày 25 (Rà soát toàn diện Giai đoạn 2, chốt Checkpoint 4 Gate 2 & phát hành mốc Phase 2 `v0.2-phase2`)**.
+- **Nghiệm thu & Commit Ngày 24 (2026-12-16):** Người dùng xác nhận duyệt kết quả triển khai `AuditLogSaveChangesInterceptor`, chuỗi Interceptor trên `AppDbContext` và bộ `36/36` xUnit Tests PASS; hoàn tất toàn bộ tiêu chí DoD `DAY-024.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 25 (Rà soát toàn diện Phase 2 & Chốt CP-04 Gate 2).
+
+
+---
+
+## [DAY-025] - 2026-12-16: Tổng duyệt Thiết kế & Database, Chốt Checkpoint 4 (CP-04 Gate 2) & Đóng Giai đoạn 2
+
+- **Daily Plan:** [DAY-025.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-025.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(chờ người dùng xem duyệt để Commit, Merge `develop` $\rightarrow$ `main`, gắn Tag `cp-04-analysis-baseline` / `v0.2-phase2` và push `origin`)*
+- **Thực hiện:**
+  1. **Đối chiếu chéo 3 lớp (`UI ↔ API Contract ↔ 16 Entities`) & Kiểm toán Bảo mật:**
+     - Xác minh tồn tại 100% danh mục tài liệu & mã nguồn Giai đoạn 2 (`Missing core files: 0`, `16` Entities, `16` Fluent API Configurations, `12` Enums, đủ `6/6` luồng đặc thù `CR-01` SePay Webhook, `clientSyncId`, `BR-14`, Signed URL, `ApiResponse`/`PagedResponse`).
+     - Quét `VNPay` trên `04_api_contract.md` và toàn bộ `backend/src/`: **`0` tham chiếu cấu hình tồn dư**.
+     - Quét rò rỉ credentials thật trên toàn repo (`backend/src`, `frontend/src`, `docs`): **`0` credentials thật** (`appsettings.Example.json` chỉ chứa placeholder mẫu).
+  2. **Đóng gói triển khai Supabase Cloud (`NFR-10`, `FR-06`, `NFR-06`):**
+     - Xuất script DDL PostgreSQL Idempotent [supabase_schema_v1.0.sql](file:///d:/TaDuss/Boarding-House-Management/docs/database/supabase_schema_v1.0.sql) trực tiếp từ EF Core Migration `AddFullDomainSchema`: đủ `16` bảng `PascalCase` (`buildings` $\rightarrow$ `"Buildings"` + `15` bảng), `19` cột `numeric(12,0)`, `3` cột `jsonb`, và `3/3` Composite Indexes (`IX_Rooms_BuildingId_Status`, `IX_Invoices_BillingMonth_Status`, `IX_Notifications_UserId_IsRead`).
+     - Hoàn thiện hướng dẫn 3 bước [SUPABASE_SETUP.md](file:///d:/TaDuss/Boarding-House-Management/docs/database/SUPABASE_SETUP.md) gồm chạy SQL Editor / EF Core CLI, cấu hình 2 Storage Buckets (`room-images` Public & `private-documents` Private) và nạp `.NET User Secrets` an toàn.
+  3. **Tạo Hồ sơ Trạng thái & Đồng bộ Tài liệu Đóng Giai đoạn 2:**
+     - Tạo mới [docs/PROJECT_STATE.md](file:///d:/TaDuss/Boarding-House-Management/docs/PROJECT_STATE.md) tổng hợp toàn bộ mốc Git Tag Giai đoạn 1–2, bảng kết quả kiểm duyệt `CP-04 Gate 2` và hướng dẫn chuyển tiếp sang **Giai đoạn 3 (Sprint 1 — Ngày 36)** (kèm tham chiếu `IMPLEMENTATION_NOTES.md` `NOTE-01`–`NOTE-06`).
+     - Cập nhật [README.md](file:///d:/TaDuss/Boarding-House-Management/README.md) (huy hiệu `cp-04-analysis-baseline`, `36/36 Tests PASS`, `16 Entities`, `13 Mockups Hi-Fi v2.0`, Bảng Mục `8` tổng kết Phase 2) và chốt Mục `10` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) (`CP-04 GATE 2 APPROVED`).
+- **Kiểm chứng (Phase-End Comprehensive Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`): **PASS** (`Total: 36, Passed: 36, Failed: 0`).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully`, `Finished TypeScript`, `8/8` static pages, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-025.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Phát hành Mốc Giai đoạn 2 (2026-12-16):** Người dùng xác nhận duyệt toàn diện kết quả CP-04 Gate 2; hoàn tất DoD `DAY-025.md`, hợp nhất `feat/cp4-efcore-foundation` $\rightarrow$ `develop` $\rightarrow$ `main`, gắn tag `cp-04-analysis-baseline` & `v0.2-phase2` và đẩy lên GitHub `origin`, chính thức khép lại Giai đoạn 2 và sẵn sàng khởi động Giai đoạn 3 (Sprint 1 — Ngày 36).

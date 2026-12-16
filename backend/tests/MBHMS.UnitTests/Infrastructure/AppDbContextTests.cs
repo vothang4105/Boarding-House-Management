@@ -1,7 +1,6 @@
 using MBHMS.Domain.Common;
 using MBHMS.Domain.Entities;
 using MBHMS.Infrastructure.Persistence;
-using MBHMS.Infrastructure.Persistence.Configurations;
 using MBHMS.Infrastructure.Persistence.Interceptors;
 using MBHMS.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
@@ -21,15 +20,14 @@ public class AppDbContextTests
     [Fact]
     public void Building_ShouldInheritFromAuditableEntity_AndImplementISoftDeletable()
     {
-        // Arrange & Act
         var building = new Building
         {
-            Name = "Dãy A - Khu Nhà Trọ Lan Anh",
+            Name = "Dãy A - Khu ĐHQG",
             Address = "Khu phố 6, P. Linh Trung, TP. Thủ Đức",
-            TotalRooms = 24
+            TotalRooms = 24,
+            ManagerId = Guid.NewGuid()
         };
 
-        // Assert
         Assert.IsAssignableFrom<AuditableEntity>(building);
         Assert.IsAssignableFrom<ISoftDeletable>(building);
         Assert.IsAssignableFrom<BaseEntity>(building);
@@ -40,33 +38,32 @@ public class AppDbContextTests
     }
 
     [Fact]
-    public void BuildingConfiguration_ShouldConfigureTableNameAndIndexesProperly()
+    public void BuildingConfiguration_ShouldConfigurePascalCaseTableAndConstraintsProperly()
     {
-        // Arrange
         var builder = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql("Host=localhost;Database=dummy_test;Username=postgres;Password=postgres");
 
         var interceptor = new AuditableEntitySaveChangesInterceptor(_dateTimeProvider);
 
         using var context = new AppDbContext(builder.Options, interceptor);
-        var model = context.Model;
+        var entityType = context.Model.FindEntityType(typeof(Building));
 
-        // Act
-        var entityType = model.FindEntityType(typeof(Building));
-
-        // Assert
         Assert.NotNull(entityType);
-        Assert.Equal("buildings", entityType.GetTableName());
+        Assert.Equal("Buildings", entityType.GetTableName());
 
         var nameProperty = entityType.FindProperty(nameof(Building.Name));
         Assert.NotNull(nameProperty);
         Assert.False(nameProperty.IsNullable);
-        Assert.Equal(200, nameProperty.GetMaxLength());
+        Assert.Equal(100, nameProperty.GetMaxLength());
 
         var addressProperty = entityType.FindProperty(nameof(Building.Address));
         Assert.NotNull(addressProperty);
         Assert.False(addressProperty.IsNullable);
-        Assert.Equal(500, addressProperty.GetMaxLength());
+        Assert.Equal(255, addressProperty.GetMaxLength());
+
+        var managerIdProperty = entityType.FindProperty(nameof(Building.ManagerId));
+        Assert.NotNull(managerIdProperty);
+        Assert.False(managerIdProperty.IsNullable);
 
         var isDeletedProperty = entityType.FindProperty(nameof(Building.IsDeleted));
         Assert.NotNull(isDeletedProperty);
@@ -74,9 +71,8 @@ public class AppDbContextTests
     }
 
     [Fact]
-    public void AuditableEntitySaveChangesInterceptor_ShouldSetUtc7TimeOnAuditProperties()
+    public void AuditableEntitySaveChangesInterceptor_ShouldSetUtc7OffsetOnAuditProperties()
     {
-        // Arrange
         var interceptor = new AuditableEntitySaveChangesInterceptor(_dateTimeProvider);
 
         var builder = new DbContextOptionsBuilder<AppDbContext>()
@@ -88,26 +84,26 @@ public class AppDbContextTests
         {
             Name = "Dãy B",
             Address = "Làng Đại Học Thủ Đức",
-            TotalRooms = 18
+            TotalRooms = 18,
+            ManagerId = Guid.NewGuid()
         };
 
         context.Buildings.Add(building);
 
-        // Act - Call UpdateEntities directly via interceptor
         interceptor.UpdateEntities(context);
 
-        // Assert
         Assert.False(building.IsDeleted);
-        Assert.True(building.CreatedAt > DateTime.MinValue);
-        // Verify time matches UTC+7 DateTimeProvider Now approximately
-        var now = _dateTimeProvider.Now;
-        Assert.True((now - building.CreatedAt).TotalSeconds < 5);
+        Assert.True(building.CreatedAt > DateTimeOffset.MinValue);
+        Assert.Equal(TimeSpan.FromHours(7), building.CreatedAt.Offset);
+        Assert.Equal(building.CreatedAt, building.UpdatedAt);
+
+        var nowOffset = _dateTimeProvider.NowOffset;
+        Assert.True(Math.Abs((nowOffset - building.CreatedAt).TotalSeconds) < 5);
     }
 
     [Fact]
     public void AuditableEntitySaveChangesInterceptor_SoftDelete_ShouldSetIsDeletedAndDeletedAt()
     {
-        // Arrange
         var interceptor = new AuditableEntitySaveChangesInterceptor(_dateTimeProvider);
 
         var builder = new DbContextOptionsBuilder<AppDbContext>()
@@ -119,23 +115,22 @@ public class AppDbContextTests
         {
             Name = "Dãy C",
             Address = "Thủ Đức",
-            TotalRooms = 10
+            TotalRooms = 10,
+            ManagerId = Guid.NewGuid()
         };
 
         context.Buildings.Add(building);
         context.Entry(building).State = EntityState.Unchanged;
 
-        // Simulate deleting the building
         context.Buildings.Remove(building);
         Assert.Equal(EntityState.Deleted, context.Entry(building).State);
 
-        // Act - Interceptor should intercept deletion
         interceptor.UpdateEntities(context);
 
-        // Assert
         Assert.Equal(EntityState.Modified, context.Entry(building).State);
         Assert.True(building.IsDeleted);
         Assert.NotNull(building.DeletedAt);
-        Assert.True((_dateTimeProvider.Now - building.DeletedAt.Value).TotalSeconds < 5);
+        Assert.Equal(TimeSpan.FromHours(7), building.DeletedAt.Value.Offset);
+        Assert.True(Math.Abs((_dateTimeProvider.NowOffset - building.DeletedAt.Value).TotalSeconds) < 5);
     }
 }
