@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1780 1120" width="1780" height="1120" style="font-family: 'Be Vietnam Pro', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+  </marker>
+</defs>
+<rect width="1780" height="1120" fill="#E2E8F0"/>
+<rect x="0" y="0" width="1780" height="88" fill="#0F172A"/>
+<text x="48" y="38" fill="#FFFFFF" font-size="22" font-weight="700">SHEET 06: QUẢN LÝ HÓA ĐƠN, CÔNG NỢ &amp; XỬ LÝ SỰ CỐ</text>
+<text x="48" y="66" fill="#CBD5E1" font-size="13" font-weight="400">Mobile 360px</text>
+<rect x="48" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="60" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Danh sách Hóa đơn (Mobile 360px)</text>
+<rect x="48" y="148" width="360" height="880" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="48" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="64" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Hóa đơn T11/2026</text>
+<text x="64" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Dãy A • 24 phòng</text>
+<rect x="348" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 363 183 L 377 183 L 375 176 A 5 5 0 0 0 365 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="370" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="382" cy="166" r="8" fill="#0F172A"/>
+<text x="382" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="48" y="964" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="56.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="93.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Phòng</text>
+<rect x="146.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="183.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Nhập điện</text>
+<rect x="236.0" y="970" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="273.0" y="1001" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Hóa đơn</text>
+<rect x="326.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="363.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Sự cố</text>
+<rect x="64" y="224" width="56.8" height="30" rx="15" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="92.4" y="243" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Nháp (2)</text>
+<rect x="124.8" y="224" width="73.6" height="30" rx="15" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="161.6" y="243" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Đã gửi (14)</text>
+<rect x="202.39999999999998" y="224" width="68.0" height="30" rx="15" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="236.39999999999998" y="243" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đã trả (6)</text>
+<rect x="274.4" y="224" width="73.6" height="30" rx="15" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="311.2" y="243" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Quá hạn (2)</text>
+<rect x="64" y="268" width="328" height="146" rx="10" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<text x="76" y="292" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">HD202611A101 • Phòng A101</text>
+<text x="76" y="313" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Nguyễn Minh Khôi • Hạn: 05/12/2026</text>
+<text x="76" y="342" fill="#0F172A" font-size="17" font-weight="700" text-anchor="start">3.240.000₫</text>
+<rect x="266" y="322" width="114" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="323.0" y="338.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Chờ thanh toán</text>
+<rect x="76" y="360" width="148.0" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="150.0" y="387.0" fill="#FFFFFF" font-size="11" font-weight="600" text-anchor="middle">Đã đóng tiền mặt</text>
+<rect x="232.0" y="360" width="148.0" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="306.0" y="387.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Chi tiết / PDF</text>
+<rect x="64" y="426" width="328" height="146" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="76" y="450" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">HD202611A104 • Phòng A104</text>
+<text x="76" y="471" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Phạm Hoàng Nam • Trễ 22 ngày</text>
+<text x="76" y="500" fill="#0F172A" font-size="17" font-weight="700" text-anchor="start">2.850.000₫</text>
+<rect x="266" y="480" width="114" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="323.0" y="496.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Quá hạn</text>
+<rect x="76" y="518" width="304" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="228.0" y="545.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Xác nhận tiền mặt</text>
+<rect x="64" y="584" width="328" height="146" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="76" y="608" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">HD202611A105 • Phòng A105</text>
+<text x="76" y="629" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Võ Thị Mai • Đã chuyển khoản VietQR</text>
+<text x="76" y="658" fill="#0F172A" font-size="17" font-weight="700" text-anchor="start">2.500.000₫</text>
+<rect x="266" y="638" width="114" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="323.0" y="654.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đã thanh toán</text>
+<rect x="76" y="676" width="304" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="228.0" y="703.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">In / Xuất PDF</text>
+<rect x="480" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="492" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Chi tiết Hóa đơn (Mobile 360px)</text>
+<rect x="480" y="148" width="360" height="880" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="480" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="496" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">&lt; HD202611A101</text>
+<text x="496" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Trạng thái: Nháp</text>
+<rect x="780" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 795 183 L 809 183 L 807 176 A 5 5 0 0 0 797 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="802" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="814" cy="166" r="8" fill="#0F172A"/>
+<text x="814" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="480" y="964" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="488.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="525.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Phòng</text>
+<rect x="578.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="615.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Nhập điện</text>
+<rect x="668.0" y="970" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="705.0" y="1001" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Hóa đơn</text>
+<rect x="758.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="795.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Sự cố</text>
+<rect x="496" y="224" width="328" height="226" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="508" y="248" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Tiền phòng cố định</text>
+<text x="812" y="248" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">2.500.000₫</text>
+<text x="508" y="280" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Điện (120 kWh × 3.500₫)</text>
+<text x="812" y="280" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">420.000₫</text>
+<text x="508" y="312" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Nước (2 người × 100.000₫)</text>
+<text x="812" y="312" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">200.000₫</text>
+<text x="508" y="344" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Internet (2 người × 50.000₫)</text>
+<text x="812" y="344" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">100.000₫</text>
+<text x="508" y="376" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Rác (20.000₫) + Giữ xe (0 xe)</text>
+<text x="812" y="376" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">20.000₫</text>
+<line x1="508" y1="404" x2="812" y2="404" stroke="#64748B" stroke-width="1"/>
+<text x="508" y="430" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">TỔNG CỘNG:</text>
+<text x="812" y="430" fill="#0F172A" font-size="16" font-weight="700" text-anchor="end">3.240.000₫</text>
+<rect x="496" y="462" width="328" height="98" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1"/>
+<text x="508" y="484" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">Phụ thu / Giảm trừ</text>
+<rect x="508" y="498" width="304" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="660.0" y="525.0" fill="#0F172A" font-size="12" font-weight="600" text-anchor="middle">+ Thêm / Sửa khoản phụ thu</text>
+<rect x="496" y="572" width="328" height="166" rx="10" fill="#F1F5F9" stroke="#0F172A" stroke-width="1.2"/>
+<text x="508" y="596" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">Thanh toán:</text>
+<text x="508" y="616" fill="#475569" font-size="11" font-weight="400" text-anchor="start">• Chuyển khoản VietQR: Tự động xác nhận</text>
+<text x="508" y="634" fill="#475569" font-size="11" font-weight="400" text-anchor="start">• Tiền mặt: Xác nhận trực tiếp bên dưới</text>
+<rect x="508" y="648" width="304" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="660.0" y="675.0" fill="#FFFFFF" font-size="12" font-weight="600" text-anchor="middle">Xác nhận đã đóng tiền mặt</text>
+<rect x="508" y="700" width="148.0" height="32" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="582.0" y="721.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Gửi hóa đơn</text>
+<rect x="664.0" y="700" width="148.0" height="32" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="738.0" y="721.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">In / Xuất PDF</text>
+<rect x="924" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="936" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Danh sách Sự cố (Mobile 360px)</text>
+<rect x="924" y="148" width="360" height="880" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="924" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="940" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Sự cố</text>
+<text x="940" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Dãy A • 24 phòng</text>
+<rect x="1224" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 1239 183 L 1253 183 L 1251 176 A 5 5 0 0 0 1241 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="1246" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="1258" cy="166" r="8" fill="#0F172A"/>
+<text x="1258" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="924" y="964" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="932.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="969.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Phòng</text>
+<rect x="1022.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="1059.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Nhập điện</text>
+<rect x="1112.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="1149.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hóa đơn</text>
+<rect x="1202.0" y="970" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="1239.0" y="1001" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Sự cố</text>
+<rect x="940" y="236" width="160.0" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="952" y="263.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">Trạng thái: Tất cả v</text>
+<rect x="1108.0" y="236" width="160.0" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="1120.0" y="263.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">Ưu tiên: Khẩn/Cao v</text>
+<rect x="940" y="294" width="328" height="112" rx="10" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<text x="952" y="318" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">TK-202611-089 • A102</text>
+<rect x="1176" y="302" width="80" height="24" rx="12" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="1216.0" y="318.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Khẩn cấp</text>
+<text x="952" y="342" fill="#0F172A" font-size="13" font-weight="600" text-anchor="start">Hỏng vòi nước bồn rửa mặt</text>
+<rect x="952" y="358" width="96" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1000.0" y="374.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Mới</text>
+<text x="1256" y="376" fill="#64748B" font-size="10" font-weight="400" text-anchor="end">15 phút trước</text>
+<rect x="940" y="418" width="328" height="112" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="952" y="442" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">TK-202611-084 • A105</text>
+<rect x="1176" y="426" width="80" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1216.0" y="442.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Trung bình</text>
+<text x="952" y="466" fill="#0F172A" font-size="13" font-weight="600" text-anchor="start">Đèn hành lang tầng 2 nhấp nháy</text>
+<rect x="952" y="482" width="96" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1000.0" y="498.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đang xử lý</text>
+<text x="1256" y="500" fill="#64748B" font-size="10" font-weight="400" text-anchor="end">Hôm qua 19:20</text>
+<rect x="940" y="542" width="328" height="112" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="952" y="566" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">TK-202611-079 • A101</text>
+<rect x="1176" y="550" width="80" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1216.0" y="566.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Cao</text>
+<text x="952" y="590" fill="#0F172A" font-size="13" font-weight="600" text-anchor="start">Kiểm tra ổ cắm điều hòa</text>
+<rect x="952" y="606" width="96" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1000.0" y="622.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đã xử lý</text>
+<text x="1256" y="624" fill="#64748B" font-size="10" font-weight="400" text-anchor="end">24/11/2026</text>
+<rect x="940" y="666" width="328" height="112" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="952" y="690" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">TK-202611-071 • A103</text>
+<rect x="1176" y="674" width="80" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1216.0" y="690.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Thấp</text>
+<text x="952" y="714" fill="#0F172A" font-size="13" font-weight="600" text-anchor="start">Sửa khóa cửa phòng</text>
+<rect x="952" y="730" width="96" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1000.0" y="746.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Đã đóng</text>
+<text x="1256" y="748" fill="#64748B" font-size="10" font-weight="400" text-anchor="end">20/11/2026 • 5/5 sao</text>
+<rect x="1356" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="1368" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Chi tiết Sự cố (Mobile 360px)</text>
+<rect x="1356" y="148" width="360" height="880" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="1356" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1372" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">&lt; TK-202611-089</text>
+<text x="1372" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Phòng A102 • Trần Anh Tuấn</text>
+<rect x="1656" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 1671 183 L 1685 183 L 1683 176 A 5 5 0 0 0 1673 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="1678" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="1690" cy="166" r="8" fill="#0F172A"/>
+<text x="1690" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="1356" y="964" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="1364.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="1401.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Phòng</text>
+<rect x="1454.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="1491.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Nhập điện</text>
+<rect x="1544.0" y="970" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="1581.0" y="1001" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hóa đơn</text>
+<rect x="1634.0" y="970" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="1671.0" y="1001" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Sự cố</text>
+<text x="1372" y="238" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Hỏng vòi nước bồn rửa mặt</text>
+<text x="1372" y="258" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Mô tả: Vòi nước bị rỉ liên tục dù đã khóa chặt van.</text>
+<text x="1372" y="286" fill="#0F172A" font-size="11" font-weight="600" text-anchor="start">Hình ảnh đính kèm (2/3 ảnh):</text>
+<rect x="1372" y="296" width="102" height="72" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="1380" y1="304" x2="1466" y2="360" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="1466" y1="304" x2="1380" y2="360" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1423.0" y="336.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Ảnh 1</text>
+<rect x="1484" y="296" width="102" height="72" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="1492" y1="304" x2="1578" y2="360" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="1578" y1="304" x2="1492" y2="360" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1535.0" y="336.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Ảnh 2</text>
+<text x="1372" y="390" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Trạng thái xử lý</text>
+<rect x="1372" y="398" width="328" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="1384" y="425.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">Đang xử lý v</text>
+<text x="1372" y="468" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">Trao đổi &amp; Phản hồi:</text>
+<rect x="1372" y="482" width="328" height="64" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="1382" y="504" fill="#0F172A" font-size="11" font-weight="700" text-anchor="start">Trần Anh Tuấn (Khách)</text>
+<text x="1382" y="526" fill="#475569" font-size="11" font-weight="400" text-anchor="start">14:05 27/11 — Nhờ quản lý hỗ trợ sớm ạ.</text>
+<rect x="1372" y="556" width="328" height="64" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1382" y="578" fill="#0F172A" font-size="11" font-weight="700" text-anchor="start">Trần Văn Minh (Quản lý)</text>
+<text x="1382" y="600" fill="#475569" font-size="11" font-weight="400" text-anchor="start">14:15 27/11 — Thợ nước sẽ qua lúc 16:00 chiều nay.</text>
+<rect x="1372" y="716" width="250" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="1384" y="743.0" fill="#64748B" font-size="13" font-weight="400" text-anchor="start">Nhập bình luận...</text>
+<rect x="1630" y="716" width="70" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="1665.0" y="743.0" fill="#FFFFFF" font-size="12" font-weight="600" text-anchor="middle">Gửi</text>
+<line x1="408" y1="448" x2="480" y2="448" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="399.0" y="435.0" width="90" height="22" rx="11" fill="#0F172A"/>
+<text x="444.0" y="450.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Chi tiết</text>
+<line x1="1284" y1="408" x2="1356" y2="408" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="1275.0" y="395.0" width="90" height="22" rx="11" fill="#0F172A"/>
+<text x="1320.0" y="410.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Chi tiết</text>
+</svg>

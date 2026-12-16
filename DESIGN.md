@@ -1,24 +1,23 @@
 # MBHMS Design System & UI Specifications (DESIGN.md)
 
 > **Dự án:** Mini Boarding House Management System (MBHMS)  
-> **Phiên bản:** 1.0 (Khởi tạo Ngày 8 qua Skill `impeccable`)  
-> **Nguyên tắc cốt lõi:** Mobile-First ($360\text{px}$), Tác vụ nhanh $\le 3$ chạm, 100% Tiếng Việt có dấu chuẩn mực, Ngoại tuyến linh hoạt (Dexie.js).
+> **Phiên bản:** 2.0 (Chính thức áp dụng chuẩn **UI/UX Pro Max — Minimalism & Swiss Style • Trust Teal `#0F766E`**)  
+> **Nguyên tắc cốt lõi:** App Shell chuẩn xác (`Dark Pine Sidebar` + `Filterable Grid` + `Detail Inspector`), Mobile-First ($360\text{px} - 375\text{px}$), Tác vụ nhanh $\le 3$ chạm, 100% Tiếng Việt có dấu chuẩn mực, Ngoại tuyến linh hoạt (`Dexie.js`).
 
 ---
 
-## 1. Triết lý Thiết kế (Design Principles - Impeccable Standard)
+## 1. Triết lý Thiết kế (Design Principles — UI/UX Pro Max + Swiss Style)
 
-1. **Mobile-First & One-Hand Reachability ($360\text{px}$):**
+1. **Minimalism & Swiss Operational Clarity:**
+   - Ưu tiên tốc độ quét thông tin cho Chủ trọ/Quản lý bằng cấu trúc **App Shell (`Sidebar #0B2524` + `Canvas #F4F7F6` + `Card #FFFFFF` viền `1px #D9E4E2`)** và **Inspector Detail Panel** không rời ngữ cảnh.
+   - Bỏ hiệu ứng đổ bóng nặng, bỏ emoji thay biểu tượng (100% Lucide SVG nét đồng nhất `1.8px`), không dựa vào màu sắc đơn thuần (`color-not-only`: kết hợp vạch màu trái `3.5px` + chấm tròn/icon + nhãn chữ).
+2. **Mobile-First & One-Hand Reachability ($360\text{px} - 375\text{px}$):**
    - Thiết kế ưu tiên tuyệt đối cho màn hình điện thoại từ chiều rộng nhỏ nhất $360\text{px}$ (`NFR-08`).
-   - Mọi nút bấm, link điều hướng và vùng chạm phải đạt kích thước tối thiểu **$44 \times 44\text{px}$** (`NFR-07`).
-   - Các tác vụ thường nhật của Quản lý (ghi số điện nước) và Khách thuê (quét QR trả tiền, báo sự cố) hoàn tất tối đa trong **3 lần chạm**.
-2. **Loại bỏ AI Slop & Generic Aesthetics:**
-   - Không sử dụng font *Inter* mặc định để tránh cảm giác sản phẩm rập khuôn.
-   - Không dùng nền xám nhạt thiếu tương phản hoặc chữ xám mờ khó đọc dưới ánh sáng ngoài trời.
-   - Phân cấp thị giác rõ ràng: Tiêu đề đậm sắc nét, nhãn dữ liệu phụ phân tầng rõ, badge trạng thái nổi bật.
+   - Mọi nút bấm, link điều hướng và vùng chạm phải đạt kích thước tối thiểu **$44 \times 44\text{px}$** (`NFR-07`), khoảng cách tối thiểu `8px` giữa các nút chạm.
+   - Các tác vụ thường nhật của Quản lý (ghi số điện nước) và Khách thuê (quét SePay VietQR trả tiền trong 1–2 chạm, báo sự cố) hoàn tất tối đa trong **3 lần chạm**.
 3. **Bản địa hóa 100% Tiếng Việt Chuẩn mực (`NFR-12`):**
    - Không pha tạp tiếng Anh nửa vời ở các nút bấm hoặc thông báo lỗi.
-   - Định dạng tiền tệ bắt buộc có dấu chấm phân cách và ký hiệu `₫` (ví dụ: `2.500.000₫`).
+   - Định dạng tiền tệ bắt buộc có dấu chấm phân cách, dùng `font-variant-numeric: tabular-nums` và ký hiệu `₫` (ví dụ: `2.500.000₫`).
    - Thời gian hiển thị định dạng `dd/MM/yyyy` hoặc `HH:mm dd/MM/yyyy` khóa cứng múi giờ Việt Nam `Asia/Ho_Chi_Minh` (`NFR-13`).
 
 ---
@@ -42,12 +41,14 @@
 
 ## 3. Bảng Mã Màu & Tokens (Color Tokens)
 
-### 3.1. Màu Thương Hiệu & Nền Tảng (Base Tokens)
-- **Primary (Chủ đạo):** `#2563EB` / `hsl(221.2 83.2% 53.3%)` – Xanh dương hiện đại, tạo cảm giác tin cậy, chuyên nghiệp cho ứng dụng quản lý tài sản.
-- **Background (Nền sáng):** `#FFFFFF` / `hsl(0 0% 100%)`.
-- **Foreground (Chữ chính sáng):** `#0F172A` / `hsl(224 71.4% 4.1%)` – Slate đậm đảm bảo độ tương phản WCAG AAA (&gt; 7:1).
-- **Muted / Card Background:** `#F8FAFC` / `hsl(220 14.3% 95.9%)`.
-- **Border / Divider:** `#E2E8F0` / `hsl(220 13% 91%)`.
+### 3.1. Màu Thương Hiệu & Nền Tảng (Base Tokens — Trust Teal & Swiss Neutrals)
+- **Primary (Chủ đạo):** `#0F766E` / `hsl(175.3 77.4% 26.1%)` – Trust Teal (xanh ngọc bích đậm), bản sắc PropTech/FinTech tin cậy, tương phản cao (`5.4:1` trên chữ trắng).
+- **Secondary Accent:** `#14B8A6` (`teal-500`) & **Ocean Info Accent:** `#0369A1` (`sky-700`, dùng cho thông tin thanh toán SePay VietQR & phòng Đang thuê).
+- **Sidebar (Desktop Rail):** `#0B2524` – Dark Swiss Pine tách bạch hoàn toàn thanh điều hướng khỏi vùng làm việc.
+- **Background (Canvas sáng):** `#F4F7F6` / `hsl(160 14.3% 96.5%)` kết hợp bề mặt thẻ `#FFFFFF` (`--card`).
+- **Foreground (Chữ chính sáng):** `#0D2422` / `hsl(174.8 46.9% 9.6%)` – Deep Pine-Ink đảm bảo độ tương phản WCAG AAA (&gt; 13:1 trên nền thẻ trắng).
+- **Muted / Subtext:** Nền phụ `#EBF1F0`, chữ phụ `#4C6563` (&gt; 5.8:1 WCAG AA).
+- **Border / Divider:** `#D9E4E2` (viền cấu trúc 1px sắc nét), `#99F6E4` (viền highlight trạng thái đang chọn).
 
 ### 3.2. Màu Trạng Thái Phòng Trọ (`FR-04`)
 Phân định trực quan 4 trạng thái phòng trọ giúp chủ trọ và quản lý nhận diện nhanh trong 1 giây:
@@ -61,12 +62,13 @@ Phân định trực quan 4 trạng thái phòng trọ giúp chủ trọ và qu�
 
 ### 3.3. Màu Trạng Thái Hóa Đơn (`FR-27`)
 
-| Trạng thái | Badge Variant | Màu sắc | Quy tắc nghiệp vụ |
-| :--- | :--- | :--- | :--- |
-| **Chờ thanh toán** | `warning` | Amber (`#F59E0B`) | Hóa đơn đã xuất ngày 28 hàng tháng (`BR-07`) |
-| **Đã thanh toán** | `success` | Emerald (`#10B981`) | Đã thanh toán hoặc webhook SePay khớp mã (`FR-28`) |
-| **Quá hạn** | `destructive` | Rose/Red (`#EF4444`) | Quá ngày 05 tháng sau chưa thanh toán (`BR-08`) |
-| **Đã hủy** | `outline` | Slate Muted | Hóa đơn bị hủy do sai số điện nước |
+| Trạng thái | Badge Variant | Màu nền (Light) | Màu chữ / Viền | Quy tắc nghiệp vụ |
+| :--- | :--- | :--- | :--- | :--- |
+| **Nháp (`DRAFT`)** | `secondary` | `#F1F5F9` (`slate-100`) | `#475569` (`slate-600`) | Hóa đơn mới sinh ngày 28 chờ rà soát phụ thu (`FR-23`) |
+| **Đã gửi (`SENT`)** | `warning` | `#FFFBEB` (`amber-50`) | `#B45309` (`amber-700`) | Hóa đơn đã phát hành qua Email & In-app chờ thanh toán (`FR-24`) |
+| **Đã thanh toán (`PAID`)** | `success` | `#ECFDF5` (`emerald-50`) | `#047857` (`emerald-700`) | Đã nhận tiền mặt hoặc đối soát SePay Webhook (`CR-01`) |
+| **Quá hạn (`OVERDUE`)** | `destructive` | `#FEF2F2` (`rose-50`) | `#DC2626` (`red-600`) | Quá 23:59 ngày 05 tháng sau chưa thanh toán (`BR-08`) |
+| **Đã hủy (`CANCELLED`)** | `outline` | `#FFFFFF` (`white`) | `#64748B` (`slate-500`) | Hóa đơn bị hủy khi điều chỉnh sai sót *(phụ)* |
 
 ---
 
@@ -113,3 +115,39 @@ Phân định trực quan 4 trạng thái phòng trọ giúp chủ trọ và qu�
 - [x] Font chữ tiếng Việt hiển thị rõ nét, không lỗi khoảng cách dấu.
 - [x] Định dạng tiền tệ thống nhất `formatVND` xuất ra `2.500.000₫`.
 - [x] Tương thích mượt mà cả chế độ Trực tuyến lẫn Ngoại tuyến (IndexedDB).
+
+---
+
+## 7. Bảng Ánh Xạ Design Tokens & Figma Color Styles (CP-03 Handoff Thay Thế MCP)
+
+> Khóa đồng bộ 100% giữa Figma Hi-Fi Mockups (`docs/design/mockups_hifi/`), `DESIGN.md` và mã nguồn `frontend/src/app/globals.css` để triển khai **Sprint 1–3** không cần Figma MCP.
+
+### 7.1. Core Theme & Radius Tokens (`globals.css` + `shadcn/ui` — v2.0 Pro Max)
+
+| Token Name | Figma Style / Variable | Hex / Value | CSS Variable (`globals.css`) | Class Tailwind Tương Ứng |
+| :--- | :--- | :--- | :--- | :--- |
+| **Primary** | `Brand / Trust Teal` | `#0F766E` | `--primary: hsl(175.3 77.4% 26.1%)` | `bg-primary text-primary-foreground` |
+| **Accent / Ocean** | `Brand / Ocean Info` | `#0369A1` | `--accent-ocean: hsl(201 96.3% 32.2%)` | `text-sky-700 bg-sky-50` |
+| **Sidebar** | `Surface / Dark Pine` | `#0B2524` | `--sidebar: hsl(177.7 54.2% 9.4%)` | `bg-[var(--sidebar)] text-teal-50` |
+| **Background** | `Surface / Swiss Canvas` | `#F4F7F6` | `--background: hsl(160 14.3% 96.5%)` | `bg-background` |
+| **Card Surface** | `Surface / Elevated Card` | `#FFFFFF` | `--card: hsl(0 0% 100%)` | `bg-card text-card-foreground` |
+| **Foreground** | `Text / Pine Ink` | `#0D2422` | `--foreground: hsl(174.8 46.9% 9.6%)` | `text-foreground` |
+| **Muted Surface** | `Surface / Muted` | `#EBF1F0` | `--muted: hsl(170 16.7% 93.3%)` | `bg-muted text-muted-foreground` |
+| **Border / Input** | `Border / Swiss 1px` | `#D9E4E2` | `--border: hsl(169.1 17.5% 87.3%)` | `border-border`, `border-input` |
+| **Destructive** | `Semantic / Danger` | `#DC2626` | `--destructive: hsl(0 72.2% 50.6%)` | `bg-destructive text-destructive-foreground` |
+| **Font Family** | `Typography / Primary` | `Be Vietnam Pro` | `--font-sans` (`next/font/google`) | `font-sans antialiased tabular-nums` |
+| **Card Radius** | `Radius / Card` | `14px` / `12px` | `rounded-xl` (`calc(var(--radius) + 4px)`) | `rounded-xl border shadow-sm` |
+| **Button / Input Radius** | `Radius / Control` | `10px` / `8px` | `--radius: 0.5rem` (`8px`) | `rounded-lg` / `rounded-md` |
+
+### 7.2. 8 Local Color Styles (4 Trạng Thái Phòng + 4 Trạng Thái Hóa Đơn)
+
+| Nhóm | Color Style (Figma) | Nền (Background) | Chữ & Viền (Text / Border) | CSS Token (`globals.css`) | Class Badge (`shadcn/ui`) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Phòng `FR-04`** | `Room / Empty (Trống)` | `#ECFDF5` | `#047857` / `#A7F3D0` | `--status-available` | `variant="success"` (`bg-emerald-50 text-emerald-700 border-emerald-200`) |
+| **Phòng `FR-04`** | `Room / Occupied (Đang thuê)` | `#EFF6FF` | `#1D4ED8` / `#BFDBFE` | `--status-occupied` | `variant="info"` (`bg-blue-50 text-blue-700 border-blue-200`) |
+| **Phòng `FR-04`** | `Room / Deposited (Đặt cọc)` | `#FFFBEB` | `#B45309` / `#FDE68A` | `--status-reserved` | `variant="warning"` (`bg-amber-50 text-amber-700 border-amber-200`) |
+| **Phòng `FR-04`** | `Room / Maintenance (Bảo trì)` | `#FEF2F2` | `#B91C1C` / `#FECACA` | `--status-maintenance` | `bg-rose-50 text-rose-700 border-rose-200` |
+| **Hóa đơn `FR-27`** | `Invoice / Draft (Nháp)` | `#F1F5F9` | `#475569` / `#CBD5E1` | `--status-invoice-draft` | `variant="secondary"` (`bg-slate-100 text-slate-600 border-slate-200`) |
+| **Hóa đơn `FR-27`** | `Invoice / Sent (Đã gửi)` | `#FFFBEB` | `#B45309` / `#FDE68A` | `--status-invoice-sent` | `variant="warning"` (`bg-amber-50 text-amber-700 border-amber-200`) |
+| **Hóa đơn `FR-27`** | `Invoice / Paid (Đã trả)` | `#ECFDF5` | `#047857` / `#A7F3D0` | `--status-invoice-paid` | `variant="success"` (`bg-emerald-50 text-emerald-700 border-emerald-200`) |
+| **Hóa đơn `FR-27`** | `Invoice / Overdue (Quá hạn)` | `#FEF2F2` | `#DC2626` / `#FECACA` | `--status-invoice-overdue` | `bg-red-50 text-red-600 border-red-200` |

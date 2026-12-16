@@ -24,7 +24,10 @@ public class AuditableEntitySaveChangesInterceptor : SaveChangesInterceptor
         return base.SavingChanges(eventData, result);
     }
 
-    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData,
+        InterceptionResult<int> result,
+        CancellationToken cancellationToken = default)
     {
         UpdateEntities(eventData.Context);
         return base.SavingChangesAsync(eventData, result, cancellationToken);
@@ -34,7 +37,7 @@ public class AuditableEntitySaveChangesInterceptor : SaveChangesInterceptor
     {
         if (context == null) return;
 
-        var currentTime = _dateTimeProvider.Now;
+        var currentTime = _dateTimeProvider.NowOffset;
         var currentUserId = _currentUserService?.UserId;
 
         // 1. Xử lý Soft Delete cho các thực thể triển khai ISoftDeletable (NFR-11)
@@ -49,13 +52,15 @@ public class AuditableEntitySaveChangesInterceptor : SaveChangesInterceptor
             }
         }
 
-        // 2. Xử lý lưu vết Audit cho AuditableEntity (NFR-11)
+        // 2. Xử lý lưu vết thời gian cho AuditableEntity (NFR-13: UTC+7 Asia/Ho_Chi_Minh)
         foreach (var entry in context.ChangeTracker.Entries<AuditableEntity>())
         {
             if (entry.State == EntityState.Added)
             {
                 entry.Entity.CreatedAt = currentTime;
                 entry.Entity.CreatedBy = currentUserId;
+                entry.Entity.UpdatedAt = currentTime;
+                entry.Entity.UpdatedBy = currentUserId;
                 entry.Entity.IsDeleted = false;
             }
             else if (entry.State == EntityState.Modified || entry.HasChangedOwnedEntities())

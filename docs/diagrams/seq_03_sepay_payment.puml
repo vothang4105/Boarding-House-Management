@@ -1,0 +1,158 @@
+@startuml seq_03_sepay_payment
+' ==============================================================================
+' Mini Boarding House Management System (MBHMS)
+' Sequence Diagram 03: Thanh toán SePay VietQR & Webhook Đối soát Tự động (CR-01, NFR-11)
+' Standard: UML 2.5 Sequence Diagram (Viblo reference)
+' Relevant: FR-25, FR-26, FR-27, CR-01, NFR-11
+' ==============================================================================
+
+autonumber "<b>[00]</b>"
+skinparam roundcorner 6
+skinparam shadowing true
+skinparam defaultFontName "Segoe UI", Arial, sans-serif
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+
+' Color Palette
+skinparam sequence {
+    ArrowColor #334155
+    ActorBorderColor #1E293B
+    ActorBackgroundColor #F1F5F9
+    LifeLineBorderColor #64748B
+    LifeLineBackgroundColor #E2E8F0
+    ParticipantBorderColor #2563EB
+    ParticipantBackgroundColor #EFF6FF
+    ParticipantFontColor #1E3A8A
+    ParticipantFontStyle bold
+    BoundaryBorderColor #0D9488
+    BoundaryBackgroundColor #CCFBF1
+    DatabaseBorderColor #4F46E5
+    DatabaseBackgroundColor #EEF2FF
+    GroupBorderColor #64748B
+    GroupBackgroundColor #F8FAFC
+    GroupHeaderFontColor #0F172A
+    AltBorderColor #059669
+    AltBackgroundColor #ECFDF5
+}
+
+' ==============================================================================
+' PARTICIPANTS DECLARATION
+' ==============================================================================
+actor "Khách thuê\n(Tenant)" as Tenant
+boundary "Portal Khách thuê\n(Next.js Mobile Web)" as UI
+participant "Payment API Controller\n(ASP.NET Core .NET 10)" as PaymentAPI
+participant "Cổng SePay\n(VietQR & Webhook)" as SePay
+database "PostgreSQL Database\n(Supabase)" as DB
+actor "Quản lý dãy\n(Manager)" as Manager
+participant "Notification Service\n(In-app Hub)" as NotifHub
+
+title Sơ đồ Tuần tự 03: Thanh toán SePay VietQR, Webhook Đối soát Tự động & Tiền mặt (CR-01)
+
+' ==============================================================================
+' PHA 1: SINH MÃ VIETQR ĐỘNG NAPAS247
+' ==============================================================================
+== 1. Sinh Mã VietQR Động Chuẩn NAPAS247 (FR-25) ==
+
+Tenant -> UI: Xem chi tiết hóa đơn & Bấm "Thanh toán ngay" (FR-25)
+activate UI
+
+UI -> PaymentAPI: GET /api/invoices/{id}/payment-qr
+activate PaymentAPI
+
+PaymentAPI -> DB: SELECT InvoiceCode, TotalAmount, BuildingId FROM Invoices WHERE Id = @Id
+activate DB
+DB --> PaymentAPI: Trả về thông tin hóa đơn (InvoiceCode, TotalAmount, Số TK Chủ trọ)
+deactivate DB
+
+PaymentAPI -> PaymentAPI: Tạo URL sinh ảnh mã VietQR động NAPAS247\n(Ngân hàng, Số TK, Số tiền = TotalAmount, Nội dung = InvoiceCode)
+
+PaymentAPI --> UI: HTTP 200 OK { qrUrl, invoiceCode, totalAmount }
+deactivate PaymentAPI
+
+UI --> Tenant: Hiển thị giao diện quét mã VietQR sắc nét (kèm thông tin chuyển khoản)
+deactivate UI
+
+' ==============================================================================
+' PHA 2: CHUYỂN KHOẢN & ĐỐI SOÁT TỰ ĐỘNG QUA SEPAY WEBHOOK (24/7)
+' ==============================================================================
+== 2. Chuyển Khoản & Đối Soát Webhook Tự Động 24/7 Chống Trùng (FR-26, CR-01) ==
+
+Tenant -> Tenant: Mở ứng dụng Ngân hàng (Mobile Banking)\nQuét mã VietQR & Xác nhận chuyển khoản 24/7
+
+SePay ->> PaymentAPI: [Async Webhook] POST /api/webhooks/sepay\n[Header: Authorization: Bearer <ApiKey>]\n{ id, amount_in, transaction_content, reference_number } (CR-01)
+activate PaymentAPI
+
+PaymentAPI -> PaymentAPI: Xác thực API Key bảo mật từ Header SePay
+
+PaymentAPI -> DB: SELECT Id FROM PaymentTransactions WHERE ExternalTransactionId = @SePayId
+activate DB
+DB --> PaymentAPI: Kết quả kiểm tra giao dịch
+deactivate DB
+
+alt#Honeydew #F0FDF4 2.1 Giao dịch hợp lệ & Chưa từng ghi nhận (Chống trùng ExternalTransactionId)
+    PaymentAPI -> PaymentAPI: Bóc tách InvoiceCode từ transaction_content (VD: HD202611A101)
+    
+    PaymentAPI -> DB: SELECT * FROM Invoices WHERE InvoiceCode = @Code AND Status IN ('SENT', 'OVERDUE')
+    activate DB
+    DB --> PaymentAPI: Tìm thấy Hóa đơn hợp lệ & Số tiền khớp (amount_in >= TotalAmount)
+    deactivate DB
+
+    group Cập nhật giao dịch & Ghi vết AuditLog (NFR-11)
+        PaymentAPI -> DB: INSERT INTO PaymentTransactions (ExternalTransactionId, InvoiceId, Amount, PaymentTime, RawPayload)
+        activate DB
+        PaymentAPI -> DB: UPDATE Invoices SET Status = 'PAID', PaidAt = now(), PaymentMethod = 'SEPAY_VIETQR'
+        PaymentAPI -> DB: INSERT INTO AuditLogs (EntityName = 'Invoices', Action = 'PAYMENT_SEPAY', OldStatus = 'SENT', NewStatus = 'PAID') (NFR-11)
+        DB --> PaymentAPI: Hoàn tất cập nhật đồng bộ trong 1 Transaction
+        deactivate DB
+    end
+
+    PaymentAPI ->> NotifHub: [Async Event] Broadcast PaymentSuccessEvent { invoiceCode, amount }
+    activate NotifHub
+    NotifHub ->> Tenant: [WebSocket / Push] Bắn thông báo: "Hóa đơn đã được thanh toán thành công!"
+    NotifHub ->> Manager: [WebSocket / In-app] Thông báo: "Phòng A101 vừa thanh toán hóa đơn qua SePay"
+    deactivate NotifHub
+
+    PaymentAPI -->> SePay: HTTP 200 OK { success: true, message: "Reconciled" }
+
+else #FFFBEB 2.2 Webhook gửi lại trùng lặp (Duplicate Webhook)
+    PaymentAPI -> PaymentAPI: Phát hiện ExternalTransactionId đã tồn tại trong PaymentTransactions
+    PaymentAPI -->> SePay: HTTP 200 OK { success: true, message: "Already processed" } (Bỏ qua xử lý cộng tiền)
+
+else #FEE2E2 2.3 Giao dịch sai mã hoặc thiếu tiền
+    PaymentAPI -> DB: INSERT INTO UnresolvedTransactions (RawPayload, Reason)
+    activate DB
+    DB --> PaymentAPI: Đã lưu vết chờ xử lý thủ công
+    deactivate DB
+    PaymentAPI ->> NotifHub: Gửi cảnh báo giao dịch bất thường cho Owner
+    PaymentAPI -->> SePay: HTTP 200 OK { success: false, message: "Manual review required" }
+    deactivate PaymentAPI
+end
+
+' ==============================================================================
+' PHA 3: LUỒNG PHỤ THU TIỀN MẶT TRỰC TIẾP
+' ==============================================================================
+== 3. Luồng Phụ Thu Tiền Mặt Trực Tiếp (CASH - FR-25) ==
+
+Tenant -> Manager: Nộp tiền mặt trực tiếp tại văn phòng dãy trọ
+Manager -> UI: Mở hóa đơn trên App Quản lý & Bấm "Xác nhận thu tiền mặt" (FR-25)
+activate UI
+
+UI -> PaymentAPI: POST /api/invoices/{id}/cash-payment { note: "Đã nhận đủ tiền mặt" }
+activate PaymentAPI
+
+group Cập nhật tiền mặt & Ghi vết AuditLog (NFR-11)
+    PaymentAPI -> DB: UPDATE Invoices SET Status = 'PAID', PaidAt = now(), PaymentMethod = 'CASH'
+    activate DB
+    PaymentAPI -> DB: INSERT INTO PaymentTransactions (InvoiceId, Amount, PaymentMethod = 'CASH')
+    PaymentAPI -> DB: INSERT INTO AuditLogs (EntityName = 'Invoices', Action = 'PAYMENT_CASH', UserId = ManagerId) (NFR-11)
+    DB --> PaymentAPI: Cập nhật thành công
+    deactivate DB
+end
+
+PaymentAPI --> UI: HTTP 200 OK { status: 'PAID', paymentMethod: 'CASH' }
+deactivate PaymentAPI
+
+UI --> Manager: Hiển thị biên lai xác nhận thu tiền mặt thành công
+deactivate UI
+
+@enduml

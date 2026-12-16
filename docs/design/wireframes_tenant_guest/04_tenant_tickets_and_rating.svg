@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 1040" width="1340" height="1040" style="font-family: 'Be Vietnam Pro', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+  </marker>
+</defs>
+<rect width="1340" height="1040" fill="#E2E8F0"/>
+<rect x="0" y="0" width="1340" height="88" fill="#0F172A"/>
+<text x="48" y="38" fill="#FFFFFF" font-size="22" font-weight="700">SHEET 04: KHÁCH THUÊ — BÁO CÁO SỰ CỐ &amp; ĐÁNH GIÁ</text>
+<text x="48" y="66" fill="#CBD5E1" font-size="13" font-weight="400">Mobile 360px</text>
+<rect x="48" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="60" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Danh sách Sự cố (Mobile 360px)</text>
+<rect x="48" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="48" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="64" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Sự cố phòng A102</text>
+<text x="64" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Theo dõi tiến độ sửa chữa</text>
+<rect x="348" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 363 183 L 377 183 L 375 176 A 5 5 0 0 0 365 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="370" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="382" cy="166" r="8" fill="#0F172A"/>
+<text x="382" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="48" y="904" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="56.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="93.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Trang chủ</text>
+<rect x="146.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="183.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hóa đơn</text>
+<rect x="236.0" y="910" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="273.0" y="941" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Sự cố</text>
+<rect x="326.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="363.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hợp đồng</text>
+<rect x="64" y="224" width="328" height="48" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="228.0" y="253.0" fill="#FFFFFF" font-size="14" font-weight="600" text-anchor="middle">+ Báo sự cố mới</text>
+<rect x="64" y="288" width="328" height="112" rx="10" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<text x="76" y="312" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">TK-202611-089</text>
+<rect x="288" y="296" width="92" height="24" rx="12" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="334.0" y="312.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Đã đóng</text>
+<text x="76" y="338" fill="#0F172A" font-size="13" font-weight="600" text-anchor="start">Hỏng vòi nước bồn rửa mặt</text>
+<text x="76" y="364" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">27/11/2026 • Chưa đánh giá</text>
+<rect x="64" y="412" width="328" height="112" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="76" y="436" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">TK-202611-075</text>
+<rect x="288" y="420" width="92" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="334.0" y="436.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đang xử lý</text>
+<text x="76" y="462" fill="#0F172A" font-size="13" font-weight="600" text-anchor="start">Đèn phòng tắm bị chập chờn</text>
+<text x="76" y="488" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">25/11/2026 • Có 2 phản hồi</text>
+<rect x="64" y="536" width="328" height="112" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="76" y="560" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">TK-202610-042</text>
+<rect x="288" y="544" width="92" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="334.0" y="560.0" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Đã đóng</text>
+<text x="76" y="586" fill="#0F172A" font-size="13" font-weight="600" text-anchor="start">Thay ổ khóa cửa sổ</text>
+<text x="76" y="612" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">15/10/2026 • 5/5 sao</text>
+<rect x="480" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="492" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Báo sự cố mới (Mobile 360px)</text>
+<rect x="480" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="480" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="496" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">&lt; Báo sự cố mới</text>
+<text x="496" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Phòng A102 • Dãy A</text>
+<rect x="780" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 795 183 L 809 183 L 807 176 A 5 5 0 0 0 797 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="802" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="814" cy="166" r="8" fill="#0F172A"/>
+<text x="814" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="480" y="904" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="488.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="525.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Trang chủ</text>
+<rect x="578.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="615.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hóa đơn</text>
+<rect x="668.0" y="910" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="705.0" y="941" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Sự cố</text>
+<rect x="758.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="795.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hợp đồng</text>
+<text x="496" y="232" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Tiêu đề sự cố</text>
+<rect x="496" y="240" width="328" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="508" y="267.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">Hỏng vòi nước bồn rửa mặt</text>
+<text x="496" y="302" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Mức độ ưu tiên</text>
+<rect x="496" y="310" width="328" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="508" y="337.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">Cao v</text>
+<text x="496" y="376" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Mô tả chi tiết</text>
+<rect x="496" y="384" width="328" height="106" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="508" y="408" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">Vòi nước bị rỉ liên tục dù đã khóa van.</text>
+<text x="496" y="516" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Hình ảnh minh chứng (tối đa 3 ảnh)</text>
+<rect x="496" y="526" width="104.0" height="82" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="504" y1="534" x2="592.0" y2="600" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="592.0" y1="534" x2="504" y2="600" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.0" y="571.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Ảnh 1</text>
+<rect x="608.0" y="526" width="104.0" height="82" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="616.0" y1="534" x2="704.0" y2="600" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="704.0" y1="534" x2="616.0" y2="600" stroke="#CBD5E1" stroke-width="1"/>
+<text x="660.0" y="571.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Ảnh 2</text>
+<rect x="720.0" y="526" width="104.0" height="82" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<text x="772.0" y="571" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">+ Chụp ảnh</text>
+<rect x="496" y="636" width="328" height="48" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="660.0" y="665.0" fill="#FFFFFF" font-size="14" font-weight="600" text-anchor="middle">Gửi báo cáo sự cố</text>
+<rect x="912" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="924" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Chi tiết Sự cố &amp; Đánh giá (Mobile 360px)</text>
+<rect x="912" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="912" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="928" y="174" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">&lt; TK-202611-089</text>
+<text x="928" y="194" fill="#64748B" font-size="11" font-weight="500" text-anchor="start">Phòng A102</text>
+<rect x="1212" y="156" width="44" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M 1227 183 L 1241 183 L 1239 176 A 5 5 0 0 0 1229 176 Z" fill="none" stroke="#0F172A" stroke-width="1.8"/>
+<circle cx="1234" cy="185" r="1.5" fill="#0F172A"/>
+<circle cx="1246" cy="166" r="8" fill="#0F172A"/>
+<text x="1246" y="170" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">3</text>
+<rect x="912" y="904" width="360" height="64" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<rect x="920.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="957.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Trang chủ</text>
+<rect x="1010.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="1047.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hóa đơn</text>
+<rect x="1100.0" y="910" width="74.0" height="52" rx="8" fill="#0F172A"/>
+<text x="1137.0" y="941" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Sự cố</text>
+<rect x="1190.0" y="910" width="74.0" height="52" rx="8" fill="#FFFFFF"/>
+<text x="1227.0" y="941" fill="#475569" font-size="11" font-weight="500" text-anchor="middle">Hợp đồng</text>
+<text x="928" y="236" fill="#0F172A" font-size="14" font-weight="700" text-anchor="start">Hỏng vòi nước bồn rửa mặt</text>
+<rect x="928" y="248" width="140" height="24" rx="12" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="998.0" y="264.0" fill="#FFFFFF" font-size="11" font-weight="600" text-anchor="middle">Trạng thái: Đã đóng</text>
+<text x="928" y="298" fill="#0F172A" font-size="12" font-weight="700" text-anchor="start">Phản hồi xử lý</text>
+<rect x="928" y="310" width="328" height="66" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="938" y="332" fill="#0F172A" font-size="11" font-weight="700" text-anchor="start">Trần Văn Minh (Quản lý) • 16:30 27/11</text>
+<text x="938" y="354" fill="#475569" font-size="11" font-weight="400" text-anchor="start">Thợ đã thay ron mới, kiểm tra hết rỉ nước.</text>
+<rect x="928" y="394" width="328" height="294" rx="10" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<text x="942" y="420" fill="#0F172A" font-size="14" font-weight="700" text-anchor="start">Đánh giá chất lượng xử lý</text>
+<text x="942" y="442" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Chọn số sao hài lòng (1 đến 5 sao):</text>
+<polygon points="958,460 961.5,468 970,468.5 963.5,474 965.5,482 958,477.5 950.5,482 952.5,474 946,468.5 954.5,468" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<polygon points="1000,460 1003.5,468 1012,468.5 1005.5,474 1007.5,482 1000,477.5 992.5,482 994.5,474 988,468.5 996.5,468" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<polygon points="1042,460 1045.5,468 1054,468.5 1047.5,474 1049.5,482 1042,477.5 1034.5,482 1036.5,474 1030,468.5 1038.5,468" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<polygon points="1084,460 1087.5,468 1096,468.5 1089.5,474 1091.5,482 1084,477.5 1076.5,482 1078.5,474 1072,468.5 1080.5,468" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<polygon points="1126,460 1129.5,468 1138,468.5 1131.5,474 1133.5,482 1126,477.5 1118.5,482 1120.5,474 1114,468.5 1122.5,468" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="942" y="508" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Nhận xét (tùy chọn)</text>
+<rect x="942" y="516" width="300" height="92" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="952" y="540" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">Quản lý hỗ trợ nhanh và nhiệt tình.</text>
+<rect x="942" y="624" width="300" height="48" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="1092.0" y="653.0" fill="#FFFFFF" font-size="14" font-weight="600" text-anchor="middle">Gửi đánh giá</text>
+<line x1="408" y1="248" x2="480" y2="248" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="399.0" y="235.0" width="90" height="22" rx="11" fill="#0F172A"/>
+<text x="444.0" y="250.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Báo sự cố</text>
+<line x1="840" y1="584" x2="912" y2="584" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="829.0" y="571.0" width="94.0" height="22" rx="11" fill="#0F172A"/>
+<text x="876.0" y="586.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Xem chi tiết</text>
+</svg>

@@ -1,0 +1,426 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 1460" width="1520" height="1460" style="background-color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+
+<defs>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08" />
+    </filter>
+    <filter id="badgeShadow" x="-10%" y="-10%" width="120%" height="130%" filterUnits="userSpaceOnUse">
+        <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#0F172A" flood-opacity="0.12" />
+    </filter>
+
+    <marker id="arrowSolid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+    </marker>
+    <marker id="arrowReturn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <marker id="arrowAsync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M 0 1 L 9 5 L 0 9" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <marker id="arrowSelf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5" fill="none" stroke="#16A34A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+</defs>
+
+
+<pattern id="gridPattern" width="20" height="20" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.8" fill="#F1F5F9" />
+</pattern>
+<rect width="100%" height="100%" fill="url(#gridPattern)" />
+
+
+<g transform="translate(30, 20)">
+    <rect x="0" y="0" width="1460" height="70" rx="8" fill="#1E293B" filter="url(#shadow)"/>
+    <rect x="0" y="0" width="8" height="70" rx="3" fill="#0D9488" />
+    <text x="24" y="30" fill="#FFFFFF" font-size="17" font-weight="700">MBHMS - SEQUENCE DIAGRAM 03: THANH TOÁN SEPAY VIETQR &amp; WEBHOOK ĐỐI SOÁT TỰ ĐỘNG (CR-01)</text>
+    <text x="24" y="52" fill="#94A3B8" font-size="12">Yêu cầu bao phủ: FR-25, FR-26, FR-27, CR-01 | Quy tắc: CR-01 (SePay VietQR NAPAS247), NFR-11 (Ghi vết AuditLogs), Chống trùng ExternalTransactionId</text>
+    <rect x="1270" y="18" width="170" height="34" rx="6" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+    <text x="1355" y="40" fill="#2DD4BF" font-size="12" font-weight="600" text-anchor="middle">SePay Webhook 24/7</text>
+</g>
+
+<line x1="100" y1="165" x2="100" y2="1370" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,4" />
+<line x1="310" y1="165" x2="310" y2="1370" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,4" />
+<line x1="540" y1="165" x2="540" y2="1370" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,4" />
+<line x1="760" y1="165" x2="760" y2="1370" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,4" />
+<line x1="980" y1="165" x2="980" y2="1370" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,4" />
+<line x1="1200" y1="165" x2="1200" y2="1370" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,4" />
+<line x1="1410" y1="165" x2="1410" y2="1370" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,4" />
+
+        <g transform="translate(100, 130)">
+            <circle cx="0" cy="-14" r="9" fill="#F1F5F9" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="-5" x2="0" y2="12" stroke="#1E293B" stroke-width="2"/>
+            <line x1="-12" y1="0" x2="12" y2="0" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="12" x2="-10" y2="25" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="12" x2="10" y2="25" stroke="#1E293B" stroke-width="2"/>
+            <rect x="-65" y="28" width="130" height="34" rx="6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2" filter="url(#shadow)"/>
+            <text x="0" y="44" fill="#0F172A" font-size="11" font-weight="700" text-anchor="middle">Khách thuê</text>
+            <text x="0" y="56" fill="#64748B" font-size="9" text-anchor="middle">Tenant Actor</text>
+        </g>
+        
+
+        <g transform="translate(100, 1375)">
+            <circle cx="0" cy="-14" r="9" fill="#F1F5F9" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="-5" x2="0" y2="12" stroke="#1E293B" stroke-width="2"/>
+            <line x1="-12" y1="0" x2="12" y2="0" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="12" x2="-10" y2="25" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="12" x2="10" y2="25" stroke="#1E293B" stroke-width="2"/>
+            <rect x="-65" y="28" width="130" height="34" rx="6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2" filter="url(#shadow)"/>
+            <text x="0" y="44" fill="#0F172A" font-size="11" font-weight="700" text-anchor="middle">Khách thuê</text>
+            <text x="0" y="56" fill="#64748B" font-size="9" text-anchor="middle">Tenant Actor</text>
+        </g>
+        
+
+        <g transform="translate(230, 122)">
+            <rect x="0" y="0" width="160" height="52" rx="6" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.8" filter="url(#shadow)"/>
+            <text x="80" y="24" fill="#134E4A" font-size="12" font-weight="700" text-anchor="middle">Portal Khách thuê</text>
+            <text x="80" y="40" fill="#0F766E" font-size="10" text-anchor="middle">Next.js Mobile Web</text>
+        </g>
+        
+
+        <g transform="translate(230, 1367)">
+            <rect x="0" y="0" width="160" height="52" rx="6" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.8" filter="url(#shadow)"/>
+            <text x="80" y="24" fill="#134E4A" font-size="12" font-weight="700" text-anchor="middle">Portal Khách thuê</text>
+            <text x="80" y="40" fill="#0F766E" font-size="10" text-anchor="middle">Next.js Mobile Web</text>
+        </g>
+        
+
+        <g transform="translate(455, 122)">
+            <rect x="0" y="0" width="170" height="52" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8" filter="url(#shadow)"/>
+            <text x="85" y="24" fill="#1E3A8A" font-size="12" font-weight="700" text-anchor="middle">Payment Controller</text>
+            <text x="85" y="40" fill="#1D4ED8" font-size="10" text-anchor="middle">ASP.NET Core .NET 10</text>
+        </g>
+        
+
+        <g transform="translate(455, 1367)">
+            <rect x="0" y="0" width="170" height="52" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8" filter="url(#shadow)"/>
+            <text x="85" y="24" fill="#1E3A8A" font-size="12" font-weight="700" text-anchor="middle">Payment Controller</text>
+            <text x="85" y="40" fill="#1D4ED8" font-size="10" text-anchor="middle">ASP.NET Core .NET 10</text>
+        </g>
+        
+
+        <g transform="translate(675, 122)">
+            <rect x="0" y="0" width="170" height="52" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+            <text x="85" y="24" fill="#065F46" font-size="12" font-weight="700" text-anchor="middle">Cổng SePay Gateway</text>
+            <text x="85" y="40" fill="#047857" font-size="10" text-anchor="middle">VietQR &amp;amp; Webhook</text>
+        </g>
+        
+
+        <g transform="translate(675, 1367)">
+            <rect x="0" y="0" width="170" height="52" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+            <text x="85" y="24" fill="#065F46" font-size="12" font-weight="700" text-anchor="middle">Cổng SePay Gateway</text>
+            <text x="85" y="40" fill="#047857" font-size="10" text-anchor="middle">VietQR &amp;amp; Webhook</text>
+        </g>
+        
+
+        <g transform="translate(900, 122)">
+            <rect x="0" y="0" width="160" height="52" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.8" filter="url(#shadow)"/>
+            <text x="80" y="24" fill="#312E81" font-size="12" font-weight="700" text-anchor="middle">PostgreSQL Database</text>
+            <text x="80" y="40" fill="#4338CA" font-size="10" text-anchor="middle">Supabase Managed DB</text>
+        </g>
+        
+
+        <g transform="translate(900, 1367)">
+            <rect x="0" y="0" width="160" height="52" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.8" filter="url(#shadow)"/>
+            <text x="80" y="24" fill="#312E81" font-size="12" font-weight="700" text-anchor="middle">PostgreSQL Database</text>
+            <text x="80" y="40" fill="#4338CA" font-size="10" text-anchor="middle">Supabase Managed DB</text>
+        </g>
+        
+
+        <g transform="translate(1200, 130)">
+            <circle cx="0" cy="-14" r="9" fill="#F1F5F9" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="-5" x2="0" y2="12" stroke="#1E293B" stroke-width="2"/>
+            <line x1="-12" y1="0" x2="12" y2="0" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="12" x2="-10" y2="25" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="12" x2="10" y2="25" stroke="#1E293B" stroke-width="2"/>
+            <rect x="-65" y="28" width="130" height="34" rx="6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2" filter="url(#shadow)"/>
+            <text x="0" y="44" fill="#0F172A" font-size="11" font-weight="700" text-anchor="middle">Quản lý dãy trọ</text>
+            <text x="0" y="56" fill="#64748B" font-size="9" text-anchor="middle">Manager Actor</text>
+        </g>
+        
+
+        <g transform="translate(1200, 1375)">
+            <circle cx="0" cy="-14" r="9" fill="#F1F5F9" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="-5" x2="0" y2="12" stroke="#1E293B" stroke-width="2"/>
+            <line x1="-12" y1="0" x2="12" y2="0" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="12" x2="-10" y2="25" stroke="#1E293B" stroke-width="2"/>
+            <line x1="0" y1="12" x2="10" y2="25" stroke="#1E293B" stroke-width="2"/>
+            <rect x="-65" y="28" width="130" height="34" rx="6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2" filter="url(#shadow)"/>
+            <text x="0" y="44" fill="#0F172A" font-size="11" font-weight="700" text-anchor="middle">Quản lý dãy trọ</text>
+            <text x="0" y="56" fill="#64748B" font-size="9" text-anchor="middle">Manager Actor</text>
+        </g>
+        
+
+        <g transform="translate(1325, 122)">
+            <rect x="0" y="0" width="170" height="52" rx="6" fill="#FAF5FF" stroke="#9333EA" stroke-width="1.8" filter="url(#shadow)"/>
+            <text x="85" y="24" fill="#581C87" font-size="12" font-weight="700" text-anchor="middle">Notification Service</text>
+            <text x="85" y="40" fill="#7E22CE" font-size="10" text-anchor="middle">In-app Hub / Real-time</text>
+        </g>
+        
+
+        <g transform="translate(1325, 1367)">
+            <rect x="0" y="0" width="170" height="52" rx="6" fill="#FAF5FF" stroke="#9333EA" stroke-width="1.8" filter="url(#shadow)"/>
+            <text x="85" y="24" fill="#581C87" font-size="12" font-weight="700" text-anchor="middle">Notification Service</text>
+            <text x="85" y="40" fill="#7E22CE" font-size="10" text-anchor="middle">In-app Hub / Real-time</text>
+        </g>
+        
+<rect x="303" y="240" width="14" height="140" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+<rect x="533" y="250" width="14" height="110" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+<rect x="973" y="265" width="14" height="40" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+<rect x="533" y="485" width="14" height="475" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+<rect x="973" y="525" width="14" height="40" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+<rect x="973" y="625" width="14" height="35" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+<rect x="973" y="685" width="14" height="65" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+<rect x="1403" y="765" width="14" height="70" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+<rect x="303" y="1080" width="14" height="220" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+<rect x="533" y="1100" width="14" height="180" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+<rect x="973" y="1130" width="14" height="70" rx="2" fill="#E2E8F0" stroke="#475569" stroke-width="1.2" />
+
+<g transform="translate(30, 195)">
+    <rect x="0" y="0" width="1460" height="30" rx="5" fill="#0D9488" opacity="0.1"/>
+    <line x1="0" y1="15" x2="1460" y2="15" stroke="#5EEAD4" stroke-width="1" stroke-dasharray="4,4"/>
+    <rect x="460" y="2" width="560" height="26" rx="13" fill="#0F766E" />
+    <text x="740" y="19" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="middle">== 1. SINH MÃ VIETQR ĐỘNG CHUẨN NAPAS247 (FR-25, CR-01) ==</text>
+</g>
+
+
+    <circle cx="160" cy="245" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="160" y="249" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">01</text>
+    
+<line x1="100" y1="245" x2="303" y2="245" stroke="#334155" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+<text x="200" y="238" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Xem hóa đơn &amp; Bấm "Thanh toán ngay" (FR-25)</text>
+
+    <circle cx="370" cy="260" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="370" y="264" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">02</text>
+    
+<line x1="317" y1="260" x2="533" y2="260" stroke="#334155" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+<text x="425" y="253" fill="#1E3A8A" font-size="10.5" font-weight="600" text-anchor="middle">GET /api/invoices/{id}/payment-qr</text>
+
+    <circle cx="600" cy="280" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="600" y="284" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">03</text>
+    
+<line x1="547" y1="280" x2="973" y2="280" stroke="#334155" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+<text x="760" y="273" fill="#4338CA" font-size="10.5" font-weight="600" text-anchor="middle">SELECT InvoiceCode, TotalAmount FROM Invoices WHERE Id = @Id</text>
+
+    <circle cx="930" cy="310" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="930" y="314" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">04</text>
+    
+<line x1="973" y1="310" x2="547" y2="310" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowReturn)"/>
+<text x="760" y="303" fill="#334155" font-size="10" text-anchor="middle">Trả về thông tin hóa đơn (Mã, Số tiền, TK Chủ trọ)</text>
+
+    <circle cx="580" cy="335" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="580" y="339" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">05</text>
+    
+
+<path d="M 547 325 L 575 325 L 575 345 L 547 345" fill="none" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrowSelf)"/>
+<text x="585" y="333" fill="#1E3A8A" font-size="10.5" font-weight="600">Tạo URL mã VietQR chuẩn NAPAS247</text>
+<text x="585" y="347" fill="#475569" font-size="9.5">(Chứa STK, Số tiền = TotalAmount, Nội dung = InvoiceCode)</text>
+
+
+    <circle cx="370" cy="370" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="370" y="374" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">06</text>
+    
+<line x1="533" y1="370" x2="317" y2="370" stroke="#16A34A" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arrowGreen)"/>
+<text x="425" y="363" fill="#15803D" font-size="10.5" font-weight="600" text-anchor="middle">HTTP 200 OK { qrUrl, invoiceCode, totalAmount }</text>
+<line x1="303" y1="390" x2="100" y2="390" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowReturn)"/>
+<text x="200" y="385" fill="#0F766E" font-size="10" text-anchor="middle">Hiển thị giao diện quét mã VietQR sắc nét</text>
+
+<g transform="translate(30, 420)">
+    <rect x="0" y="0" width="1460" height="30" rx="5" fill="#059669" opacity="0.1"/>
+    <line x1="0" y1="15" x2="1460" y2="15" stroke="#34D399" stroke-width="1" stroke-dasharray="4,4"/>
+    <rect x="410" y="2" width="660" height="26" rx="13" fill="#047857" />
+    <text x="740" y="19" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="middle">== 2. CHUYỂN KHOẢN &amp; ĐỐI SOÁT TỰ ĐỘNG QUA SEPAY WEBHOOK 24/7 (FR-26, CR-01) ==</text>
+</g>
+
+
+    <circle cx="100" cy="465" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="100" y="469" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">07</text>
+    
+
+<path d="M 100 460 L 130 460 L 130 475 L 100 475" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+<text x="140" y="470" fill="#0F172A" font-size="10.5" font-weight="600">Tenant mở Mobile Banking, quét mã VietQR &amp; chuyển khoản</text>
+
+
+    <circle cx="680" cy="495" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="680" y="499" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">08</text>
+    
+<line x1="760" y1="495" x2="547" y2="495" stroke="#059669" stroke-width="2" marker-end="url(#arrowAsync)"/>
+<rect x="575" y="482" width="165" height="22" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+<text x="657" y="497" fill="#065F46" font-size="10.5" font-weight="700" text-anchor="middle">[Async Webhook] POST /sepay</text>
+
+    <circle cx="580" cy="520" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="580" y="524" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">09</text>
+    
+
+<path d="M 547 510 L 575 510 L 575 525 L 547 525" fill="none" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrowSelf)"/>
+<text x="585" y="520" fill="#1E3A8A" font-size="10">Xác thực Bearer ApiKey Header</text>
+
+
+    <circle cx="760" cy="540" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="760" y="544" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">10</text>
+    
+<line x1="547" y1="540" x2="973" y2="540" stroke="#334155" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+<text x="760" y="533" fill="#4338CA" font-size="10.5" font-weight="600" text-anchor="middle">SELECT Id FROM PaymentTransactions WHERE ExternalTransactionId = @SePayId</text>
+<line x1="973" y1="565" x2="547" y2="565" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowReturn)"/>
+<text x="760" y="560" fill="#334155" font-size="10" text-anchor="middle">Kết quả kiểm tra (Chưa tồn tại / Đã tồn tại)</text>
+
+<g transform="translate(420, 580)">
+    <!-- Main Alt Frame -->
+    <rect x="0" y="0" width="1050" height="395" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+    <path d="M 0 0 L 250 0 L 265 24 L 0 24 Z" fill="#059669" />
+    <text x="14" y="16" fill="#FFFFFF" font-size="11" font-weight="700">alt [2.1 Giao dịch hợp lệ &amp; Chưa từng xử lý]</text>
+
+    <!-- Branch 2.1 -->
+    <!-- Self: Parse code -->
+    <path d="M 127 35 L 155 35 L 155 50 L 127 50" fill="none" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrowSelf)"/>
+    <text x="165" y="44" fill="#1E3A8A" font-size="10.5" font-weight="600">Bóc tách InvoiceCode từ transaction_content (VD: HD202611A101)</text>
+
+    <!-- Query Invoice -->
+    <line x1="127" y1="65" x2="553" y2="65" stroke="#334155" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+    <text x="340" y="60" fill="#4338CA" font-size="10.5" font-weight="600" text-anchor="middle">SELECT * FROM Invoices WHERE InvoiceCode = @Code AND Status IN ('SENT', 'OVERDUE')</text>
+
+    <line x1="553" y1="90" x2="127" y2="90" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowReturn)"/>
+    <text x="340" y="85" fill="#15803D" font-size="10" text-anchor="middle">Tìm thấy Hóa đơn hợp lệ &amp; Số tiền khớp (amount_in &gt;= TotalAmount)</text>
+
+    <!-- Group: Transaction Update & AuditLog -->
+    <rect x="40" y="105" width="580" height="110" rx="6" fill="#F8FAFC" stroke="#4F46E5" stroke-width="1.2"/>
+    <rect x="40" y="105" width="280" height="20" rx="3" fill="#4F46E5"/>
+    <text x="48" y="119" fill="#FFFFFF" font-size="10.5" font-weight="600">group Cập nhật giao dịch &amp; AuditLog (NFR-11)</text>
+
+    <line x1="127" y1="135" x2="553" y2="135" stroke="#4F46E5" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+    <text x="340" y="130" fill="#312E81" font-size="10" text-anchor="middle">1. INSERT PaymentTransactions (ExternalTransactionId, InvoiceId, Amount...)</text>
+
+    <line x1="127" y1="155" x2="553" y2="155" stroke="#4F46E5" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+    <text x="340" y="150" fill="#312E81" font-size="10" text-anchor="middle">2. UPDATE Invoices SET Status='PAID', PaidAt=now(), PaymentMethod='SEPAY_VIETQR'</text>
+
+    <line x1="127" y1="175" x2="553" y2="175" stroke="#4F46E5" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+    <text x="340" y="170" fill="#312E81" font-size="10" text-anchor="middle">3. INSERT AuditLogs (Entity='Invoices', Action='PAYMENT_SEPAY', Old='SENT', New='PAID')</text>
+
+    <line x1="553" y1="195" x2="127" y2="195" stroke="#16A34A" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowGreen)"/>
+    <text x="340" y="190" fill="#15803D" font-size="10" text-anchor="middle">Hoàn tất Transaction DB trong 1 commit duy nhất</text>
+
+    <!-- Async Broadcast Event -->
+    <line x1="127" y1="230" x2="983" y2="230" stroke="#9333EA" stroke-width="2" marker-end="url(#arrowAsync)"/>
+    <text x="555" y="223" fill="#6B21A8" font-size="10.5" font-weight="700" text-anchor="middle">[Async Event] Broadcast PaymentSuccessEvent { invoiceCode, amount }</text>
+
+    <!-- NotifHub pushes to Tenant & Manager -->
+    <line x1="990" y1="250" x2="-310" y2="250" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowReturn)"/>
+    <text x="340" y="245" fill="#0F766E" font-size="10" text-anchor="middle">Bắn thông báo Mobile tới Tenant: "Hóa đơn đã được thanh toán thành công!"</text>
+
+    <line x1="990" y1="270" x2="780" y2="270" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowReturn)"/>
+    <text x="885" y="265" fill="#0F766E" font-size="9.5" text-anchor="middle">In-app alert Quản lý</text>
+
+    <!-- HTTP 200 to SePay -->
+    <line x1="127" y1="290" x2="333" y2="290" stroke="#16A34A" stroke-width="1.8" stroke-dasharray="6,3" marker-end="url(#arrowGreen)"/>
+    <rect x="180" y="280" width="100" height="20" rx="3" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+    <text x="230" y="294" fill="#15803D" font-size="10" font-weight="700" text-anchor="middle">HTTP 200 OK</text>
+    <text x="230" y="308" fill="#166534" font-size="9" text-anchor="middle">{ success: true, msg: "Reconciled" }</text>
+
+    <!-- Divider: ELSE 2.2 DUPLICATE -->
+    <line x1="0" y1="315" x2="1050" y2="315" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <path d="M 0 315 L 210 315 L 225 335 L 0 335 Z" fill="#D97706" />
+    <text x="14" y="329" fill="#FFFFFF" font-size="10" font-weight="700">[2.2 Webhook gửi lại trùng lặp]</text>
+
+    <line x1="127" y1="345" x2="333" y2="345" stroke="#D97706" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowReturn)"/>
+    <text x="230" y="340" fill="#B45309" font-size="10" font-weight="600" text-anchor="middle">HTTP 200 OK { message: "Already processed" } (Bỏ qua cộng tiền)</text>
+
+    <!-- Divider: ELSE 2.3 INVALID -->
+    <line x1="0" y1="355" x2="1050" y2="355" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <path d="M 0 355 L 200 355 L 215 375 L 0 375 Z" fill="#DC2626" />
+    <text x="14" y="369" fill="#FFFFFF" font-size="10" font-weight="700">[2.3 Sai mã hoặc thiếu tiền]</text>
+
+    <line x1="127" y1="385" x2="553" y2="385" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+    <text x="340" y="380" fill="#B91C1C" font-size="10" text-anchor="middle">INSERT UnresolvedTransactions (Lưu vết chờ đối soát thủ công)</text>
+</g>
+
+
+    <circle cx="580" cy="620" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="580" y="624" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">11</text>
+    
+
+    <circle cx="760" cy="645" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="760" y="649" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">12</text>
+    
+
+    <circle cx="760" cy="720" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="760" y="724" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">13</text>
+    
+
+    <circle cx="980" cy="810" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="980" y="814" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">14</text>
+    
+
+    <circle cx="650" cy="870" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="650" y="874" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">15</text>
+    
+
+    <circle cx="650" cy="925" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="650" y="929" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">16</text>
+    
+
+<g transform="translate(30, 1030)">
+    <rect x="0" y="0" width="1460" height="30" rx="5" fill="#3B82F6" opacity="0.1"/>
+    <line x1="0" y1="15" x2="1460" y2="15" stroke="#93C5FD" stroke-width="1" stroke-dasharray="4,4"/>
+    <rect x="470" y="2" width="540" height="26" rx="13" fill="#1D4ED8" />
+    <text x="740" y="19" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="middle">== 3. LUỒNG PHỤ THU TIỀN MẶT TRỰC TIẾP (CASH - FR-25) ==</text>
+</g>
+
+
+    <circle cx="650" cy="1075" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="650" y="1079" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">17</text>
+    
+<line x1="100" y1="1075" x2="1193" y2="1075" stroke="#334155" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+<text x="650" y="1068" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Tenant nộp tiền mặt trực tiếp cho Quản lý tại phòng ban quản trị</text>
+
+    <circle cx="750" cy="1100" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="750" y="1104" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">18</text>
+    
+<line x1="1200" y1="1100" x2="317" y2="1100" stroke="#334155" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+<text x="750" y="1093" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Quản lý bấm "Xác nhận thu tiền mặt" trên App Quản lý (FR-25)</text>
+
+    <circle cx="425" cy="1125" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="425" y="1129" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">19</text>
+    
+<line x1="317" y1="1125" x2="533" y2="1125" stroke="#334155" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+<text x="425" y="1118" fill="#1E3A8A" font-size="10.5" font-weight="600" text-anchor="middle">POST /api/invoices/{id}/cash-payment</text>
+
+<g transform="translate(480, 1145)">
+    <rect x="0" y="0" width="560" height="90" rx="6" fill="#F8FAFC" stroke="#4F46E5" stroke-width="1.2"/>
+    <rect x="0" y="0" width="260" height="20" rx="3" fill="#4F46E5"/>
+    <text x="8" y="14" fill="#FFFFFF" font-size="10.5" font-weight="600">group Thu tiền mặt &amp; Ghi vết AuditLog</text>
+
+    <line x1="67" y1="35" x2="493" y2="35" stroke="#4F46E5" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+    <text x="280" y="30" fill="#312E81" font-size="10" text-anchor="middle">1. UPDATE Invoices SET Status='PAID', PaymentMethod='CASH'</text>
+
+    <line x1="67" y1="55" x2="493" y2="55" stroke="#4F46E5" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+    <text x="280" y="50" fill="#312E81" font-size="10" text-anchor="middle">2. INSERT PaymentTransactions (Method='CASH', InvoiceId, Amount)</text>
+
+    <line x1="67" y1="75" x2="493" y2="75" stroke="#4F46E5" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+    <text x="280" y="70" fill="#312E81" font-size="10" text-anchor="middle">3. INSERT AuditLogs (Action='PAYMENT_CASH', UserId=ManagerId) (NFR-11)</text>
+</g>
+
+
+    <circle cx="760" cy="1190" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="760" y="1194" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">20</text>
+    
+
+    <circle cx="425" cy="1260" r="11" fill="#1E293B" filter="url(#badgeShadow)"/>
+    <text x="425" y="1264" fill="#2DD4BF" font-size="10" font-weight="800" text-anchor="middle">21</text>
+    
+<line x1="533" y1="1260" x2="317" y2="1260" stroke="#16A34A" stroke-width="1.8" stroke-dasharray="6,3" marker-end="url(#arrowGreen)"/>
+<text x="425" y="1253" fill="#15803D" font-size="10.5" font-weight="700" text-anchor="middle">HTTP 200 OK { status: 'PAID', method: 'CASH' }</text>
+<line x1="317" y1="1285" x2="1193" y2="1285" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowReturn)"/>
+<text x="750" y="1280" fill="#0D9488" font-size="10.5" text-anchor="middle">Hiển thị biên lai xác nhận thu tiền mặt thành công cho Quản lý</text>
+
+<g transform="translate(30, 1410)">
+    <rect x="0" y="0" width="1460" height="30" rx="4" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="15" y="19" fill="#64748B" font-size="11">MBHMS Architecture Standard • Tích hợp Cổng SePay VietQR (CR-01) • Chống trùng tiền ExternalTransactionId • Ghi vết AuditLogs (NFR-11)</text>
+    <text x="1445" y="19" fill="#0D9488" font-size="11" font-weight="600" text-anchor="end">Trạng thái: ĐÃ DUYỆT (PASS DoD)</text>
+</g>
+
+</svg>

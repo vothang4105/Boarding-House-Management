@@ -1,0 +1,657 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_MonthlyBilling"
+                  targetNamespace="http://mbhms.local/bpmn/monthly-billing">
+  <bpmn:collaboration id="Collaboration_MonthlyBilling">
+    <bpmn:participant id="Participant_MBHMS_Billing"
+                      name="Quy trình Chốt Chỉ số Điện Offline, Sinh Hóa đơn &amp; Thanh toán SePay VietQR (MBHMS)"
+                      processRef="Process_MonthlyBilling" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_MonthlyBilling" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Billing">
+      <bpmn:lane id="Lane_Staff" name="Quản lý / Chủ trọ (Manager/Owner - BR-14)">
+        <bpmn:flowNodeRef>Start_ElecPeriod</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_InputElectricity</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_NetworkStatus</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SaveDexieOffline</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ConfirmAbnormal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ReviewDrafts</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_HasExtraFee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PublishInvoices</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ConfirmCash</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ManualReconcile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_ManualReconcile</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_System" name="Hệ thống MBHMS (API &amp; Hangfire Cronjob)">
+        <bpmn:flowNodeRef>Task_CalcKwh</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_AbnormalCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Timer_Day28</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Generate64Invoices</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AddExtraFeeAudit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_MarkSent</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_NotifySplit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Msg_SendEmailInvoice</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Msg_SendInAppInvoice</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_NotifyJoin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PaidCash</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_PaidCash</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_VerifyWebhook</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_WebhookResult</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PaidSePay</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_PaidSePay</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_IgnoreDuplicate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_IgnoreDuplicate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Timer_AfterDay5</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_StillUnpaid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_AlreadyPaidSkip</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_MarkOverdue</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Timer_Overdue3Days</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Msg_SendDebtReminder</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_OverdueNotified</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Tenant" name="Khách thuê (Tenant)">
+        <bpmn:flowNodeRef>Task_ViewInvoicePDF</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_PaymentMethod</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ScanVietQR</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_SePay" name="Cổng SePay (VietQR &amp; Webhook - CR-01)">
+        <bpmn:flowNodeRef>Msg_SePayWebhook</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <!-- Chặng 1: Nhập Chỉ số Điện Offline-first -->
+    <bpmn:startEvent id="Start_ElecPeriod" name="Cuối tháng ghi chỉ số điện">
+      <bpmn:outgoing>Flow_01</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:userTask id="Task_InputElectricity" name="Nhập chỉ số điện (NewIndex &gt;= OldIndex) &amp; Ảnh đồng hồ (FR-15, BR-14)">
+      <bpmn:incoming>Flow_01</bpmn:incoming>
+      <bpmn:outgoing>Flow_02</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:exclusiveGateway id="Gw_NetworkStatus" name="Trạng thái mạng? (NFR-09)">
+      <bpmn:incoming>Flow_02</bpmn:incoming>
+      <bpmn:outgoing>Flow_Offline</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Online</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="Task_SaveDexieOffline" name="Lưu IndexedDB (Dexie.js) kèm ClientSyncId &amp; Auto-Sync khi có mạng (FR-18, NFR-09)">
+      <bpmn:incoming>Flow_Offline</bpmn:incoming>
+      <bpmn:outgoing>Flow_SyncToCalc</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="Task_CalcKwh" name="Lưu ElectricityReadings &amp; Tính UsageKwh = New - Old (FR-16)">
+      <bpmn:incoming>Flow_Online</bpmn:incoming>
+      <bpmn:incoming>Flow_SyncToCalc</bpmn:incoming>
+      <bpmn:outgoing>Flow_03</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Gw_AbnormalCheck" name="Tăng &gt; 200% TB 3 tháng? (FR-17)">
+      <bpmn:incoming>Flow_03</bpmn:incoming>
+      <bpmn:outgoing>Flow_IsAbnormal</bpmn:outgoing>
+      <bpmn:outgoing>Flow_NormalElec</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:userTask id="Task_ConfirmAbnormal" name="Bật cờ IsAbnormal &amp; Manager xác nhận lại chỉ số (FR-17)">
+      <bpmn:incoming>Flow_IsAbnormal</bpmn:incoming>
+      <bpmn:outgoing>Flow_AbnormalToDay28</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- Chặng 2: Tự động Sinh & Gửi Hóa đơn -->
+    <bpmn:intermediateCatchEvent id="Timer_Day28" name="00:00 Ngày 28 (Asia/Ho_Chi_Minh - BR-07, NFR-13)">
+      <bpmn:incoming>Flow_NormalElec</bpmn:incoming>
+      <bpmn:incoming>Flow_AbnormalToDay28</bpmn:incoming>
+      <bpmn:outgoing>Flow_04</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_Day28" />
+    </bpmn:intermediateCatchEvent>
+
+    <bpmn:serviceTask id="Task_Generate64Invoices" name="Cronjob sinh 64 HĐ (&lt; 30s - NFR-02): Snapshot Phòng, Điện 3.5k, Nước 100k, Net 50k, Rác 20k, Xe 100k -&gt; DRAFT (FR-21, FR-22, BR-01..05)">
+      <bpmn:incoming>Flow_04</bpmn:incoming>
+      <bpmn:outgoing>Flow_05</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:userTask id="Task_ReviewDrafts" name="Kiểm tra hóa đơn nháp (Status = DRAFT)">
+      <bpmn:incoming>Flow_05</bpmn:incoming>
+      <bpmn:outgoing>Flow_06</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:exclusiveGateway id="Gw_HasExtraFee" name="Có phát sinh phụ thu/giảm trừ? (FR-23)">
+      <bpmn:incoming>Flow_06</bpmn:incoming>
+      <bpmn:outgoing>Flow_AddFeeYes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AddFeeNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="Task_AddExtraFeeAudit" name="Lưu InvoiceExtraFees, cập nhật TotalAmount &amp; Ghi AuditLogs (FR-23, NFR-11)">
+      <bpmn:incoming>Flow_AddFeeYes</bpmn:incoming>
+      <bpmn:outgoing>Flow_FeeToPublish</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:userTask id="Task_PublishInvoices" name="Xác nhận phát hành hóa đơn hàng loạt (FR-24)">
+      <bpmn:incoming>Flow_AddFeeNo</bpmn:incoming>
+      <bpmn:incoming>Flow_FeeToPublish</bpmn:incoming>
+      <bpmn:outgoing>Flow_07</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="Task_MarkSent" name="Đổi Invoices.Status = SENT (DueDate = Ngày 05 - BR-08, FR-27)">
+      <bpmn:incoming>Flow_07</bpmn:incoming>
+      <bpmn:outgoing>Flow_08</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:parallelGateway id="Gw_NotifySplit" name="Phát thông báo &amp; theo dõi quá hạn">
+      <bpmn:incoming>Flow_08</bpmn:incoming>
+      <bpmn:outgoing>Flow_BranchEmail</bpmn:outgoing>
+      <bpmn:outgoing>Flow_BranchInApp</bpmn:outgoing>
+      <bpmn:outgoing>Flow_BranchOverdueTimer</bpmn:outgoing>
+    </bpmn:parallelGateway>
+
+    <bpmn:intermediateThrowEvent id="Msg_SendEmailInvoice" name="Gửi Email Hóa đơn qua Resend (FR-24, FR-37)">
+      <bpmn:incoming>Flow_BranchEmail</bpmn:incoming>
+      <bpmn:outgoing>Flow_JoinEmail</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_EmailInvoice" />
+    </bpmn:intermediateThrowEvent>
+
+    <bpmn:intermediateThrowEvent id="Msg_SendInAppInvoice" name="Bắn In-app Notification (FR-36)">
+      <bpmn:incoming>Flow_BranchInApp</bpmn:incoming>
+      <bpmn:outgoing>Flow_JoinInApp</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_InAppInvoice" />
+    </bpmn:intermediateThrowEvent>
+
+    <bpmn:parallelGateway id="Gw_NotifyJoin" name="Đồng bộ gửi">
+      <bpmn:incoming>Flow_JoinEmail</bpmn:incoming>
+      <bpmn:incoming>Flow_JoinInApp</bpmn:incoming>
+      <bpmn:outgoing>Flow_09</bpmn:outgoing>
+    </bpmn:parallelGateway>
+
+    <!-- Chặng 3: Thanh toán & Xử lý Quá hạn -->
+    <bpmn:userTask id="Task_ViewInvoicePDF" name="Nhận thông báo &amp; Mở xem hóa đơn (In/Xuất PDF VNĐ - FR-29, NFR-12)">
+      <bpmn:incoming>Flow_09</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:exclusiveGateway id="Gw_PaymentMethod" name="Phương thức thanh toán? (FR-25, CR-01)">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_PayVietQR</bpmn:outgoing>
+      <bpmn:outgoing>Flow_PayCash</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:userTask id="Task_ScanVietQR" name="Quét mã SePay VietQR động (gắn InvoiceCode - FR-25)">
+      <bpmn:incoming>Flow_PayVietQR</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToSePay</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:intermediateThrowEvent id="Msg_SePayWebhook" name="SePay phát hiện tiền vào &amp; Bắn Webhook POST /api/webhooks/sepay (CR-01)">
+      <bpmn:incoming>Flow_ToSePay</bpmn:incoming>
+      <bpmn:outgoing>Flow_WebhookToVerify</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_SePayWebhook" />
+    </bpmn:intermediateThrowEvent>
+
+    <bpmn:serviceTask id="Task_VerifyWebhook" name="Xác thực API Key, kiểm tra UNIQUE ExternalTransactionId &amp; Đối chiếu số tiền (FR-26)">
+      <bpmn:incoming>Flow_WebhookToVerify</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Gw_WebhookResult" name="Kết quả đối soát?">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_WebhookValid</bpmn:outgoing>
+      <bpmn:outgoing>Flow_WebhookDup</bpmn:outgoing>
+      <bpmn:outgoing>Flow_WebhookInvalid</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="Task_PaidSePay" name="Lưu PaymentTransactions, Đổi PAID (SEPAY_VIETQR), Ghi AuditLogs &amp; Báo xác nhận (FR-27, NFR-11)">
+      <bpmn:incoming>Flow_WebhookValid</bpmn:incoming>
+      <bpmn:outgoing>Flow_EndSePay</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_PaidSePay" name="Hoàn tất thanh toán SePay">
+      <bpmn:incoming>Flow_EndSePay</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:serviceTask id="Task_IgnoreDuplicate" name="Bỏ qua cộng tiền &amp; Trả HTTP 200 OK (Idempotent)">
+      <bpmn:incoming>Flow_WebhookDup</bpmn:incoming>
+      <bpmn:outgoing>Flow_EndDup</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_IgnoreDuplicate" name="Kết thúc (Đã xử lý trước đó)">
+      <bpmn:incoming>Flow_EndDup</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:userTask id="Task_ManualReconcile" name="Lưu giao dịch treo để Manager/Owner xử lý thủ công">
+      <bpmn:incoming>Flow_WebhookInvalid</bpmn:incoming>
+      <bpmn:outgoing>Flow_EndManual</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_ManualReconcile" name="Hoàn tất đối soát thủ công">
+      <bpmn:incoming>Flow_EndManual</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:userTask id="Task_ConfirmCash" name="Thu tiền &amp; Bấm xác nhận 'Đã đóng tiền mặt' (FR-25)">
+      <bpmn:incoming>Flow_PayCash</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToPaidCash</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="Task_PaidCash" name="Đổi PAID (CASH), Lưu PaymentTransactions &amp; Ghi AuditLogs (NFR-11)">
+      <bpmn:incoming>Flow_ToPaidCash</bpmn:incoming>
+      <bpmn:outgoing>Flow_EndCash</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_PaidCash" name="Hoàn tất thu tiền mặt">
+      <bpmn:incoming>Flow_EndCash</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- Overdue Timer Branch -->
+    <bpmn:intermediateCatchEvent id="Timer_AfterDay5" name="Sau 23:59 Ngày 05 tháng sau (UTC+7 - BR-08)">
+      <bpmn:incoming>Flow_BranchOverdueTimer</bpmn:incoming>
+      <bpmn:outgoing>Flow_CheckUnpaid</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_AfterDay5" />
+    </bpmn:intermediateCatchEvent>
+
+    <bpmn:exclusiveGateway id="Gw_StillUnpaid" name="Hóa đơn vẫn là SENT?">
+      <bpmn:incoming>Flow_CheckUnpaid</bpmn:incoming>
+      <bpmn:outgoing>Flow_UnpaidYes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_UnpaidNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:endEvent id="End_AlreadyPaidSkip" name="Đã thanh toán đúng hạn">
+      <bpmn:incoming>Flow_UnpaidNo</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:serviceTask id="Task_MarkOverdue" name="Đổi Invoices.Status = OVERDUE (Không phạt lãi v1.0 - FR-28, BR-09)">
+      <bpmn:incoming>Flow_UnpaidYes</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToOverdue3Days</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:intermediateCatchEvent id="Timer_Overdue3Days" name="Quá hạn 3 ngày (FR-37)">
+      <bpmn:incoming>Flow_ToOverdue3Days</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToDebtEmail</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_Overdue3Days" />
+    </bpmn:intermediateCatchEvent>
+
+    <bpmn:intermediateThrowEvent id="Msg_SendDebtReminder" name="Tự động gửi Email nhắc nợ Khách thuê (FR-37)">
+      <bpmn:incoming>Flow_ToDebtEmail</bpmn:incoming>
+      <bpmn:outgoing>Flow_EndOverdue</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_DebtReminder" />
+    </bpmn:intermediateThrowEvent>
+
+    <bpmn:endEvent id="End_OverdueNotified" name="Kết thúc xử lý quá hạn">
+      <bpmn:incoming>Flow_EndOverdue</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- Sequence Flows -->
+    <bpmn:sequenceFlow id="Flow_01" sourceRef="Start_ElecPeriod" targetRef="Task_InputElectricity" />
+    <bpmn:sequenceFlow id="Flow_02" sourceRef="Task_InputElectricity" targetRef="Gw_NetworkStatus" />
+    <bpmn:sequenceFlow id="Flow_Offline" name="Offline" sourceRef="Gw_NetworkStatus" targetRef="Task_SaveDexieOffline" />
+    <bpmn:sequenceFlow id="Flow_Online" name="Online" sourceRef="Gw_NetworkStatus" targetRef="Task_CalcKwh" />
+    <bpmn:sequenceFlow id="Flow_SyncToCalc" name="Auto-Sync" sourceRef="Task_SaveDexieOffline" targetRef="Task_CalcKwh" />
+    <bpmn:sequenceFlow id="Flow_03" sourceRef="Task_CalcKwh" targetRef="Gw_AbnormalCheck" />
+    <bpmn:sequenceFlow id="Flow_IsAbnormal" name="&gt; 200%" sourceRef="Gw_AbnormalCheck" targetRef="Task_ConfirmAbnormal" />
+    <bpmn:sequenceFlow id="Flow_NormalElec" name="Bình thường" sourceRef="Gw_AbnormalCheck" targetRef="Timer_Day28" />
+    <bpmn:sequenceFlow id="Flow_AbnormalToDay28" sourceRef="Task_ConfirmAbnormal" targetRef="Timer_Day28" />
+    <bpmn:sequenceFlow id="Flow_04" sourceRef="Timer_Day28" targetRef="Task_Generate64Invoices" />
+    <bpmn:sequenceFlow id="Flow_05" sourceRef="Task_Generate64Invoices" targetRef="Task_ReviewDrafts" />
+    <bpmn:sequenceFlow id="Flow_06" sourceRef="Task_ReviewDrafts" targetRef="Gw_HasExtraFee" />
+    <bpmn:sequenceFlow id="Flow_AddFeeYes" name="Có phát sinh" sourceRef="Gw_HasExtraFee" targetRef="Task_AddExtraFeeAudit" />
+    <bpmn:sequenceFlow id="Flow_AddFeeNo" name="Không" sourceRef="Gw_HasExtraFee" targetRef="Task_PublishInvoices" />
+    <bpmn:sequenceFlow id="Flow_FeeToPublish" sourceRef="Task_AddExtraFeeAudit" targetRef="Task_PublishInvoices" />
+    <bpmn:sequenceFlow id="Flow_07" sourceRef="Task_PublishInvoices" targetRef="Task_MarkSent" />
+    <bpmn:sequenceFlow id="Flow_08" sourceRef="Task_MarkSent" targetRef="Gw_NotifySplit" />
+    <bpmn:sequenceFlow id="Flow_BranchEmail" sourceRef="Gw_NotifySplit" targetRef="Msg_SendEmailInvoice" />
+    <bpmn:sequenceFlow id="Flow_BranchInApp" sourceRef="Gw_NotifySplit" targetRef="Msg_SendInAppInvoice" />
+    <bpmn:sequenceFlow id="Flow_BranchOverdueTimer" sourceRef="Gw_NotifySplit" targetRef="Timer_AfterDay5" />
+    <bpmn:sequenceFlow id="Flow_JoinEmail" sourceRef="Msg_SendEmailInvoice" targetRef="Gw_NotifyJoin" />
+    <bpmn:sequenceFlow id="Flow_JoinInApp" sourceRef="Msg_SendInAppInvoice" targetRef="Gw_NotifyJoin" />
+    <bpmn:sequenceFlow id="Flow_09" sourceRef="Gw_NotifyJoin" targetRef="Task_ViewInvoicePDF" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Task_ViewInvoicePDF" targetRef="Gw_PaymentMethod" />
+    <bpmn:sequenceFlow id="Flow_PayVietQR" name="SePay VietQR" sourceRef="Gw_PaymentMethod" targetRef="Task_ScanVietQR" />
+    <bpmn:sequenceFlow id="Flow_PayCash" name="Tiền mặt" sourceRef="Gw_PaymentMethod" targetRef="Task_ConfirmCash" />
+    <bpmn:sequenceFlow id="Flow_ToSePay" sourceRef="Task_ScanVietQR" targetRef="Msg_SePayWebhook" />
+    <bpmn:sequenceFlow id="Flow_WebhookToVerify" sourceRef="Msg_SePayWebhook" targetRef="Task_VerifyWebhook" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Task_VerifyWebhook" targetRef="Gw_WebhookResult" />
+    <bpmn:sequenceFlow id="Flow_WebhookValid" name="Hợp lệ &amp; Đủ tiền" sourceRef="Gw_WebhookResult" targetRef="Task_PaidSePay" />
+    <bpmn:sequenceFlow id="Flow_EndSePay" sourceRef="Task_PaidSePay" targetRef="End_PaidSePay" />
+    <bpmn:sequenceFlow id="Flow_WebhookDup" name="Trùng ExternalTransactionId" sourceRef="Gw_WebhookResult" targetRef="Task_IgnoreDuplicate" />
+    <bpmn:sequenceFlow id="Flow_EndDup" sourceRef="Task_IgnoreDuplicate" targetRef="End_IgnoreDuplicate" />
+    <bpmn:sequenceFlow id="Flow_WebhookInvalid" name="Thiếu tiền / Sai mã" sourceRef="Gw_WebhookResult" targetRef="Task_ManualReconcile" />
+    <bpmn:sequenceFlow id="Flow_EndManual" sourceRef="Task_ManualReconcile" targetRef="End_ManualReconcile" />
+    <bpmn:sequenceFlow id="Flow_ToPaidCash" sourceRef="Task_ConfirmCash" targetRef="Task_PaidCash" />
+    <bpmn:sequenceFlow id="Flow_EndCash" sourceRef="Task_PaidCash" targetRef="End_PaidCash" />
+    <bpmn:sequenceFlow id="Flow_CheckUnpaid" sourceRef="Timer_AfterDay5" targetRef="Gw_StillUnpaid" />
+    <bpmn:sequenceFlow id="Flow_UnpaidNo" name="Đã trả (PAID)" sourceRef="Gw_StillUnpaid" targetRef="End_AlreadyPaidSkip" />
+    <bpmn:sequenceFlow id="Flow_UnpaidYes" name="Chưa trả (SENT)" sourceRef="Gw_StillUnpaid" targetRef="Task_MarkOverdue" />
+    <bpmn:sequenceFlow id="Flow_ToOverdue3Days" sourceRef="Task_MarkOverdue" targetRef="Timer_Overdue3Days" />
+    <bpmn:sequenceFlow id="Flow_ToDebtEmail" sourceRef="Timer_Overdue3Days" targetRef="Msg_SendDebtReminder" />
+    <bpmn:sequenceFlow id="Flow_EndOverdue" sourceRef="Msg_SendDebtReminder" targetRef="End_OverdueNotified" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_MonthlyBilling">
+    <bpmndi:BPMNPlane id="BPMNPlane_MonthlyBilling" bpmnElement="Collaboration_MonthlyBilling">
+      <bpmndi:BPMNShape id="Shape_Participant_Billing" bpmnElement="Participant_MBHMS_Billing" isHorizontal="true">
+        <dc:Bounds x="30" y="100" width="3280" height="1060" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Staff" bpmnElement="Lane_Staff" isHorizontal="true">
+        <dc:Bounds x="70" y="100" width="3240" height="250" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_System" bpmnElement="Lane_System" isHorizontal="true">
+        <dc:Bounds x="70" y="350" width="3240" height="440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Tenant" bpmnElement="Lane_Tenant" isHorizontal="true">
+        <dc:Bounds x="70" y="790" width="3240" height="190" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_SePay" bpmnElement="Lane_SePay" isHorizontal="true">
+        <dc:Bounds x="70" y="980" width="3240" height="180" />
+      </bpmndi:BPMNShape>
+
+      <!-- Nodes Bounds -->
+      <bpmndi:BPMNShape id="Shape_Start_ElecPeriod" bpmnElement="Start_ElecPeriod">
+        <dc:Bounds x="175" y="177" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_InputElectricity" bpmnElement="Task_InputElectricity">
+        <dc:Bounds x="245" y="160" width="175" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_NetworkStatus" bpmnElement="Gw_NetworkStatus" isMarkerVisible="true">
+        <dc:Bounds x="465" y="170" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SaveDexieOffline" bpmnElement="Task_SaveDexieOffline">
+        <dc:Bounds x="405" y="265" width="185" height="62" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CalcKwh" bpmnElement="Task_CalcKwh">
+        <dc:Bounds x="630" y="385" width="175" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_AbnormalCheck" bpmnElement="Gw_AbnormalCheck" isMarkerVisible="true">
+        <dc:Bounds x="850" y="394" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ConfirmAbnormal" bpmnElement="Task_ConfirmAbnormal">
+        <dc:Bounds x="795" y="170" width="170" height="66" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Timer_Day28" bpmnElement="Timer_Day28">
+        <dc:Bounds x="1025" y="401" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Generate64Invoices" bpmnElement="Task_Generate64Invoices">
+        <dc:Bounds x="1105" y="378" width="215" height="82" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ReviewDrafts" bpmnElement="Task_ReviewDrafts">
+        <dc:Bounds x="1355" y="165" width="170" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_HasExtraFee" bpmnElement="Gw_HasExtraFee" isMarkerVisible="true">
+        <dc:Bounds x="1570" y="174" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_AddExtraFeeAudit" bpmnElement="Task_AddExtraFeeAudit">
+        <dc:Bounds x="1505" y="385" width="180" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PublishInvoices" bpmnElement="Task_PublishInvoices">
+        <dc:Bounds x="1720" y="165" width="170" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_MarkSent" bpmnElement="Task_MarkSent">
+        <dc:Bounds x="1720" y="385" width="170" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_NotifySplit" bpmnElement="Gw_NotifySplit">
+        <dc:Bounds x="1925" y="394" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Msg_SendEmailInvoice" bpmnElement="Msg_SendEmailInvoice">
+        <dc:Bounds x="2020" y="365" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Msg_SendInAppInvoice" bpmnElement="Msg_SendInAppInvoice">
+        <dc:Bounds x="2020" y="445" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_NotifyJoin" bpmnElement="Gw_NotifyJoin">
+        <dc:Bounds x="2105" y="394" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ViewInvoicePDF" bpmnElement="Task_ViewInvoicePDF">
+        <dc:Bounds x="2040" y="845" width="185" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_PaymentMethod" bpmnElement="Gw_PaymentMethod" isMarkerVisible="true">
+        <dc:Bounds x="2270" y="855" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ScanVietQR" bpmnElement="Task_ScanVietQR">
+        <dc:Bounds x="2365" y="845" width="180" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Msg_SePayWebhook" bpmnElement="Msg_SePayWebhook">
+        <dc:Bounds x="2437" y="1040" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_VerifyWebhook" bpmnElement="Task_VerifyWebhook">
+        <dc:Bounds x="2555" y="510" width="190" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_WebhookResult" bpmnElement="Gw_WebhookResult" isMarkerVisible="true">
+        <dc:Bounds x="2785" y="520" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PaidSePay" bpmnElement="Task_PaidSePay">
+        <dc:Bounds x="2885" y="450" width="205" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_PaidSePay" bpmnElement="End_PaidSePay">
+        <dc:Bounds x="3135" y="467" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_IgnoreDuplicate" bpmnElement="Task_IgnoreDuplicate">
+        <dc:Bounds x="2885" y="540" width="205" height="58" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_IgnoreDuplicate" bpmnElement="End_IgnoreDuplicate">
+        <dc:Bounds x="3135" y="551" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ManualReconcile" bpmnElement="Task_ManualReconcile">
+        <dc:Bounds x="2720" y="210" width="185" height="66" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_ManualReconcile" bpmnElement="End_ManualReconcile">
+        <dc:Bounds x="2950" y="225" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ConfirmCash" bpmnElement="Task_ConfirmCash">
+        <dc:Bounds x="2365" y="165" width="180" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PaidCash" bpmnElement="Task_PaidCash">
+        <dc:Bounds x="2560" y="378" width="185" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_PaidCash" bpmnElement="End_PaidCash">
+        <dc:Bounds x="2795" y="394" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Timer_AfterDay5" bpmnElement="Timer_AfterDay5">
+        <dc:Bounds x="1932" y="672" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_StillUnpaid" bpmnElement="Gw_StillUnpaid" isMarkerVisible="true">
+        <dc:Bounds x="2025" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_AlreadyPaidSkip" bpmnElement="End_AlreadyPaidSkip">
+        <dc:Bounds x="2032" y="735" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_MarkOverdue" bpmnElement="Task_MarkOverdue">
+        <dc:Bounds x="2135" y="656" width="190" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Timer_Overdue3Days" bpmnElement="Timer_Overdue3Days">
+        <dc:Bounds x="2375" y="672" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Msg_SendDebtReminder" bpmnElement="Msg_SendDebtReminder">
+        <dc:Bounds x="2465" y="672" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_OverdueNotified" bpmnElement="End_OverdueNotified">
+        <dc:Bounds x="2555" y="672" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <!-- Sequence Flow Edges -->
+      <bpmndi:BPMNEdge id="Edge_B2_Flow01" bpmnElement="Flow_01">
+        <di:waypoint x="211" y="195" />
+        <di:waypoint x="245" y="195" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Flow02" bpmnElement="Flow_02">
+        <di:waypoint x="420" y="195" />
+        <di:waypoint x="465" y="195" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Offline" bpmnElement="Flow_Offline">
+        <di:waypoint x="490" y="220" />
+        <di:waypoint x="490" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Online" bpmnElement="Flow_Online">
+        <di:waypoint x="515" y="195" />
+        <di:waypoint x="717" y="195" />
+        <di:waypoint x="717" y="385" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_SyncToCalc" bpmnElement="Flow_SyncToCalc">
+        <di:waypoint x="590" y="296" />
+        <di:waypoint x="665" y="296" />
+        <di:waypoint x="665" y="385" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Flow03" bpmnElement="Flow_03">
+        <di:waypoint x="805" y="419" />
+        <di:waypoint x="850" y="419" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_IsAbnormal" bpmnElement="Flow_IsAbnormal">
+        <di:waypoint x="875" y="394" />
+        <di:waypoint x="875" y="236" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_NormalElec" bpmnElement="Flow_NormalElec">
+        <di:waypoint x="900" y="419" />
+        <di:waypoint x="1025" y="419" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_AbnormalToDay28" bpmnElement="Flow_AbnormalToDay28">
+        <di:waypoint x="965" y="203" />
+        <di:waypoint x="1043" y="203" />
+        <di:waypoint x="1043" y="401" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Flow04" bpmnElement="Flow_04">
+        <di:waypoint x="1061" y="419" />
+        <di:waypoint x="1105" y="419" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Flow05" bpmnElement="Flow_05">
+        <di:waypoint x="1320" y="419" />
+        <di:waypoint x="1338" y="419" />
+        <di:waypoint x="1338" y="199" />
+        <di:waypoint x="1355" y="199" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Flow06" bpmnElement="Flow_06">
+        <di:waypoint x="1525" y="199" />
+        <di:waypoint x="1570" y="199" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_AddFeeYes" bpmnElement="Flow_AddFeeYes">
+        <di:waypoint x="1595" y="224" />
+        <di:waypoint x="1595" y="385" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_AddFeeNo" bpmnElement="Flow_AddFeeNo">
+        <di:waypoint x="1620" y="199" />
+        <di:waypoint x="1720" y="199" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_FeeToPublish" bpmnElement="Flow_FeeToPublish">
+        <di:waypoint x="1685" y="419" />
+        <di:waypoint x="1700" y="419" />
+        <di:waypoint x="1700" y="199" />
+        <di:waypoint x="1720" y="199" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Flow07" bpmnElement="Flow_07">
+        <di:waypoint x="1805" y="233" />
+        <di:waypoint x="1805" y="385" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Flow08" bpmnElement="Flow_08">
+        <di:waypoint x="1890" y="419" />
+        <di:waypoint x="1925" y="419" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_BranchEmail" bpmnElement="Flow_BranchEmail">
+        <di:waypoint x="1950" y="394" />
+        <di:waypoint x="1950" y="383" />
+        <di:waypoint x="2020" y="383" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_BranchInApp" bpmnElement="Flow_BranchInApp">
+        <di:waypoint x="1950" y="444" />
+        <di:waypoint x="1950" y="463" />
+        <di:waypoint x="2020" y="463" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_BranchOverdue" bpmnElement="Flow_BranchOverdueTimer">
+        <di:waypoint x="1950" y="444" />
+        <di:waypoint x="1950" y="672" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_JoinEmail" bpmnElement="Flow_JoinEmail">
+        <di:waypoint x="2056" y="383" />
+        <di:waypoint x="2130" y="383" />
+        <di:waypoint x="2130" y="394" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_JoinInApp" bpmnElement="Flow_JoinInApp">
+        <di:waypoint x="2056" y="463" />
+        <di:waypoint x="2130" y="463" />
+        <di:waypoint x="2130" y="444" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Flow09" bpmnElement="Flow_09">
+        <di:waypoint x="2130" y="444" />
+        <di:waypoint x="2130" y="845" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Flow10" bpmnElement="Flow_10">
+        <di:waypoint x="2225" y="880" />
+        <di:waypoint x="2270" y="880" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_PayVietQR" bpmnElement="Flow_PayVietQR">
+        <di:waypoint x="2320" y="880" />
+        <di:waypoint x="2365" y="880" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_PayCash" bpmnElement="Flow_PayCash">
+        <di:waypoint x="2295" y="855" />
+        <di:waypoint x="2295" y="199" />
+        <di:waypoint x="2365" y="199" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_ToSePay" bpmnElement="Flow_ToSePay">
+        <di:waypoint x="2455" y="915" />
+        <di:waypoint x="2455" y="1040" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_WebhookToVerify" bpmnElement="Flow_WebhookToVerify">
+        <di:waypoint x="2473" y="1058" />
+        <di:waypoint x="2650" y="1058" />
+        <di:waypoint x="2650" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_Flow11" bpmnElement="Flow_11">
+        <di:waypoint x="2745" y="545" />
+        <di:waypoint x="2785" y="545" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_WebhookValid" bpmnElement="Flow_WebhookValid">
+        <di:waypoint x="2835" y="545" />
+        <di:waypoint x="2860" y="545" />
+        <di:waypoint x="2860" y="485" />
+        <di:waypoint x="2885" y="485" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_EndSePay" bpmnElement="Flow_EndSePay">
+        <di:waypoint x="3090" y="485" />
+        <di:waypoint x="3135" y="485" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_WebhookDup" bpmnElement="Flow_WebhookDup">
+        <di:waypoint x="2810" y="570" />
+        <di:waypoint x="2885" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_EndDup" bpmnElement="Flow_EndDup">
+        <di:waypoint x="3090" y="569" />
+        <di:waypoint x="3135" y="569" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_WebhookInvalid" bpmnElement="Flow_WebhookInvalid">
+        <di:waypoint x="2810" y="520" />
+        <di:waypoint x="2810" y="276" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_EndManual" bpmnElement="Flow_EndManual">
+        <di:waypoint x="2905" y="243" />
+        <di:waypoint x="2950" y="243" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_ToPaidCash" bpmnElement="Flow_ToPaidCash">
+        <di:waypoint x="2545" y="199" />
+        <di:waypoint x="2652" y="199" />
+        <di:waypoint x="2652" y="378" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_EndCash" bpmnElement="Flow_EndCash">
+        <di:waypoint x="2745" y="412" />
+        <di:waypoint x="2795" y="412" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_CheckUnpaid" bpmnElement="Flow_CheckUnpaid">
+        <di:waypoint x="1968" y="690" />
+        <di:waypoint x="2025" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_UnpaidNo" bpmnElement="Flow_UnpaidNo">
+        <di:waypoint x="2050" y="715" />
+        <di:waypoint x="2050" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_UnpaidYes" bpmnElement="Flow_UnpaidYes">
+        <di:waypoint x="2075" y="690" />
+        <di:waypoint x="2135" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_ToOverdue3Days" bpmnElement="Flow_ToOverdue3Days">
+        <di:waypoint x="2325" y="690" />
+        <di:waypoint x="2375" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_ToDebtEmail" bpmnElement="Flow_ToDebtEmail">
+        <di:waypoint x="2411" y="690" />
+        <di:waypoint x="2465" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B2_EndOverdue" bpmnElement="Flow_EndOverdue">
+        <di:waypoint x="2501" y="690" />
+        <di:waypoint x="2555" y="690" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

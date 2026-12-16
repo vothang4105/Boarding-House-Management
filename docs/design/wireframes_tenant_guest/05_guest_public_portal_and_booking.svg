@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1780 1040" width="1780" height="1040" style="font-family: 'Be Vietnam Pro', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+  </marker>
+</defs>
+<rect width="1780" height="1040" fill="#E2E8F0"/>
+<rect x="0" y="0" width="1780" height="88" fill="#0F172A"/>
+<text x="48" y="38" fill="#FFFFFF" font-size="22" font-weight="700">SHEET 05: KHÁCH VÃNG LAI — TÌM PHÒNG TRỐNG &amp; ĐĂNG KÝ XEM PHÒNG</text>
+<text x="48" y="66" fill="#CBD5E1" font-size="13" font-weight="400">Public Mobile 360px</text>
+<rect x="48" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="60" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Danh sách Phòng trống (Mobile 360px)</text>
+<rect x="48" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="48" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="64" y="184" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">Tìm phòng trọ</text>
+<rect x="300" y="158" width="92" height="40" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="346.0" y="183.0" fill="#0F172A" font-size="12" font-weight="600" text-anchor="middle">Đăng nhập</text>
+<rect x="64" y="232" width="160.0" height="40" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="76" y="257.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">Dãy: Tất cả v</text>
+<rect x="232.0" y="232" width="160.0" height="40" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="244.0" y="257.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">Loại: Tất cả v</text>
+<rect x="64" y="282" width="74.0" height="28" rx="14" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="101.0" y="300" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Tất cả giá</text>
+<rect x="144.0" y="282" width="74.0" height="28" rx="14" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="181.0" y="300" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">Dưới 2,5tr</text>
+<rect x="224.0" y="282" width="91.39999999999999" height="28" rx="14" fill="#FFFFFF" stroke="#64748B" stroke-width="1"/>
+<text x="269.7" y="300" fill="#0F172A" font-size="10" font-weight="600" text-anchor="middle">2,5tr - 3,5tr</text>
+<rect x="64" y="324" width="328" height="294" rx="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+<rect x="76" y="336" width="304" height="136" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="84" y1="344" x2="372" y2="464" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="372" y1="344" x2="84" y2="464" stroke="#CBD5E1" stroke-width="1"/>
+<text x="228.0" y="408.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Ảnh đại diện Phòng A102</text>
+<text x="76" y="494" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Phòng A102 • Dãy A</text>
+<rect x="316" y="476" width="64" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="348.0" y="492.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Trống</text>
+<text x="76" y="518" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Phòng Đôi • 22m² • Tối đa 2 người</text>
+<text x="76" y="544" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">2.500.000₫ / tháng</text>
+<rect x="76" y="560" width="304" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="228.0" y="587.0" fill="#FFFFFF" font-size="13" font-weight="600" text-anchor="middle">Xem chi tiết phòng</text>
+<rect x="64" y="632" width="328" height="234" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1"/>
+<rect x="76" y="644" width="304" height="110" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="84" y1="652" x2="372" y2="746" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="372" y1="652" x2="84" y2="746" stroke="#CBD5E1" stroke-width="1"/>
+<text x="228.0" y="703.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Ảnh đại diện Phòng C106</text>
+<text x="76" y="776" fill="#0F172A" font-size="14" font-weight="700" text-anchor="start">Phòng C106 • Dãy C</text>
+<text x="76" y="798" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Phòng Đơn • 18m² • Tối đa 1 người</text>
+<text x="76" y="824" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">2.200.000₫ / tháng</text>
+<rect x="480" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="492" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Chi tiết Phòng trống (Mobile 360px)</text>
+<rect x="480" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="480" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="496" y="184" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">&lt; Phòng A102</text>
+<rect x="496" y="224" width="328" height="186" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="504" y1="232" x2="816" y2="402" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="816" y1="232" x2="504" y2="402" stroke="#CBD5E1" stroke-width="1"/>
+<text x="660.0" y="321.0" fill="#475569" font-size="11" font-weight="600" text-anchor="middle">Trượt xem 5 ảnh phòng (1 / 5)</text>
+<text x="496" y="438" fill="#0F172A" font-size="17" font-weight="700" text-anchor="start">Phòng A102 • Dãy A</text>
+<text x="496" y="460" fill="#64748B" font-size="12" font-weight="400" text-anchor="start">Đường Lê Văn Việt, TP. Thủ Đức</text>
+<text x="496" y="484" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Diện tích: 22m²  •  Loại: Đôi  •  Tối đa: 2 người</text>
+<rect x="496" y="506" width="328" height="224" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1"/>
+<text x="508" y="530" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Bảng đơn giá dịch vụ minh bạch</text>
+<text x="508" y="560" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Tiền điện</text>
+<text x="812" y="560" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">3.500₫ / kWh</text>
+<text x="508" y="592" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Tiền nước</text>
+<text x="812" y="592" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">100.000₫ / người / tháng</text>
+<text x="508" y="624" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Internet Wi-Fi</text>
+<text x="812" y="624" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">50.000₫ / người / tháng</text>
+<text x="508" y="656" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Rác sinh hoạt</text>
+<text x="812" y="656" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">20.000₫ / phòng / tháng</text>
+<text x="508" y="688" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Giữ xe máy</text>
+<text x="812" y="688" fill="#0F172A" font-size="12" font-weight="600" text-anchor="end">100.000₫ / xe / tháng</text>
+<rect x="480" y="900" width="360" height="68" rx="0" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="496" y="930" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">2.500.000₫</text>
+<text x="496" y="948" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">/ tháng</text>
+<rect x="640" y="912" width="184" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="732.0" y="939.0" fill="#FFFFFF" font-size="13" font-weight="600" text-anchor="middle">Đăng ký xem phòng</text>
+<rect x="912" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="924" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Đăng ký Xem phòng (Mobile 360px)</text>
+<rect x="912" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="912" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="928" y="184" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">&lt; Đăng ký xem phòng A102</text>
+<text x="928" y="236" fill="#0F172A" font-size="15" font-weight="700" text-anchor="start">Thông tin đặt lịch hẹn</text>
+<text x="928" y="256" fill="#64748B" font-size="11" font-weight="400" text-anchor="start">Vui lòng điền thông tin để Quản lý dãy liên hệ.</text>
+<text x="928" y="284" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Họ và tên</text>
+<rect x="928" y="292" width="328" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="940" y="319.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">Trần Quốc Bảo</text>
+<text x="928" y="354" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Số điện thoại</text>
+<rect x="928" y="362" width="328" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="940" y="389.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">0909 123 456</text>
+<text x="928" y="424" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Ngày mong muốn xem</text>
+<rect x="928" y="432" width="328" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="940" y="459.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">28/11/2026</text>
+<text x="928" y="494" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Giờ mong muốn xem (GMT+7)</text>
+<rect x="928" y="502" width="328" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="940" y="529.0" fill="#0F172A" font-size="13" font-weight="400" text-anchor="start">17:30</text>
+<text x="928" y="568" fill="#0F172A" font-size="12" font-weight="600" text-anchor="start">Ghi chú (tùy chọn)</text>
+<rect x="928" y="576" width="328" height="88" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+<text x="940" y="600" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">Tôi muốn xem phòng vào cuối giờ chiều.</text>
+<rect x="928" y="688" width="328" height="48" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="1092.0" y="717.0" fill="#FFFFFF" font-size="14" font-weight="600" text-anchor="middle">Gửi đăng ký</text>
+<rect x="1344" y="114" width="360" height="28" rx="6" fill="#0F172A"/>
+<text x="1356" y="132" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="start">Trạng thái Phản hồi Đặt lịch (Mobile 360px)</text>
+<rect x="1344" y="148" width="360" height="820" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<rect x="1344" y="148" width="360" height="60" rx="0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1360" y="184" fill="#0F172A" font-size="16" font-weight="700" text-anchor="start">Kết quả đặt lịch</text>
+<rect x="1360" y="224" width="328" height="240" rx="12" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+<rect x="1374" y="240" width="140" height="24" rx="12" fill="#0F172A" stroke="#64748B" stroke-width="1"/>
+<text x="1444.0" y="256.0" fill="#FFFFFF" font-size="11" font-weight="600" text-anchor="middle">Đăng ký thành công</text>
+<text x="1374" y="286" fill="#0F172A" font-size="14" font-weight="700" text-anchor="start">Đã gửi yêu cầu xem phòng A102</text>
+<text x="1374" y="310" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Quản lý dãy sẽ liên hệ xác nhận lịch hẹn</text>
+<text x="1374" y="328" fill="#475569" font-size="12" font-weight="400" text-anchor="start">17:30 ngày 28/11/2026 qua số điện thoại.</text>
+<text x="1374" y="358" fill="#0F172A" font-size="11" font-weight="600" text-anchor="start">Người hẹn: Trần Quốc Bảo • 0909 123 456</text>
+<rect x="1374" y="398" width="300" height="44" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+<text x="1524.0" y="425.0" fill="#0F172A" font-size="12" font-weight="600" text-anchor="middle">Về danh sách phòng trống</text>
+<rect x="1360" y="490" width="328" height="240" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+<rect x="1374" y="506" width="156" height="24" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/>
+<text x="1452.0" y="522.0" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">Phòng không còn trống</text>
+<text x="1374" y="552" fill="#0F172A" font-size="14" font-weight="700" text-anchor="start">Phòng này hiện không còn trống,</text>
+<text x="1374" y="572" fill="#0F172A" font-size="14" font-weight="700" text-anchor="start">vui lòng chọn phòng khác</text>
+<text x="1374" y="602" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Phòng A102 vừa có khách đặt giữ chỗ trước.</text>
+<text x="1374" y="620" fill="#475569" font-size="12" font-weight="400" text-anchor="start">Bạn có thể xem các phòng trống khác cùng dãy.</text>
+<rect x="1374" y="664" width="300" height="44" rx="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+<text x="1524.0" y="691.0" fill="#FFFFFF" font-size="13" font-weight="600" text-anchor="middle">Chọn phòng khác</text>
+<line x1="408" y1="548" x2="480" y2="548" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="399.0" y="535.0" width="90" height="22" rx="11" fill="#0F172A"/>
+<text x="444.0" y="550.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Chọn phòng</text>
+<line x1="840" y1="934" x2="912" y2="788" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="831.0" y="848.0" width="90" height="22" rx="11" fill="#0F172A"/>
+<text x="876.0" y="863.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Đăng ký xem</text>
+<line x1="1272" y1="784" x2="1344" y2="428" stroke="#0F172A" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<rect x="1263.0" y="593.0" width="90" height="22" rx="11" fill="#0F172A"/>
+<text x="1308.0" y="608.0" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Gửi đăng ký</text>
+</svg>

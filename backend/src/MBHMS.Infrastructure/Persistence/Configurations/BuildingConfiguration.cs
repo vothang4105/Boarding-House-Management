@@ -8,63 +8,46 @@ public class BuildingConfiguration : IEntityTypeConfiguration<Building>
 {
     public void Configure(EntityTypeBuilder<Building> builder)
     {
-        builder.ToTable("buildings");
+        builder.ToTable("Buildings", t =>
+        {
+            t.HasCheckConstraint("CK_Buildings_TotalRooms", "\"TotalRooms\" >= 0");
+        });
 
         builder.HasKey(b => b.Id);
-        builder.Property(b => b.Id).HasColumnName("id");
+        builder.Property(b => b.Id).HasDefaultValueSql("gen_random_uuid()");
 
         builder.Property(b => b.Name)
-            .HasColumnName("name")
-            .HasMaxLength(200)
+            .HasMaxLength(100)
             .IsRequired();
 
         builder.Property(b => b.Address)
-            .HasColumnName("address")
-            .HasMaxLength(500)
+            .HasMaxLength(255)
             .IsRequired();
 
         builder.Property(b => b.TotalRooms)
-            .HasColumnName("total_rooms")
             .HasDefaultValue(0)
             .IsRequired();
 
         builder.Property(b => b.ManagerId)
-            .HasColumnName("manager_id");
-
-        builder.Property(b => b.Description)
-            .HasColumnName("description")
-            .HasMaxLength(1000);
-
-        builder.Property(b => b.CreatedAt)
-            .HasColumnName("created_at")
             .IsRequired();
 
-        builder.Property(b => b.CreatedBy)
-            .HasColumnName("created_by");
-
-        builder.Property(b => b.UpdatedAt)
-            .HasColumnName("updated_at");
-
-        builder.Property(b => b.UpdatedBy)
-            .HasColumnName("updated_by");
-
         builder.Property(b => b.IsDeleted)
-            .HasColumnName("is_deleted")
             .HasDefaultValue(false)
             .IsRequired();
 
-        builder.Property(b => b.DeletedAt)
-            .HasColumnName("deleted_at");
+        builder.Property(b => b.CreatedAt)
+            .HasDefaultValueSql("now()")
+            .IsRequired();
 
-        builder.Property(b => b.DeletedBy)
-            .HasColumnName("deleted_by");
+        builder.Property(b => b.UpdatedAt)
+            .HasDefaultValueSql("now()")
+            .IsRequired();
 
-        // Indexes
-        builder.HasIndex(b => b.Name);
+        builder.HasOne(b => b.Manager)
+            .WithMany(u => u.ManagedBuildings)
+            .HasForeignKey(b => b.ManagerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(b => b.ManagerId);
-        builder.HasIndex(b => b.IsDeleted);
-
-        // Global Query Filter (Soft Delete)
-        builder.HasQueryFilter(b => !b.IsDeleted);
     }
 }

@@ -1,0 +1,388 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3300 1245" width="3300" height="1245" style="background-color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+
+<defs>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08" />
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706" />
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED" />
+    </marker>
+</defs>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.8" fill="#F1F5F9" />
+</pattern>
+<rect width="100%" height="100%" fill="url(#grid)" />
+
+
+<g transform="translate(30, 18)">
+    <rect x="0" y="0" width="3240" height="66" rx="8" fill="#1E293B" filter="url(#shadow)"/>
+    <rect x="0" y="0" width="8" height="66" rx="3" fill="#059669" />
+    <text x="24" y="28" fill="#FFFFFF" font-size="18" font-weight="700">MBHMS - BPMN 2.0 DIAGRAM 02: QUY TRÌNH CHỐT TIỀN CUỐI THÁNG (ĐIỆN OFFLINE, HÓA ĐƠN NGÀY 28 &amp; SEPAY VIETQR)</text>
+    <text x="24" y="49" fill="#94A3B8" font-size="12.5">Bao phủ: UC-06, UC-07, UC-08 | FR-15..FR-29, FR-36, FR-37, CR-01 | Quy tắc: BR-01..05, BR-07 (28th), BR-08 (5th), BR-09, BR-14, NFR-02 (&lt;30s), NFR-09 (Dexie.js), NFR-11, NFR-13 (UTC+7)</text>
+    <rect x="3050" y="16" width="170" height="34" rx="6" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+    <text x="3135" y="38" fill="#34D399" font-size="12" font-weight="700" text-anchor="middle">BPMN 2.0 &amp; CR-01</text>
+</g>
+
+<rect x="30" y="100" width="40" height="1060" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+<text x="55" y="630" fill="#FFFFFF" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(-90, 55, 630)">HỆ THỐNG QUẢN LÝ NHÀ TRỌ MINI (MBHMS) - POOL CHỐT TIỀN CUỐI THÁNG</text>
+<rect x="70" y="100" width="3200" height="250" fill="#EFF6FF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="100" width="80" height="250" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="100" width="6" height="250" fill="#2563EB"/>
+<g transform="rotate(-90, 113, 225.0)">
+<text x="113" y="214.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">Quản lý / Chủ trọ</text>
+<text x="113" y="229.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">(Manager / Owner)</text>
+<text x="113" y="244.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">[BR-14]</text>
+</g>
+<rect x="70" y="350" width="3200" height="440" fill="#F0FDF4" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="350" width="80" height="440" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="350" width="6" height="440" fill="#059669"/>
+<g transform="rotate(-90, 113, 570.0)">
+<text x="113" y="559.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">Hệ thống MBHMS</text>
+<text x="113" y="574.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">(.NET 10 API &amp;</text>
+<text x="113" y="589.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">Hangfire Cronjob)</text>
+</g>
+<rect x="70" y="790" width="3200" height="190" fill="#FAF5FF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="790" width="80" height="190" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="790" width="6" height="190" fill="#7C3AED"/>
+<g transform="rotate(-90, 113, 885.0)">
+<text x="113" y="881.5" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">Khách thuê</text>
+<text x="113" y="896.5" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">(Tenant)</text>
+</g>
+<rect x="70" y="980" width="3200" height="180" fill="#ECFDF5" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="980" width="80" height="180" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+<rect x="70" y="980" width="6" height="180" fill="#0D9488"/>
+<g transform="rotate(-90, 113, 1070.0)">
+<text x="113" y="1059.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">Cổng SePay</text>
+<text x="113" y="1074.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">(VietQR &amp; Webhook)</text>
+<text x="113" y="1089.0" fill="#1E293B" font-size="11.5" font-weight="700" text-anchor="middle">[CR-01]</text>
+</g>
+<rect x="160" y="103" width="834" height="24" rx="4" fill="#2563EB" opacity="0.12"/>
+<text x="580.0" y="119" fill="#2563EB" font-size="11" font-weight="800" text-anchor="middle">CHẶNG 1: NHẬP CHỈ SỐ ĐIỆN OFFLINE-FIRST (DEXIE.JS - FR-15..18, NFR-09)</text>
+<rect x="1005" y="103" width="1159" height="24" rx="4" fill="#059669" opacity="0.12"/>
+<text x="1587.5" y="119" fill="#059669" font-size="11" font-weight="800" text-anchor="middle">CHẶNG 2: TỰ ĐỘNG SINH 64 HÓA ĐƠN NGÀY 28 &amp; PHÁT HÀNH (BR-01..07, NFR-02)</text>
+<rect x="2175" y="103" width="1079" height="24" rx="4" fill="#0D9488" opacity="0.12"/>
+<text x="2717.5" y="119" fill="#0D9488" font-size="11" font-weight="800" text-anchor="middle">CHẶNG 3: THANH TOÁN SEPAY VIETQR / TIỀN MẶT &amp; XỬ LÝ QUÁ HẠN (CR-01, BR-08, FR-37)</text>
+<circle cx="193" cy="195" r="18" fill="#ECFDF5" stroke="#16A34A" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="193" y="229" fill="#0F172A" font-size="10.2" font-weight="600" text-anchor="middle">Cuối tháng</text>
+<text x="193" y="241" fill="#0F172A" font-size="10.2" font-weight="600" text-anchor="middle">ghi số điện</text>
+<rect x="245" y="160" width="175" height="70" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="259" cy="172" r="4" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<path d="M 253 182 C 253 177, 265 177, 265 182" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<text x="336.5" y="185.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Nhập chỉ số điện phòng</text>
+<text x="336.5" y="199.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(NewIndex &gt;= OldIndex)</text>
+<text x="336.5" y="212.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">&amp; Ảnh đồng hồ (FR-15)</text>
+<polygon points="490,171 514,195 490,219 466,195" fill="#FFFBEB" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+<line x1="482" y1="187" x2="498" y2="203" stroke="#D97706" stroke-width="2.8" stroke-linecap="round"/>
+<line x1="498" y1="187" x2="482" y2="203" stroke="#D97706" stroke-width="2.8" stroke-linecap="round"/>
+<text x="490" y="151" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Có mạng?</text>
+<text x="490" y="163" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">(NFR-09)</text>
+<rect x="405" y="265" width="185" height="62" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="419" cy="279" r="5" fill="none" stroke="#D97706" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="419" cy="279" r="2" fill="#D97706"/>
+<text x="501.5" y="286.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Lưu IndexedDB (Dexie.js)</text>
+<text x="501.5" y="300.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">+ ClientSyncId &amp; Auto-Sync</text>
+<text x="501.5" y="313.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">khi có mạng (FR-18, NFR-09)</text>
+<rect x="630" y="385" width="175" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="644" cy="399" r="5" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="644" cy="399" r="2" fill="#059669"/>
+<text x="721.5" y="409.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Lưu ElectricityReadings</text>
+<text x="721.5" y="423.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">&amp; Tính UsageKwh</text>
+<text x="721.5" y="436.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">= New - Old (FR-16)</text>
+<polygon points="875,395 899,419 875,443 851,419" fill="#FFFBEB" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+<line x1="867" y1="411" x2="883" y2="427" stroke="#D97706" stroke-width="2.8" stroke-linecap="round"/>
+<line x1="883" y1="411" x2="867" y2="427" stroke="#D97706" stroke-width="2.8" stroke-linecap="round"/>
+<text x="875" y="457" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Tăng &gt; 200%</text>
+<text x="875" y="469" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">TB 3 tháng? (FR-17)</text>
+<rect x="795" y="168" width="170" height="68" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="809" cy="180" r="4" fill="none" stroke="#DC2626" stroke-width="1.5"/>
+<path d="M 803 190 C 803 185, 815 185, 815 190" fill="none" stroke="#DC2626" stroke-width="1.5"/>
+<text x="884.0" y="192.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Bật cờ IsAbnormal &amp;</text>
+<text x="884.0" y="206.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Manager xác nhận lại</text>
+<text x="884.0" y="219.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">chỉ số (FR-17)</text>
+<circle cx="1043" cy="419" r="18" fill="#F0F9FF" stroke="#0284C7" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="1043" cy="419" r="14.5" fill="none" stroke="#0284C7" stroke-width="1.2"/>
+<circle cx="1043" cy="419" r="9" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.4"/>
+<polyline points="1043,413 1043,419 1047.5,421.5" fill="none" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/>
+<text x="1043" y="452" fill="#0369A1" font-size="10" font-weight="700" text-anchor="middle">00:00 Ngày 28</text>
+<text x="1043" y="464" fill="#0369A1" font-size="10" font-weight="700" text-anchor="middle">(UTC+7 - BR-07,</text>
+<text x="1043" y="476" fill="#0369A1" font-size="10" font-weight="700" text-anchor="middle">NFR-13)</text>
+<rect x="1105" y="378" width="215" height="82" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="1119" cy="392" r="5" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="1119" cy="392" r="2" fill="#059669"/>
+<text x="1216.5" y="402.75" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Hangfire Cronjob 64 HĐ (&lt;30s):</text>
+<text x="1216.5" y="416.25" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Snapshot Phòng, Điện 3.5k,</text>
+<text x="1216.5" y="429.75" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Nước 100k, Net 50k, Rác 20k,</text>
+<text x="1216.5" y="443.25" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Xe 100k -&gt; DRAFT (BR-01..05)</text>
+<rect x="1355" y="165" width="170" height="68" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="1369" cy="177" r="4" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<path d="M 1363 187 C 1363 182, 1375 182, 1375 187" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<text x="1444.0" y="189.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Rà soát danh sách</text>
+<text x="1444.0" y="203.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">hóa đơn nháp</text>
+<text x="1444.0" y="216.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(Status = DRAFT)</text>
+<polygon points="1595,175 1619,199 1595,223 1571,199" fill="#FFFBEB" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+<line x1="1587" y1="191" x2="1603" y2="207" stroke="#D97706" stroke-width="2.8" stroke-linecap="round"/>
+<line x1="1603" y1="191" x2="1587" y2="207" stroke="#D97706" stroke-width="2.8" stroke-linecap="round"/>
+<text x="1595" y="155" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Phụ thu / Giảm trừ?</text>
+<text x="1595" y="167" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">(FR-23)</text>
+<rect x="1505" y="385" width="180" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="1519" cy="399" r="5" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="1519" cy="399" r="2" fill="#059669"/>
+<text x="1599.0" y="409.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Lưu InvoiceExtraFees,</text>
+<text x="1599.0" y="423.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Cập nhật TotalAmount &amp;</text>
+<text x="1599.0" y="436.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Ghi AuditLogs (NFR-11)</text>
+<rect x="1720" y="165" width="170" height="68" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="1734" cy="177" r="4" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<path d="M 1728 187 C 1728 182, 1740 182, 1740 187" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<text x="1809.0" y="189.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Xác nhận Phát hành</text>
+<text x="1809.0" y="203.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">hóa đơn hàng loạt</text>
+<text x="1809.0" y="216.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(FR-24)</text>
+<rect x="1720" y="385" width="170" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="1734" cy="399" r="5" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="1734" cy="399" r="2" fill="#059669"/>
+<text x="1809.0" y="409.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Đổi Invoices.Status = SENT</text>
+<text x="1809.0" y="423.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(DueDate = Ngày 05</text>
+<text x="1809.0" y="436.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">tháng sau - BR-08)</text>
+<polygon points="1950,395 1974,419 1950,443 1926,419" fill="#FFFBEB" stroke="#059669" stroke-width="2" filter="url(#shadow)"/>
+<line x1="1950" y1="409" x2="1950" y2="429" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+<line x1="1940" y1="419" x2="1960" y2="419" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+<text x="1950" y="375" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Gửi đồng thời &amp;</text>
+<text x="1950" y="387" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Theo dõi quá hạn</text>
+<circle cx="2038" cy="383" r="18" fill="#FFFBEB" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="2038" cy="383" r="14.5" fill="none" stroke="#D97706" stroke-width="1.2"/>
+<rect x="2030" y="378" width="16" height="10" fill="#D97706" rx="1"/>
+<polyline points="2030,378 2038,384 2046,378" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="2038" y="343" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">Email Resend</text>
+<text x="2038" y="355" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">(FR-24, FR-37)</text>
+<circle cx="2038" cy="463" r="18" fill="#FFFBEB" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="2038" cy="463" r="14.5" fill="none" stroke="#D97706" stroke-width="1.2"/>
+<rect x="2030" y="458" width="16" height="10" fill="#D97706" rx="1"/>
+<polyline points="2030,458 2038,464 2046,458" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="2038" y="496" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">In-app Alert</text>
+<text x="2038" y="508" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">(FR-36)</text>
+<polygon points="2130,395 2154,419 2130,443 2106,419" fill="#FFFBEB" stroke="#059669" stroke-width="2" filter="url(#shadow)"/>
+<line x1="2130" y1="409" x2="2130" y2="429" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+<line x1="2120" y1="419" x2="2140" y2="419" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+<rect x="2040" y="845" width="185" height="70" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2054" cy="857" r="4" fill="none" stroke="#7C3AED" stroke-width="1.5"/>
+<path d="M 2048 867 C 2048 862, 2060 862, 2060 867" fill="none" stroke="#7C3AED" stroke-width="1.5"/>
+<text x="2136.5" y="870.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Nhận thông báo &amp; Xem HĐ</text>
+<text x="2136.5" y="884.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(Tùy chọn In/Xuất PDF VNĐ</text>
+<text x="2136.5" y="897.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">FR-29, NFR-12)</text>
+<polygon points="2295,856 2319,880 2295,904 2271,880" fill="#FFFBEB" stroke="#7C3AED" stroke-width="2" filter="url(#shadow)"/>
+<line x1="2287" y1="872" x2="2303" y2="888" stroke="#7C3AED" stroke-width="2.8" stroke-linecap="round"/>
+<line x1="2303" y1="872" x2="2287" y2="888" stroke="#7C3AED" stroke-width="2.8" stroke-linecap="round"/>
+<text x="2295" y="918" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Phương thức</text>
+<text x="2295" y="930" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">thanh toán? (FR-25)</text>
+<rect x="2365" y="845" width="180" height="70" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2379" cy="857" r="4" fill="none" stroke="#7C3AED" stroke-width="1.5"/>
+<path d="M 2373 867 C 2373 862, 2385 862, 2385 867" fill="none" stroke="#7C3AED" stroke-width="1.5"/>
+<text x="2459.0" y="870.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Quét mã SePay VietQR động</text>
+<text x="2459.0" y="884.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(gắn sẵn InvoiceCode)</text>
+<text x="2459.0" y="897.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(FR-25, CR-01)</text>
+<circle cx="2455" cy="1058" r="18" fill="#F0FDFA" stroke="#0D9488" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="2455" cy="1058" r="14.5" fill="none" stroke="#0D9488" stroke-width="1.2"/>
+<rect x="2447" y="1053" width="16" height="10" fill="#0D9488" rx="1"/>
+<polyline points="2447,1053 2455,1059 2463,1053" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="2455" y="1091" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">SePay phát hiện tiền vào &amp;</text>
+<text x="2455" y="1103" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">Bắn Webhook POST /sepay (CR-01)</text>
+<rect x="2555" y="510" width="190" height="70" rx="8" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2569" cy="524" r="5" fill="none" stroke="#0D9488" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="2569" cy="524" r="2" fill="#0D9488"/>
+<text x="2654.0" y="535.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Xác thực API Key, Check</text>
+<text x="2654.0" y="549.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">UNIQUE ExternalTransactionId</text>
+<text x="2654.0" y="562.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">&amp; Số tiền (FR-26)</text>
+<polygon points="2810,521 2834,545 2810,569 2786,545" fill="#FFFBEB" stroke="#0D9488" stroke-width="2" filter="url(#shadow)"/>
+<line x1="2802" y1="537" x2="2818" y2="553" stroke="#0D9488" stroke-width="2.8" stroke-linecap="round"/>
+<line x1="2818" y1="537" x2="2802" y2="553" stroke="#0D9488" stroke-width="2.8" stroke-linecap="round"/>
+<text x="2810" y="513" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Kết quả đối soát?</text>
+<rect x="2885" y="450" width="205" height="70" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2899" cy="464" r="5" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="2899" cy="464" r="2" fill="#059669"/>
+<text x="2991.5" y="475.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Lưu PaymentTransactions,</text>
+<text x="2991.5" y="489.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Đổi PAID (SEPAY_VIETQR),</text>
+<text x="2991.5" y="502.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">AuditLogs &amp; Notify (NFR-11)</text>
+<circle cx="3153" cy="485" r="18" fill="#ECFDF5" stroke="#059669" stroke-width="4.2" filter="url(#shadow)"/>
+<text x="3153" y="519" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">Hoàn tất</text>
+<text x="3153" y="531" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">SePay</text>
+<rect x="2885" y="540" width="205" height="58" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2899" cy="554" r="5" fill="none" stroke="#D97706" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="2899" cy="554" r="2" fill="#D97706"/>
+<text x="2991.5" y="559.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Bỏ qua cộng tiền &amp;</text>
+<text x="2991.5" y="573.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Trả HTTP 200 OK</text>
+<text x="2991.5" y="586.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(Chống lặp Webhook)</text>
+<circle cx="3153" cy="569" r="18" fill="#FFFBEB" stroke="#D97706" stroke-width="4.2" filter="url(#shadow)"/>
+<text x="3153" y="603" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">Đã xử lý</text>
+<text x="3153" y="615" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">trước đó</text>
+<rect x="2720" y="210" width="185" height="66" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2734" cy="222" r="4" fill="none" stroke="#DC2626" stroke-width="1.5"/>
+<path d="M 2728 232 C 2728 227, 2740 227, 2740 232" fill="none" stroke="#DC2626" stroke-width="1.5"/>
+<text x="2816.5" y="233.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Lưu giao dịch treo</text>
+<text x="2816.5" y="247.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Manager/Owner xử lý</text>
+<text x="2816.5" y="260.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">thủ công</text>
+<circle cx="2968" cy="243" r="18" fill="#FEF2F2" stroke="#DC2626" stroke-width="4.2" filter="url(#shadow)"/>
+<text x="2968" y="277" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">Hoàn tất</text>
+<text x="2968" y="289" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">thủ công</text>
+<rect x="2365" y="165" width="180" height="68" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2379" cy="177" r="4" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<path d="M 2373 187 C 2373 182, 2385 182, 2385 187" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+<text x="2459.0" y="189.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Thu tiền mặt &amp; Bấm xác nhận</text>
+<text x="2459.0" y="203.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">'Đã đóng tiền mặt'</text>
+<text x="2459.0" y="216.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(FR-25)</text>
+<rect x="2560" y="378" width="185" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2574" cy="392" r="5" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="2574" cy="392" r="2" fill="#059669"/>
+<text x="2656.5" y="402.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Đổi PAID (CASH),</text>
+<text x="2656.5" y="416.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Lưu PaymentTransactions &amp;</text>
+<text x="2656.5" y="429.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Ghi AuditLogs (NFR-11)</text>
+<circle cx="2813" cy="412" r="18" fill="#ECFDF5" stroke="#059669" stroke-width="4.2" filter="url(#shadow)"/>
+<text x="2813" y="446" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">Hoàn tất</text>
+<text x="2813" y="458" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">tiền mặt</text>
+<circle cx="1950" cy="690" r="18" fill="#F0F9FF" stroke="#0284C7" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="1950" cy="690" r="14.5" fill="none" stroke="#0284C7" stroke-width="1.2"/>
+<circle cx="1950" cy="690" r="9" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.4"/>
+<polyline points="1950,684 1950,690 1954.5,692.5" fill="none" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/>
+<text x="1950" y="723" fill="#0369A1" font-size="10" font-weight="700" text-anchor="middle">Sau 23:59 Ngày 05</text>
+<text x="1950" y="735" fill="#0369A1" font-size="10" font-weight="700" text-anchor="middle">(UTC+7 - BR-08)</text>
+<polygon points="2050,666 2074,690 2050,714 2026,690" fill="#FFFBEB" stroke="#DC2626" stroke-width="2" filter="url(#shadow)"/>
+<line x1="2042" y1="682" x2="2058" y2="698" stroke="#DC2626" stroke-width="2.8" stroke-linecap="round"/>
+<line x1="2058" y1="682" x2="2042" y2="698" stroke="#DC2626" stroke-width="2.8" stroke-linecap="round"/>
+<text x="2050" y="658" fill="#92400E" font-size="10.2" font-weight="700" text-anchor="middle">Chưa trả?</text>
+<circle cx="2050" cy="753" r="18" fill="#ECFDF5" stroke="#059669" stroke-width="4.2" filter="url(#shadow)"/>
+<text x="2050" y="787" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">Đã trả đúng hạn</text>
+<rect x="2135" y="656" width="190" height="68" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8" filter="url(#shadow)"/>
+<circle cx="2149" cy="670" r="5" fill="none" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="2,1.5"/>
+<circle cx="2149" cy="670" r="2" fill="#DC2626"/>
+<text x="2234.0" y="680.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">Đổi Invoices -&gt; OVERDUE</text>
+<text x="2234.0" y="694.0" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">(Không phạt lãi v1.0</text>
+<text x="2234.0" y="707.5" fill="#0F172A" font-size="10.4" font-weight="600" text-anchor="middle">FR-28, BR-09)</text>
+<circle cx="2393" cy="690" r="18" fill="#FEF2F2" stroke="#DC2626" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="2393" cy="690" r="14.5" fill="none" stroke="#DC2626" stroke-width="1.2"/>
+<circle cx="2393" cy="690" r="9" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.4"/>
+<polyline points="2393,684 2393,690 2397.5,692.5" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linecap="round"/>
+<text x="2393" y="723" fill="#0369A1" font-size="10" font-weight="700" text-anchor="middle">Quá hạn 3 ngày</text>
+<text x="2393" y="735" fill="#0369A1" font-size="10" font-weight="700" text-anchor="middle">(FR-37)</text>
+<circle cx="2483" cy="690" r="18" fill="#FEF2F2" stroke="#DC2626" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="2483" cy="690" r="14.5" fill="none" stroke="#DC2626" stroke-width="1.2"/>
+<rect x="2475" y="685" width="16" height="10" fill="#DC2626" rx="1"/>
+<polyline points="2475,685 2483,691 2491,685" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="2483" y="723" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">Email nhắc nợ</text>
+<text x="2483" y="735" fill="#92400E" font-size="10" font-weight="700" text-anchor="middle">(FR-37)</text>
+<circle cx="2573" cy="690" r="18" fill="#FEF2F2" stroke="#DC2626" stroke-width="4.2" filter="url(#shadow)"/>
+<text x="2573" y="724" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">Kết thúc</text>
+<text x="2573" y="736" fill="#0F172A" font-size="10" font-weight="700" text-anchor="middle">quá hạn</text>
+<polyline points="211,195 245,195" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="420,195 465,195" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="490,220 490,265" fill="none" stroke="#D97706" stroke-width="1.7"  marker-end="url(#arrowAmber)" stroke-linejoin="round"/>
+<rect x="463.0" y="234" width="54.0" height="18" rx="4" fill="#FFFFFF" stroke="#D97706" stroke-width="0.6" opacity="0.95"/>
+<text x="490" y="247" fill="#D97706" font-size="9.8" font-weight="700" text-anchor="middle">Offline</text>
+<polyline points="515,195 717,195 717,385" fill="none" stroke="#059669" stroke-width="1.7"  marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<rect x="596.0" y="185" width="48.0" height="18" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="0.6" opacity="0.95"/>
+<text x="620" y="198" fill="#059669" font-size="9.8" font-weight="700" text-anchor="middle">Online</text>
+<polyline points="590,296 665,296 665,385" fill="none" stroke="#D97706" stroke-width="1.7"  marker-end="url(#arrowAmber)" stroke-linejoin="round"/>
+<rect x="597.0" y="305" width="66.0" height="18" rx="4" fill="#FFFFFF" stroke="#D97706" stroke-width="0.6" opacity="0.95"/>
+<text x="630" y="318" fill="#D97706" font-size="9.8" font-weight="700" text-anchor="middle">Auto-Sync</text>
+<polyline points="805,419 850,419" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="875,394 875,236" fill="none" stroke="#DC2626" stroke-width="1.7"  marker-end="url(#arrowRed)" stroke-linejoin="round"/>
+<rect x="851.0" y="300" width="48.0" height="18" rx="4" fill="#FFFFFF" stroke="#DC2626" stroke-width="0.6" opacity="0.95"/>
+<text x="875" y="313" fill="#DC2626" font-size="9.8" font-weight="700" text-anchor="middle">&gt; 200%</text>
+<polyline points="900,419 1025,419" fill="none" stroke="#059669" stroke-width="1.7"  marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<rect x="921.0" y="409" width="78.0" height="18" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="0.6" opacity="0.95"/>
+<text x="960" y="422" fill="#059669" font-size="9.8" font-weight="700" text-anchor="middle">Bình thường</text>
+<polyline points="965,203 1043,203 1043,401" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1061,419 1105,419" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1320,419 1338,419 1338,199 1355,199" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1525,199 1570,199" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1595,224 1595,385" fill="none" stroke="#D97706" stroke-width="1.7"  marker-end="url(#arrowAmber)" stroke-linejoin="round"/>
+<rect x="1583.0" y="290" width="24.0" height="18" rx="4" fill="#FFFFFF" stroke="#D97706" stroke-width="0.6" opacity="0.95"/>
+<text x="1595" y="303" fill="#D97706" font-size="9.8" font-weight="700" text-anchor="middle">Có</text>
+<polyline points="1620,199 1720,199" fill="none" stroke="#059669" stroke-width="1.7"  marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<rect x="1649.0" y="189" width="42.0" height="18" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="0.6" opacity="0.95"/>
+<text x="1670" y="202" fill="#059669" font-size="9.8" font-weight="700" text-anchor="middle">Không</text>
+<polyline points="1685,419 1700,419 1700,199 1720,199" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1805,233 1805,385" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1890,419 1925,419" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1950,394 1950,383 2020,383" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1950,444 1950,463 2020,463" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="1950,444 1950,672" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="2056,383 2130,383 2130,394" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="2056,463 2130,463 2130,444" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="2130,444 2130,845" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="2225,880 2270,880" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="2320,880 2365,880" fill="none" stroke="#0D9488" stroke-width="1.7"  marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<rect x="2312.0" y="855" width="60.0" height="18" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="0.6" opacity="0.95"/>
+<text x="2342" y="868" fill="#0D9488" font-size="9.8" font-weight="700" text-anchor="middle">SePay QR</text>
+<polyline points="2295,855 2295,199 2365,199" fill="none" stroke="#2563EB" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<rect x="2265.0" y="305" width="60.0" height="18" rx="4" fill="#FFFFFF" stroke="#2563EB" stroke-width="0.6" opacity="0.95"/>
+<text x="2295" y="318" fill="#2563EB" font-size="9.8" font-weight="700" text-anchor="middle">Tiền mặt</text>
+<polyline points="2455,915 2455,1040" fill="none" stroke="#0D9488" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<rect x="2398.0" y="955" width="114.0" height="18" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="0.6" opacity="0.95"/>
+<text x="2455" y="968" fill="#0D9488" font-size="9.8" font-weight="700" text-anchor="middle">Chuyển khoản 24/7</text>
+<polyline points="2473,1058 2650,1058 2650,580" fill="none" stroke="#0D9488" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<rect x="2529.0" y="1048" width="102.0" height="18" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="0.6" opacity="0.95"/>
+<text x="2580" y="1061" fill="#0D9488" font-size="9.8" font-weight="700" text-anchor="middle">Webhook API Key</text>
+<polyline points="2745,545 2785,545" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="2835,545 2860,545 2860,485 2885,485" fill="none" stroke="#059669" stroke-width="1.7"  marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<rect x="2831.0" y="460" width="48.0" height="18" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="0.6" opacity="0.95"/>
+<text x="2855" y="473" fill="#059669" font-size="9.8" font-weight="700" text-anchor="middle">Hợp lệ</text>
+<polyline points="3090,485 3135,485" fill="none" stroke="#059669" stroke-width="1.7"  marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<polyline points="2810,570 2885,570" fill="none" stroke="#D97706" stroke-width="1.7"  marker-end="url(#arrowAmber)" stroke-linejoin="round"/>
+<rect x="2812.0" y="580" width="66.0" height="18" rx="4" fill="#FFFFFF" stroke="#D97706" stroke-width="0.6" opacity="0.95"/>
+<text x="2845" y="593" fill="#D97706" font-size="9.8" font-weight="700" text-anchor="middle">Trùng lặp</text>
+<polyline points="3090,569 3135,569" fill="none" stroke="#D97706" stroke-width="1.7"  marker-end="url(#arrowAmber)" stroke-linejoin="round"/>
+<polyline points="2810,520 2810,276" fill="none" stroke="#DC2626" stroke-width="1.7"  marker-end="url(#arrowRed)" stroke-linejoin="round"/>
+<rect x="2762.0" y="315" width="96.0" height="18" rx="4" fill="#FFFFFF" stroke="#DC2626" stroke-width="0.6" opacity="0.95"/>
+<text x="2810" y="328" fill="#DC2626" font-size="9.8" font-weight="700" text-anchor="middle">Thiếu / Sai mã</text>
+<polyline points="2905,243 2950,243" fill="none" stroke="#DC2626" stroke-width="1.7"  marker-end="url(#arrowRed)" stroke-linejoin="round"/>
+<polyline points="2545,199 2652,199 2652,378" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="2745,412 2795,412" fill="none" stroke="#059669" stroke-width="1.7"  marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<polyline points="1968,690 2025,690" fill="none" stroke="#334155" stroke-width="1.7"  marker-end="url(#arrow)" stroke-linejoin="round"/>
+<polyline points="2050,715 2050,735" fill="none" stroke="#059669" stroke-width="1.7"  marker-end="url(#arrowGreen)" stroke-linejoin="round"/>
+<rect x="2066.0" y="715" width="48.0" height="18" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="0.6" opacity="0.95"/>
+<text x="2090" y="728" fill="#059669" font-size="9.8" font-weight="700" text-anchor="middle">Đã trả</text>
+<polyline points="2075,690 2135,690" fill="none" stroke="#DC2626" stroke-width="1.7"  marker-end="url(#arrowRed)" stroke-linejoin="round"/>
+<rect x="2087.0" y="665" width="36.0" height="18" rx="4" fill="#FFFFFF" stroke="#DC2626" stroke-width="0.6" opacity="0.95"/>
+<text x="2105" y="678" fill="#DC2626" font-size="9.8" font-weight="700" text-anchor="middle">SENT</text>
+<polyline points="2325,690 2375,690" fill="none" stroke="#DC2626" stroke-width="1.7"  marker-end="url(#arrowRed)" stroke-linejoin="round"/>
+<polyline points="2411,690 2465,690" fill="none" stroke="#DC2626" stroke-width="1.7"  marker-end="url(#arrowRed)" stroke-linejoin="round"/>
+<polyline points="2501,690 2555,690" fill="none" stroke="#DC2626" stroke-width="1.7"  marker-end="url(#arrowRed)" stroke-linejoin="round"/>
+
+<g transform="translate(30, 1180)">
+    <rect x="0" y="0" width="3240" height="45" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <circle cx="30" cy="22" r="10" fill="#ECFDF5" stroke="#16A34A" stroke-width="2"/>
+    <text x="48" y="26" fill="#334155" font-size="11" font-weight="600">Start Event</text>
+
+    <circle cx="145" cy="22" r="10" fill="#ECFDF5" stroke="#059669" stroke-width="3.2"/>
+    <text x="163" y="26" fill="#334155" font-size="11" font-weight="600">End Event</text>
+
+    <circle cx="255" cy="22" r="10" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.8"/>
+    <circle cx="255" cy="22" r="7" fill="#FFFFFF" stroke="#0284C7" stroke-width="1"/>
+    <text x="273" y="26" fill="#334155" font-size="11" font-weight="600">Timer Event (UTC+7: Ngày 28, Ngày 05, Quá hạn 3 ngày)</text>
+
+    <circle cx="620" cy="22" r="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+    <circle cx="620" cy="22" r="7.5" fill="none" stroke="#D97706" stroke-width="1"/>
+    <text x="638" y="26" fill="#334155" font-size="11" font-weight="600">Message Event (Resend Email, In-app, SePay Webhook)</text>
+
+    <polygon points="990,10 1002,22 990,34 978,22" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+    <text x="990" y="26" fill="#D97706" font-size="11" font-weight="800" text-anchor="middle">X</text>
+    <text x="1010" y="26" fill="#334155" font-size="11" font-weight="600">Exclusive Gateway</text>
+
+    <polygon points="1160,10 1172,22 1160,34 1148,22" fill="#FFFBEB" stroke="#059669" stroke-width="1.8"/>
+    <text x="1160" y="26" fill="#059669" font-size="12" font-weight="800" text-anchor="middle">+</text>
+    <text x="1180" y="26" fill="#334155" font-size="11" font-weight="600">Parallel Gateway</text>
+
+    <text x="3220" y="26" fill="#059669" font-size="11.5" font-weight="700" text-anchor="end">Đồng nhất 100% SePay VietQR (CR-01) • Offline Dexie.js (NFR-09) • Khớp ERD CP-01</text>
+</g>
+
+</svg>

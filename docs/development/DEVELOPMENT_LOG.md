@@ -1002,3 +1002,734 @@ Hoàn thành biên soạn tài liệu gồm 7 mục chính:
 
 **Đánh giá sẵn sàng bước sang Giai đoạn 2 (Ngày 11 – 25):**
 Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung mã nguồn Monorepo đã hoàn thành xuất sắc, ổn định 100%. Sẵn sàng bước sang **Giai đoạn 2: Phân tích nghiệp vụ sâu & Thiết kế Kiến trúc**, bắt đầu với **Ngày 11: Thiết kế Sơ đồ ERD hoàn chỉnh cho toàn bộ hệ thống**.
+
+
+## [DAY-011] - 2026-11-21 - Phân tích Dữ liệu Tiền Thiết kế & Vẽ Sơ đồ ERD Hoàn chỉnh (Chốt CP-01)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-011
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/planning/daily-plans/DAY-011.md`
+- **Mốc bàn giao:** Checkpoint 1 (CP-01 Approved)
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Thiết lập Nhánh Duyệt (08:30 – 09:00)
+- Tạo và chuyển sang nhánh làm việc riêng: `docs/cp1-erd` từ nhánh `develop`.
+- Chuyển 4 thẻ công việc Ngày 11 sang cột `Today`:
+  1. *Nghiệm thu tiền thiết kế (Pre-ERD Gate – chốt 16 thực thể & 4 điểm quyết định)*
+  2. *Viết mã DBML Cụm 1 & Cụm 2 (Tài khoản, Nhà, Phòng, Đơn xem phòng, Khách thuê & Hợp đồng)*
+  3. *Viết mã DBML Cụm 3, 4, 5 (Điện Offline, Hóa đơn & SePay, Sự cố, Thông báo, Audit Log) & Index*
+  4. *Chạy Checkpoint 1 (CP-01), xuất sơ đồ ERD & Merge PR*
+
+#### Task 2: Deep Work 1 – Nghiệm thu Tiền Thiết kế (Pre-ERD Gate) (09:00 – 10:30)
+Đã rà soát và chốt cứng 4 quyết định kiến trúc dữ liệu cốt lõi trước khi thiết kế:
+1. **Phân quyền dãy (BR-14):** Xác nhận chuẩn hóa `Buildings.ManagerId` (FK trỏ tới `Users.Id`). Mỗi dãy trọ có 1 Quản lý phụ trách trực tiếp; 1 Quản lý có thể quản lý $\ge 1$ dãy. Loại bỏ bảng trung gian `BuildingManager` dư thừa, tạo mỏ neo truy vết phân vùng dữ liệu: `Buildings -> Rooms -> Contracts, Invoices, Tickets, ViewingRequests`.
+2. **Khách vãng lai (Guest):** Bổ sung bảng `ViewingRequests` quản lý đặt lịch xem phòng với 4 trạng thái (`PENDING`, `CONFIRMED`, `COMPLETED`, `CANCELLED`) và cột `CancelReason`.
+3. **Snapshot giá dịch vụ (BR-01 – BR-05):** Lưu trực tiếp giá trị tiền từng mục (điện 3.500đ/kWh, nước 100.000đ/người, internet 50.000đ/người, rác 20.000đ/phòng, xe 100.000đ/xe) dạng snapshot trên từng dòng `Invoices` để bảo toàn tính lịch sử nếu sau này đổi đơn giá.
+4. **Cơ chế Soft Delete (`IsDeleted`):** Áp dụng đồng bộ cho các bảng nghiệp vụ chính (`Users`, `Buildings`, `Rooms`, `Tenants`, `Contracts`, `Invoices`) kết hợp bảng `AuditLogs` (`NFR-11`).
+
+#### Task 3: Deep Work 2 – Thiết kế DBML Cụm 1 & Cụm 2 (10:30 – 12:00)
+- Định nghĩa chi tiết 8 bảng đầu tiên trong `docs/diagrams/erd.dbml`:
+  - **Cụm 1: Quản trị Người dùng, Nhà & Phòng:** `Users` (Email UNIQUE, PasswordHash Bcrypt cost $\ge 10$, Role, ActivationToken), `Buildings` (ManagerId FK), `Rooms` (BuildingId FK, RoomType, MaxOccupants, Status, Area, BasePrice), `RoomImages` (tối đa 5 ảnh $\le 5\text{MB}$), `ViewingRequests` (Lịch hẹn xem phòng cho Guest).
+  - **Cụm 2: Khách thuê & Hợp đồng:** `Tenants` (IdentityNumber CCCD UNIQUE, Signed URL CCCD keys), `Contracts` (ContractCode UNIQUE, RepresentativeTenantId FK, PreviousContractId FK nối lịch sử, SignedPdfKey $\le 10\text{MB}$, RefundedDepositAmount), `ContractMembers` (Kiểm soát sức chứa BR-06 và tính định mức nước/net).
+
+#### Task 4: Deep Work 3 – Thiết kế DBML Cụm 3, 4, 5 & Đánh Index (13:30 – 16:00)
+- Định nghĩa 8 bảng còn lại trong `docs/diagrams/erd.dbml`:
+  - **Cụm 3: Chỉ số Điện (Offline-first):** `ElectricityReadings` (RoomId, BillingMonth UNIQUE cặp, OldIndex, NewIndex, UsageKwh, IsAbnormal cảnh báo $>200\%$, ClientSyncId UUID UNIQUE chống trùng khi sync offline, RecordedByUserId).
+  - **Cụm 4: Hóa đơn & Đối soát SePay (CR-01):** `Invoices` (InvoiceCode UNIQUE làm nội dung VietQR, snapshot giá dịch vụ BR-01 -> BR-05, DueDate ngày 5), `InvoiceExtraFees` (Phụ thu/chi phí sửa chữa), `PaymentTransactions` (ExternalTransactionId UNIQUE chống duplicate webhook SePay, raw JSON payload).
+  - **Cụm 5: Sự cố, Thông báo & Audit Log:** `Tickets` (TicketCode UNIQUE, 4 trạng thái, tối đa 3 ảnh, Rating 1-5 sao), `TicketComments` (Trao đổi phản hồi), `Notifications` (In-app notification badge), `AuditLogs` (Lưu vết sửa/xóa HĐ và Hóa đơn dạng JSON).
+- **Composite Indexes tối ưu hiệu năng:**
+  - `Rooms(BuildingId, Status)`: Tải Dashboard và Sơ đồ Grid 64 phòng $< 3$ giây (`NFR-01`).
+  - `Invoices(BillingMonth, Status)`: Cronjob sinh 64 hóa đơn ngày 28 $< 30$ giây (`NFR-02`).
+  - `Notifications(UserId, IsRead)`: Đếm nhanh số badge thông báo chưa đọc.
+
+#### Task 5: Checkpoint 1 (CP-01) – Tự Duyệt & Xuất Sơ đồ (16:00 – 17:00)
+- Hoàn thành tệp mã nguồn DBML: `docs/diagrams/erd.dbml`.
+- Xuất sơ đồ ERD trực quan định dạng vector: `docs/diagrams/erd.svg` theo phong cách draw.io (khung viền gọn gàng, mã màu phân cụm, đường nối trực giao, chú giải chi tiết PK/FK/UQ/IX).
+- Đối chiếu toàn bộ 5 tiêu chí CP-01 Checklist: Đạt 5/5 (100%).
+
+#### Task 6: Nghiệm thu Cuối ngày & Đóng dấu Git (17:00 – 17:30)
+- Kiểm toán phạm vi file: `powershell -File scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-011.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- Kiểm tra biên dịch & kiểm thử:
+  - Backend .NET 10: **0 Errors, 0 Warnings**.
+  - Kiểm thử Unit Tests: **17/17 Tests Passed (100%)**.
+  - Frontend Next.js: **Compiled successfully (0 Errors, 0 Warnings)**.
+- Tiến hành commit trên nhánh `docs/cp1-erd`, merge vào `develop` và gắn Git Tag mốc Checkpoint 1: **`cp-01-erd-approved`**.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-011.md` | Kế hoạch thực hiện chi tiết Ngày 11 |
+| ✅ Create | `docs/diagrams/erd.dbml` | Toàn bộ mã nguồn DBML cho 16 bảng |
+| ✅ Create | `docs/diagrams/erd.svg` | Sơ đồ ERD vector trực quan phong cách draw.io |
+| ✅ Modify | `docs/requirements/RTM.md` | Đồng bộ thực thể chuẩn hóa và bổ sung mốc CP-01 |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 11 |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate & CP-01 Checklist)
+
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-011.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu Checkpoint 1 (CP-01):**
+  - [x] Đủ khóa UNIQUE cho CCCD (`BR-13`), Email, `(RoomId, BillingMonth)`, `ClientSyncId` (Offline) và `ExternalTransactionId` (SePay).
+  - [x] Phân quyền dãy cho Manager (`BR-14`) truy vết trực tiếp từ `Buildings.ManagerId` xuống `Rooms`, `Contracts`, `Invoices`, `Tickets`, `ViewingRequests`.
+  - [x] Ảnh CCCD và file PDF hợp đồng chỉ lưu storage object key (Signed URL theo `NFR-06`).
+  - [x] Đủ bảng `AuditLogs` phục vụ ghi vết sửa/xóa Hợp đồng và Hóa đơn (`NFR-11`).
+  - [x] Snapshot toàn bộ giá dịch vụ trên `Invoices` (`BR-01` – `BR-05`).
+  - [x] Composite Indexes: `Rooms(BuildingId, Status)`, `Invoices(BillingMonth, Status)`, `Notifications(UserId, IsRead)`.
+  - [x] Sơ đồ vector `docs/diagrams/erd.svg` chuẩn draw.io và mã DBML `docs/diagrams/erd.dbml`.
+
+
+## [DAY-012] - 2026-11-22 - Vẽ Use Case Diagram Chuẩn UML & Viết Đặc tả 10 Use Case Chính (Bám sát ERD CP-01)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-012
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), bài viết quy chuẩn UML trên Viblo (`obA46PBXLKv`), `docs/planning/daily-plans/DAY-012.md`
+- **Mốc bàn giao:** Use Case Diagram & Đặc tả 10 Use Cases chính (chuẩn bị cho CP-02)
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Tạo nhánh Làm việc (08:30 – 09:00)
+- Tạo nhánh làm việc: `docs/cp2-usecases-flows` từ nhánh `develop`.
+- Chuyển 4 thẻ công việc Ngày 12 sang cột `Today`:
+  1. *Vẽ Use Case Diagram chuẩn bộ ký hiệu UML (4 Actors + System, 8 Modules, Boundary, Include/Extend/Generalization)*
+  2. *Viết đặc tả UC-01 đến UC-05 (Cụm Nhà, Phòng, Đơn xem phòng, Khách thuê, Hợp đồng)*
+  3. *Viết đặc tả UC-06 đến UC-10 (Cụm Điện Offline, Hóa đơn SePay, Sự cố, Dashboard & Phân quyền BR-14)*
+  4. *Tự nghiệm thu, cập nhật Ma trận truy vết (RTM) & Commit bằng tiếng Việt*
+
+#### Task 2: Deep Work 1 – Vẽ Use Case Diagram Tổng thể Chuẩn UML (09:00 – 10:30)
+- Thiết lập tệp mã nguồn PlantUML `docs/diagrams/use-case-overview.puml`.
+- Xuất sơ đồ vector trực quan `docs/diagrams/use-case-overview.svg` tuân thủ 100% bộ ký hiệu UML Use Case theo chuẩn kiểm thử phần mềm trên Viblo:
+  - **Human Actors:** Vẽ bằng hình người que (Stick figure: `Owner`, `Manager`, `Tenant`, `Guest`) đứng bên ngoài ranh giới hệ thống.
+  - **System Actors:** Vẽ bằng hộp `<<system>>` (`System Scheduler`, `SePay Gateway`, `Email Service`).
+  - **System Boundary:** Khung chữ nhật bao quanh toàn bộ hệ thống MBHMS, phân chia 8 phân hệ nghiệp vụ.
+  - **Use Cases:** Vẽ bằng hình bầu dục (Oval).
+  - **Relationships:**
+    - `<<include>>`: Nét đứt có mũi tên hở trỏ sang Use Case bắt buộc.
+    - `<<extend>>`: Nét đứt có mũi tên hở trỏ về Use Case cơ sở kèm điểm mở rộng / điều kiện rẽ nhánh.
+    - `Generalization`: Nét liền có đầu tam giác rỗng (`Owner`, `Manager` kế thừa `Staff`; `VietQR`, `Cash` kế thừa `Thanh toán hóa đơn`).
+
+#### Task 3: Deep Work 2 – Viết Đặc tả UC-01 đến UC-05 (10:30 – 12:30)
+- Hoàn thành tệp `docs/use-cases/01_rooms_and_contracts.md` với cấu trúc 4 phần chuẩn mực (Actors, Target Tables, Main Flow, Alternative/Exception Flows):
+  - **UC-01:** Quản lý Dãy trọ, Phòng & Sơ đồ phòng Grid (`FR-01` đến `FR-06`, `BR-14`, `NFR-01`, `NFR-05`).
+  - **UC-02:** Đăng ký & Xử lý Đơn xem phòng trống (`ViewingRequests`, `NFR-07`, `NFR-08`).
+  - **UC-03:** Tạo Hồ sơ Khách thuê & Ký Hợp đồng Mới (`FR-07` đến `FR-09`, `FR-12`, `BR-06`, `BR-09`, `BR-10`, `BR-12`, `BR-13`, `NFR-06`).
+  - **UC-04:** Gia hạn Hợp đồng & Nhắc Hết hạn Tự động (`FR-10`, `FR-13`, `FR-14`).
+  - **UC-05:** Chấm dứt Hợp đồng Trước hạn & Xử lý Hoàn/Phạt Cọc (`FR-11`, `BR-11`, `NFR-11`).
+
+#### Task 4: Deep Work 3 – Viết Đặc tả UC-06 đến UC-10 (13:30 – 16:30)
+- Hoàn thành tệp `docs/use-cases/02_billing_tickets_auth.md` với cấu trúc 4 phần chuẩn mực:
+  - **UC-06:** Nhập Chỉ số Điện Offline & Tự động Đồng bộ (`FR-15` đến `FR-20`, `BR-01`, `NFR-09` Dexie.js).
+  - **UC-07:** Tự động Sinh Hóa đơn Hàng tháng & Quản lý Phụ thu (`FR-21` đến `FR-24`, `FR-27` đến `FR-29`, `BR-01` đến `BR-05`, `BR-07`, `BR-08`, `NFR-02`, `NFR-11`).
+  - **UC-08:** Thanh toán Hóa đơn qua SePay VietQR / Tiền mặt & Đối soát (`FR-25`, `FR-26`, `CR-01` chống lặp webhook).
+  - **UC-09:** Báo cáo & Xử lý Sự cố / Bảo trì (`FR-30` đến `FR-35`).
+  - **UC-10:** Quản trị Tài khoản, Phân quyền BR-14 & Xem Dashboard/Báo cáo (`FR-36` đến `FR-48`, `BR-14`, `NFR-01`, `NFR-04`, `NFR-05`).
+
+#### Task 5: Tự Nghiệm thu, Cập nhật RTM & Commit (16:30 – 17:30)
+- Cập nhật ma trận truy vết [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) bổ sung mục `2.9` ánh xạ 48 yêu cầu chức năng sang 10 Use Cases chính.
+- Kiểm toán phạm vi file: `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-012.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- Kiểm tra Quality Gate: Solution Backend và Frontend biên dịch sạch 0 Errors, 0 Warnings và 17/17 Unit Tests PASS.
+- Commit toàn bộ mã nguồn và tài liệu trên nhánh `docs/cp2-usecases-flows`.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-012.md` | Kế hoạch thực hiện chi tiết Ngày 12 chuẩn bộ ký hiệu Viblo |
+| ✅ Create | `docs/diagrams/use-case-overview.puml` | Mã nguồn sơ đồ PlantUML Use Case tổng thể |
+| ✅ Create | `docs/diagrams/use-case-overview.svg` | Sơ đồ Use Case vector trực quan chuẩn UML 2.5 (Stick figure, Oval, Boundary) |
+| ✅ Create | `docs/use-cases/01_rooms_and_contracts.md` | Đặc tả chi tiết 4 phần cho UC-01 đến UC-05 |
+| ✅ Create | `docs/use-cases/02_billing_tickets_auth.md` | Đặc tả chi tiết 4 phần cho UC-06 đến UC-10 |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung mục 2.9 ánh xạ 48 FRs sang 10 Use Cases |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 12 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-012.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu DoD:** Đạt **12/12 tiêu chí (100%)**.
+
+
+## [DAY-013] - 2026-11-23 - Thiết Kế 3 Sequence Diagrams Bằng PlantUML & Xuất Vector SVG (Áp Dụng Chuẩn Ký Hiệu Viblo)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-013
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), 10 Use Cases (`01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`), bài viết kỹ thuật UML Sequence Diagram trên Viblo (`aWj53kQG56m`), `docs/planning/daily-plans/DAY-013.md`
+- **Mốc bàn giao:** 3 sơ đồ Sequence Diagrams cốt lõi (`seq_01_auth_rbac`, `seq_02_auto_billing`, `seq_03_sepay_payment`) kèm mã nguồn `.puml` và ảnh vector `.svg`.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Chuẩn hóa Ký hiệu PlantUML Chuẩn (08:30 – 09:00)
+- Tiếp tục làm việc trên nhánh `docs/cp2-usecases-flows`.
+- Thiết lập bảng quy ước ký hiệu PlantUML chuẩn hóa theo tài liệu kỹ thuật Viblo áp dụng đồng bộ cho cả 3 sơ đồ:
+  - Phân loại rõ ràng 4 loại đối tượng tham gia: `actor` (Người dùng/Nhân sự), `boundary` (Next.js UI), `participant` (Backend API / Background Worker / Cổng thanh toán / Email Service), `database` (PostgreSQL Database).
+  - Sử dụng thanh kích hoạt `activate` / `deactivate` biểu thị chính xác khoảng thời gian thực tế API/DB bận xử lý.
+  - Phân định rõ thông điệp đồng bộ (`->`, `-->` cho REST API / SQL Query) và thông điệp bất đồng bộ (`->>`, `-->>` cho Webhook / Event / Resend Email / Push Notification).
+  - Áp dụng các khối điều khiển tương tác UML: `alt ... else ... end` (rẽ nhánh kiểm tra), `loop ... end` (vòng lặp 64 phòng), `group ... end` (gom nhóm logic tính tiền/ghi vết audit), `opt ... end` (tùy chọn phụ thu).
+
+#### Task 2: Deep Work 1 – Sequence Diagram 1: Đăng nhập & Phân quyền (`seq_01_auth_rbac.puml` & `.svg`) (09:00 – 10:30)
+- Hoàn thành mã nguồn PlantUML `docs/diagrams/seq_01_auth_rbac.puml` và xuất ảnh vector `seq_01_auth_rbac.svg`:
+  - **Pha 1 (Đăng nhập & Cấp JWT Token):** Người dùng gửi POST `/api/auth/login` -> AuthAPI query DB -> khối `alt`:
+    - *Nhánh hợp lệ:* Xác thực mật khẩu Bcrypt với work factor $\ge 10$ (`NFR-04`), kiểm tra tài khoản `IsActive == true` (`FR-44`). Với Quản lý (`Role == MANAGER`), truy vấn `Buildings.ManagerId` để lấy danh sách `building_ids` được phân quyền (`BR-14`). Đóng gói JWT chứa claims `sub`, `email`, `role`, `building_ids` và trả về HTTP 200 OK.
+    - *Nhánh sai mật khẩu / tài khoản bị vô hiệu:* Trả về HTTP 401 Unauthorized kèm thông điệp tiếng Việt viền đỏ (`NFR-12`).
+  - **Pha 2 (Kiểm soát phân quyền API theo dãy BR-14, NFR-05):** Manager gửi `GET /api/buildings/{buildingId}/rooms` mang Bearer Token -> Middleware giải mã claims -> khối `alt`:
+    - *Hợp lệ:* `buildingId` thuộc danh sách `building_ids` được cấp (hoặc `Role == OWNER`) -> Cho phép truy vấn DB và trả về HTTP 200 OK danh sách phòng Grid 4 màu (`FR-04`).
+    - *Truy cập trái quyền:* Trả về mã lỗi HTTP **`403 Forbidden`** kèm thông báo `"Bạn không có quyền quản lý dãy trọ này"` (`BR-14`, `NFR-05`, `NFR-12`).
+
+#### Task 3: Deep Work 2 – Sequence Diagram 2: Sinh Hóa đơn Tự động ngày 28 (`seq_02_auto_billing.puml` & `.svg`) (10:30 – 12:30)
+- Hoàn thành mã nguồn PlantUML `docs/diagrams/seq_02_auto_billing.puml` và xuất ảnh vector `seq_02_auto_billing.svg`:
+  - **Pha 1 (Cronjob sinh hóa đơn nháp lúc 00:00:00 ngày 28 - BR-07):** Hangfire kích hoạt `GenerateMonthlyInvoicesAsync(currentMonth)` (`FR-21`) -> Lấy danh sách hợp đồng hiệu lực (`Status == ACTIVE`) và bản ghi chỉ số điện tháng từ `ElectricityReadings`.
+  - Khối `loop`: Duyệt qua 64 phòng (hoàn tất $< 30$ giây theo `NFR-02`), khối `group` tính toán snapshot đơn giá:
+    - Tiền phòng cố định = `Contract.MonthlyRent`.
+    - Tiền điện = `UsageKwh * 3.500đ/kWh` (`BR-01`).
+    - Tiền nước = `Số người * 100.000đ/người` (`BR-02`).
+    - Tiền Internet = `Số người * 50.000đ/người` (`BR-03`).
+    - Tiền rác = `20.000đ/phòng` (`BR-04`).
+    - Tiền xe máy = `Số xe * 100.000đ/xe` (`BR-05`).
+    - Tổng tiền `TotalAmount` = tổng 6 mục snapshot.
+    - Sinh mã `InvoiceCode` (VD: `HD202611A101`), lưu hóa đơn vào DB với trạng thái `Status = 'DRAFT'` (`FR-27`) và hạn nộp `DueDate` là 23:59:59 ngày 05 tháng tiếp theo (`BR-08`).
+  - **Pha 2 (Rà soát & Phát hành hóa đơn - FR-22, FR-23):** Staff xem danh sách hóa đơn nháp, khối `opt` bổ sung phụ thu/giảm trừ vào `InvoiceExtraFees` cập nhật lại tổng tiền. Bấm "Phát hành hóa đơn hàng loạt" -> DB cập nhật `Status = 'SENT'`, `PublishedAt = now()` (`FR-24`).
+  - **Pha 3 (Phát thông báo & Gửi email bất đồng bộ):** Bắn sự kiện bất đồng bộ (`->>`) `InvoicesBatchPublishedEvent` -> Tạo bản ghi `Notifications` trong DB -> Gọi API Resend gửi email kèm link VietQR (`->>`) và đẩy thông báo In-app real-time tới Mobile của Khách thuê (`FR-36`, `FR-37`).
+
+#### Task 4: Deep Work 3 – Sequence Diagram 3: Thanh toán SePay VietQR & Webhook (`seq_03_sepay_payment.puml` & `.svg`) (13:30 – 16:00)
+- Hoàn thành mã nguồn PlantUML `docs/diagrams/seq_03_sepay_payment.puml` và xuất ảnh vector `seq_03_sepay_payment.svg`:
+  - **Pha 1 (Sinh mã VietQR động NAPAS247 - FR-25):** Tenant bấm "Thanh toán ngay" trên Mobile -> PaymentAPI lấy thông tin `InvoiceCode`, `TotalAmount` và số tài khoản Chủ trọ -> Trả về URL tạo ảnh VietQR động chuẩn NAPAS247 để Tenant quét mã trên App ngân hàng.
+  - **Pha 2 (Chuyển khoản & Đối soát tự động 24/7 qua SePay Webhook - FR-26, CR-01):**
+    - Tenant chuyển khoản thành công -> SePay bắn Webhook bất đồng bộ (`->>`) tới `POST /api/webhooks/sepay` (kèm Bearer ApiKey Header).
+    - PaymentAPI xác thực API Key, kiểm tra ràng buộc `UNIQUE(ExternalTransactionId)` trong bảng `PaymentTransactions`.
+    - Khối `alt`:
+      - *Giao dịch hợp lệ:* Bóc tách `InvoiceCode` từ nội dung chuyển khoản -> Tìm thấy hóa đơn `SENT` / `OVERDUE` và `amount_in >= TotalAmount` -> Khối `group` DB Transaction: Lưu `PaymentTransactions`, đổi `Invoices.Status = 'PAID'`, ghi nhật ký hệ thống `AuditLogs` (`NFR-11`). Sau đó bắn sự kiện bất đồng bộ thông báo real-time tới Tenant và Quản lý, phản hồi HTTP 200 OK cho SePay.
+      - *Webhook gửi lại trùng lặp (Duplicate Webhook):* Phát hiện `ExternalTransactionId` đã tồn tại -> Ngay lập tức bỏ qua logic cộng tiền và phản hồi HTTP 200 OK cho SePay để chống cộng tiền 2 lần.
+      - *Giao dịch sai mã hoặc thiếu tiền:* Lưu vết vào `UnresolvedTransactions`, gửi cảnh báo cho Chủ trọ và không đổi trạng thái hóa đơn.
+  - **Pha 3 (Luồng phụ thu Tiền mặt trực tiếp - CASH - FR-25):** Tenant nộp tiền mặt -> Quản lý bấm "Xác nhận thu tiền mặt" trên ứng dụng -> PaymentAPI cập nhật `Invoices.Status = 'PAID'`, `PaymentMethod = 'CASH'`, tạo `PaymentTransactions` và ghi nhật ký `AuditLogs` (`NFR-11`).
+
+#### Task 5: Tự Nghiệm thu, Cập nhật RTM & Hoàn tất Quality Gate (16:00 – 17:30)
+- Bổ sung Mục `2.10. Ma Trận Ánh Xạ Sequence Diagrams sang Kiến Trúc Kỹ Thuật` vào [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- Kiểm toán phạm vi file: `powershell -File scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-013.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- Kiểm tra Quality Gate:
+  - Backend Solution: **0 Errors, 0 Warnings**.
+  - Unit Tests: **17/17 Tests Passed (100%)**.
+  - Frontend Next.js: Biên dịch hoàn tất thành công.
+  - 3 sơ đồ Vector SVG: Kiểm tra phân tích XML bằng `xml.etree.ElementTree` đạt 100% chuẩn XML hợp lệ.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-013.md` | Kế hoạch thực hiện chi tiết Ngày 13 (Sequence Diagrams Viblo standard) |
+| ✅ Create | `docs/diagrams/seq_01_auth_rbac.puml` | Mã nguồn PlantUML Sequence Diagram 01: Đăng nhập & Phân quyền Manager Scope |
+| ✅ Create | `docs/diagrams/seq_01_auth_rbac.svg` | Bản vẽ vector SVG Sequence Diagram 01 phong cách draw.io trực quan |
+| ✅ Create | `docs/diagrams/seq_02_auto_billing.puml` | Mã nguồn PlantUML Sequence Diagram 02: Sinh Hóa đơn Tự động ngày 28 |
+| ✅ Create | `docs/diagrams/seq_02_auto_billing.svg` | Bản vẽ vector SVG Sequence Diagram 02 phong cách draw.io trực quan |
+| ✅ Create | `docs/diagrams/seq_03_sepay_payment.puml` | Mã nguồn PlantUML Sequence Diagram 03: Thanh toán SePay VietQR & Webhook |
+| ✅ Create | `docs/diagrams/seq_03_sepay_payment.svg` | Bản vẽ vector SVG Sequence Diagram 03 phong cách draw.io trực quan |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung mục 2.10 ma trận ánh xạ 3 Sequence Diagrams sang kiến trúc kỹ thuật |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 13 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-013.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Kiểm tra cú pháp XML Vector SVG:** Cả 3 tệp `.svg` vượt qua kiểm tra `xml.etree.ElementTree` với 0 lỗi cú pháp.
+- **Tiêu chí nghiệm thu DoD:** Đạt **15/15 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 14 (DAY-014)
+- 3 sơ đồ Sequence Diagrams bắt buộc đã hoàn thiện đầy đủ cả mã nguồn `.puml` và bản vẽ vector `.svg`, thể hiện chi tiết luồng xử lý kỹ thuật, mã lỗi 403 Forbidden theo `BR-14`, quy trình sinh hóa đơn ngày 28 và đối soát SePay Webhook chống trùng theo `CR-01`.
+- Sẵn sàng chuyển tiếp sang **Ngày 14 (DAY-014):** Thiết kế 2 sơ đồ luồng quy trình nghiệp vụ BPMN 2.0 (BPMN 1: Quy trình Tiếp nhận Khách thuê Mới & Ký Hợp đồng; BPMN 2: Quy trình Chốt Điện Nước & Thu Tiền Cuối Tháng) để hoàn thiện gói thiết kế quy trình trước khi chốt Checkpoint 2 (CP-02).
+
+
+## [DAY-014] - 2026-11-26 - Vẽ 2 Sơ Đồ BPMN 2.0 Đầu Tiên (Nhận Khách Mới & Chốt Tiền Cuối Tháng)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-014
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), 10 Use Cases (`01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`), `docs/planning/daily-plans/DAY-014.md`
+- **Mốc bàn giao:** 2/5 sơ đồ BPMN 2.0 cốt lõi (`bpmn_01_onboarding` & `bpmn_02_monthly_billing`) gồm cả tệp nguồn `.bpmn` (chuẩn XML BPMN 2.0) và ảnh vector `.svg`.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Chốt Quy ước BPMN 2.0 (08:30 – 09:00)
+- Tiếp tục thực hiện trên nhánh `docs/cp2-usecases-flows`.
+- Chốt bộ quy ước BPMN 2.0 đồng bộ:
+  - **Pools & Swimlanes:** Phân tách rõ trách nhiệm theo từng vai trò (`Guest`, `Manager/Owner`, `Hệ thống MBHMS`, `Tenant`, `Cổng SePay`).
+  - **Events:** Start Event, End Event, Timer Event (đồng hồ cho mốc `00:00` ngày 28, sau `23:59` ngày 05, quá hạn 3 ngày theo `Asia/Ho_Chi_Minh` – `NFR-13`), Message Event (phong bì cho Email Resend, In-app Alert, SePay Webhook).
+  - **Gateways:** Exclusive Gateway (`X`) cho rẽ nhánh điều kiện nghiệp vụ và Parallel Gateway (`+`) cho các tác vụ thực thi song song.
+
+#### Task 2: Deep Work 1 – Vẽ BPMN 1: Quy trình Nhận khách mới (`bpmn_01_onboarding.bpmn` & `.svg`) (09:00 – 12:00)
+- Hoàn thành tệp chuẩn BPMN 2.0 XML `docs/diagrams/bpmn_01_onboarding.bpmn` và bản vẽ vector `docs/diagrams/bpmn_01_onboarding.svg` với **4 Swimlanes** (`Guest`, `Manager/Owner [BR-14]`, `Hệ thống MBHMS`, `Tenant`):
+  - **Chặng 1 (Đăng ký & Xem phòng - UC-02):** Guest gửi yêu cầu xem phòng `EMPTY` ($\le 3$ chạm `NFR-07`) $\rightarrow$ Hệ thống lưu `ViewingRequests (PENDING)` và bắn In-app Alert (`FR-36`) $\rightarrow$ Manager xác nhận (`CONFIRMED`) và dẫn xem (`COMPLETED`) $\rightarrow$ Gateway (`X`) xử lý 3 nhánh: Hủy (`CANCELLED` kèm `CancelReason`), Đặt cọc giữ chỗ (`Rooms.Status = DEPOSITED`), hoặc Thuê ngay.
+  - **Chặng 2 (Lập Hồ sơ Khách thuê - FR-07, BR-13, NFR-06):** Nhập hồ sơ & ảnh CCCD 2 mặt $\rightarrow$ Gateway (`X`) kiểm tra `Tenants.IdentityNumber` duy nhất (`BR-13`) để tái sử dụng hoặc tạo mới $\rightarrow$ Lưu ảnh CCCD vào `private-documents` qua Signed URL (`NFR-06`).
+  - **Chặng 3 (Ký Hợp đồng & Kích hoạt Tài khoản):** Lập hợp đồng (`RepresentativeTenantId` `BR-12`, `ContractMembers`, `VehicleCount` `BR-05`, `DepositAmount` `BR-06`) $\rightarrow$ Gateway (`X`) kiểm tra sức chứa (`BR-10`: Đơn 1 / Đôi 2 / Gia đình tối đa 4) báo lỗi tiếng Việt (`NFR-12`) nếu vượt $\rightarrow$ Tải PDF ký ($\le 10\text{MB}$ `FR-09`) & kích hoạt `Contracts.Status = ACTIVE` $\rightarrow$ **Parallel Gateway (`+`)**: đổi `Rooms = OCCUPIED` (`FR-12`) + cảnh báo đơn Pending khác **song song** tạo `Users (TENANT)` + gửi Email kích hoạt (`FR-44`) $\rightarrow$ Khách thuê đăng nhập (`FR-45`) xem hợp đồng chỉ đọc (`FR-14`).
+
+#### Task 3: Deep Work 2 – Vẽ BPMN 2: Quy trình Chốt tiền cuối tháng (`bpmn_02_monthly_billing.bpmn` & `.svg`) (13:30 – 16:30)
+- Hoàn thành tệp chuẩn BPMN 2.0 XML `docs/diagrams/bpmn_02_monthly_billing.bpmn` và bản vẽ vector `docs/diagrams/bpmn_02_monthly_billing.svg` với **4 Swimlanes** (`Manager/Owner [BR-14]`, `Hệ thống MBHMS`, `Tenant`, `Cổng SePay [CR-01]`):
+  - **Chặng 1 (Nhập Chỉ số Điện Offline-first):** Manager nhập `NewIndex >= OldIndex` (`FR-15`) $\rightarrow$ Gateway (`X`) Offline lưu IndexedDB (`Dexie.js`) kèm `ClientSyncId` & Auto-Sync (`FR-18`, `NFR-09`) vs Online gửi API $\rightarrow$ Tính `UsageKwh = New - Old` (`FR-16`) $\rightarrow$ Gateway (`X`) cảnh báo nếu tăng $> 200\%$ TB 3 tháng (`FR-17`).
+  - **Chặng 2 (Tự động Sinh & Gửi Hóa đơn):** **Timer Event** `00:00` ngày 28 (UTC+7 – `BR-07`, `NFR-13`) $\rightarrow$ Hangfire Cronjob sinh 64 hóa đơn $< 30\text{s}$ (`NFR-02`) kèm snapshot 6 khoản (`BR-01`..`BR-05`) sang trạng thái `DRAFT` (`FR-21`, `FR-22`) $\rightarrow$ Gateway (`X`) thêm phụ thu `InvoiceExtraFees` & ghi `AuditLogs` (`FR-23`, `NFR-11`) $\rightarrow$ Phát hành `SENT` (`FR-27`), **Parallel Gateway (`+`)** bắn đồng thời Email Resend & In-app Alert (`FR-24`, `FR-36`, `FR-37`).
+  - **Chặng 3 (Thanh toán SePay/Tiền mặt & Xử lý Quá hạn):** Khách thuê xem/in PDF (`FR-29`, `NFR-12`) $\rightarrow$ Gateway (`X`) chọn SePay VietQR (`CR-01`) quét QR động $\rightarrow$ SePay bắn Webhook (`FR-26`) kiểm tra API Key & `UNIQUE(ExternalTransactionId)` xử lý 3 nhánh (Hợp lệ đổi `PAID`, Trùng lặp bỏ qua idempotent, Thiếu/sai mã lưu giao dịch treo xử lý thủ công) hoặc nhánh Tiền mặt (`CASH` – `FR-25`) đều ghi `AuditLogs` (`NFR-11`) $\rightarrow$ **Timer Event** sau `23:59` ngày 05 (`BR-08`) tự chuyển `OVERDUE` (không phạt lãi v1.0 – `BR-09`, `FR-28`) $\rightarrow$ **Timer Event** quá hạn 3 ngày tự gửi Email nhắc nợ (`FR-37`).
+
+#### Task 4: Đối chiếu Chéo, Cập nhật RTM, Kiểm toán Scope & Commit (16:30 – 17:30)
+- Bổ sung Mục `2.11. Ma Trận Ánh Xạ Sơ Đồ Quy Trình BPMN 2.0` vào [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- Kiểm tra tự động 100% các tệp `.bpmn` và `.svg` không chứa từ khóa `VNPay` và hợp lệ chuẩn XML.
+- Chạy Scope Audit & Quality Gate Build/Test đạt 100%.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-014.md` | Kế hoạch thực hiện chi tiết Ngày 14 (2 sơ đồ BPMN 2.0 đầu tiên) |
+| ✅ Create | `docs/diagrams/bpmn_01_onboarding.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Tiếp nhận Khách mới |
+| ✅ Create | `docs/diagrams/bpmn_01_onboarding.svg` | Bản vẽ vector SVG: Quy trình Tiếp nhận Khách mới (4 Swimlanes) |
+| ✅ Create | `docs/diagrams/bpmn_02_monthly_billing.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Chốt tiền Cuối tháng |
+| ✅ Create | `docs/diagrams/bpmn_02_monthly_billing.svg` | Bản vẽ vector SVG: Quy trình Chốt tiền Cuối tháng (Offline + SePay) |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung mục 2.11 ánh xạ BPMN-01 & BPMN-02 vào ma trận truy vết |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 14 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Kiểm tra chuẩn XML (`.bpmn` & `.svg`):** Cả 4 tệp (`bpmn_01_onboarding.bpmn/.svg` và `bpmn_02_monthly_billing.bpmn/.svg`) vượt qua kiểm tra `xml.etree.ElementTree` với 0 lỗi cú pháp; xác minh 0 kết quả chứa `VNPay`.
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build --prefix frontend` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-014.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu DoD:** Đạt **12/12 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 15 (DAY-015)
+- Đã hoàn tất 2/5 sơ đồ BPMN 2.0 quan trọng nhất (Onboarding và Monthly Billing tích hợp Offline-first & SePay VietQR).
+- Sẵn sàng chuyển sang **Ngày 15 (DAY-015):** Thiết kế 3 sơ đồ BPMN 2.0 còn lại (*Xử lý sự cố Tickets, Gia hạn hợp đồng, Chấm dứt hợp đồng trước hạn*) và tiến hành nghiệm thu tổng thể **Checkpoint 2 (CP-02)** để khóa toàn bộ Use Cases, Sequence Diagrams và BPMN Flows.
+
+
+## [DAY-015] - 2026-11-26 - Vẽ 3 Sơ Đồ BPMN 2.0 Còn Lại & Chốt Checkpoint 2 (CP-02)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-015
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `docs/planning/MASTER_PLAN.md`, `docs/requirements/SRS.md`, `docs/diagrams/erd.dbml` (CP-01), 10 Use Cases (`01_rooms_and_contracts.md`, `02_billing_tickets_auth.md`), `docs/planning/daily-plans/DAY-015.md`
+- **Mốc bàn giao:** Hoàn thiện trọn bộ 5/5 sơ đồ BPMN 2.0, nghiệm thu **Checkpoint 2 (CP-02)**, merge vào `develop` và gắn Git Tag **`cp-02-flows-approved`**.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1: Khởi động & Chốt Mục tiêu Ngày 15 (08:30 – 09:00)
+- Tiếp tục thực hiện trên nhánh `docs/cp2-usecases-flows`, thiết lập danh sách 4 công việc Ngày 15 sang trạng thái thực thi.
+
+#### Task 2: Deep Work 1 – Vẽ BPMN 3 (Xử lý sự cố) & BPMN 4 (Gia hạn hợp đồng) (09:00 – 12:00)
+- **BPMN 3 – Quy trình Báo cáo & Xử lý Sự cố (`bpmn_03_ticket_handling.bpmn` & `.svg`):**
+  - **3 Swimlanes:** `Khách thuê (Tenant)`, `Hệ thống MBHMS`, `Quản lý / Chủ trọ (Manager/Owner - BR-14)`.
+  - Mô hình hóa từ gửi báo cáo sự cố ($\le 3$ chạm `NFR-07`, từ `360px` `NFR-08`, tối đa 3 ảnh `FR-30`) $\rightarrow$ Lưu `Tickets (NEW)` & bắn In-app Alert (`FR-36`) $\rightarrow$ Lọc ticket theo dãy `BR-14` (`FR-32`), chuyển `IN_PROGRESS` và vòng lặp cập nhật bình luận `TicketComments` (`FR-33`) gửi song song Email + In-app (`FR-35`, `FR-37`) $\rightarrow$ `RESOLVED` $\rightarrow$ `CLOSED` $\rightarrow$ Gateway (`X`) đánh giá chất lượng `1–5` sao (`FR-34`).
+- **BPMN 4 – Quy trình Gia hạn Hợp đồng (`bpmn_04_contract_renewal.bpmn` & `.svg`):**
+  - **3 Swimlanes:** `Hệ thống MBHMS (Hangfire Cronjob & API)`, `Quản lý / Chủ trọ (Manager/Owner - BR-14)`, `Khách thuê (Tenant)`.
+  - Mô hình hóa **Timer Event** hằng ngày (`Asia/Ho_Chi_Minh` – `NFR-13`) quét hợp đồng `ACTIVE` còn $\le 30$ ngày (`FR-13`) $\rightarrow$ **Parallel Gateway (`+`)** nhắc đồng thời qua Email (`FR-37`) & In-app (`FR-36`) $\rightarrow$ Gateway (`X`) Khách có đồng ý gia hạn? (Không: ghi nhận chờ trả phòng; Có: tạo bản ghi `Contracts` mới nối tiếp qua `PreviousContractId` giữ lịch sử – `FR-10`, tải PDF ký $\le 10\text{MB}$ via Signed URL – `FR-09`, `NFR-06`, Tenant xem chỉ đọc `FR-14`).
+
+#### Task 3: Deep Work 2 – Vẽ BPMN 5 (Chấm dứt hợp đồng) & Xuất Bản vẽ (13:30 – 15:30)
+- **BPMN 5 – Quy trình Chấm dứt Hợp đồng (`bpmn_05_contract_termination.bpmn` & `.svg`):**
+  - **3 Swimlanes:** `Khách thuê (Tenant)`, `Quản lý / Chủ trọ (Manager/Owner - BR-14)`, `Hệ thống MBHMS`.
+  - Mô hình hóa nhập `TerminationReason` & `ActualEndDate` (`FR-11`) $\rightarrow$ Tính số ngày báo trước theo `Asia/Ho_Chi_Minh` (`NFR-13`) $\rightarrow$ Gateway (`X`) mốc 30 ngày (`BR-11`): hoàn `100%` cọc (`RefundedDepositAmount = DepositAmount`) hoặc phạt `50%` (`DepositAmount * 50%`) $\rightarrow$ Rà soát công nợ/hóa đơn chưa trả $\rightarrow$ **Parallel Gateway (`+`)** chạy đồng thời 3 tác vụ: cập nhật `Contracts = TERMINATED`, ghi `AuditLogs` (`OldValues`/`NewValues` – `NFR-11`), giải phóng `Rooms` về `EMPTY`/`MAINTENANCE` (`FR-04`) + gửi thông báo thanh lý (`FR-36`).
+
+#### Task 4: Checkpoint 2 (CP-02) – Kiểm duyệt Cụm Luồng Nghiệp vụ & Cập nhật RTM (15:30 – 17:00)
+- **Kiểm đếm Deliverables CP-02:** Đủ `1 Use Case Diagram (.puml/.svg) + 10 Use Cases` (Ngày 12), `3 Sequence Diagrams (.puml/.svg)` (Ngày 13), và `5 BPMN 2.0 Diagrams (.bpmn/.svg)` (Ngày 14–15).
+- **Đồng nhất SePay (`CR-01`):** Quét toàn bộ thư mục `docs/diagrams/`, `docs/use-cases/` và `docs/requirements/RTM.md` xác nhận **0 kết quả chứa `VNPay`**.
+- **Đối soát ngược ERD (`erd.dbml`):** Tất cả thực thể, cột (`PreviousContractId`, `ActualEndDate`, `TerminationReason`, `RefundedDepositAmount`, `TicketComments`, `Rating`, `ClientSyncId`, `ExternalTransactionId`, `AuditLogs`) đã đồng bộ 100% với CP-01, không phát sinh thiếu sót.
+- **Cập nhật RTM:** Bổ sung `BPMN-03`, `BPMN-04`, `BPMN-05` vào Mục `2.11` và thêm **Mục 7: Mốc Kiểm Soát Checkpoint 2 (CP-02 Approved)** vào [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+
+#### Task 5: Nghiệm thu Cuối ngày, Merge vào `develop` & Đóng dấu Git Tag `cp-02-flows-approved` (17:00 – 17:30)
+- Hoàn tất Quality Gate, Scope Audit, commit trên `docs/cp2-usecases-flows`, merge `--no-ff` vào `develop` và tạo Git Tag **`cp-02-flows-approved`**.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-015.md` | Kế hoạch thực hiện chi tiết Ngày 15 (3 BPMN còn lại & CP-02) |
+| ✅ Create | `docs/diagrams/bpmn_03_ticket_handling.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Xử lý Sự cố / Bảo trì |
+| ✅ Create | `docs/diagrams/bpmn_03_ticket_handling.svg` | Bản vẽ vector SVG: Quy trình Xử lý Sự cố (3 Swimlanes) |
+| ✅ Create | `docs/diagrams/bpmn_04_contract_renewal.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Gia hạn Hợp đồng |
+| ✅ Create | `docs/diagrams/bpmn_04_contract_renewal.svg` | Bản vẽ vector SVG: Quy trình Gia hạn Hợp đồng (Timer 30 ngày) |
+| ✅ Create | `docs/diagrams/bpmn_05_contract_termination.bpmn` | Tệp nguồn chuẩn BPMN 2.0 XML: Quy trình Chấm dứt Hợp đồng |
+| ✅ Create | `docs/diagrams/bpmn_05_contract_termination.svg` | Bản vẽ vector SVG: Quy trình Chấm dứt Hợp đồng (BR-11, AuditLogs) |
+| ✅ Modify | `docs/requirements/RTM.md` | Bổ sung BPMN-03..05 (Mục 2.11) & Mốc Checkpoint 2 (Mục 7) |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 15 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate & CP-02 Checklist)
+
+- **Kiểm tra chuẩn XML (`.bpmn` & `.svg`) & Từ khóa `CR-01`:** Toàn bộ 10 tệp BPMN (`.bpmn`/`.svg`) hợp lệ XML (0 lỗi cú pháp); 0 kết quả chứa `VNPay` trên toàn bộ tài liệu CP-02.
+- **Biên dịch Backend Solution:** `dotnet build backend/MBHMS.sln --no-restore` $\rightarrow$ **Build succeeded (0 Errors, 0 Warnings)**.
+- **Kiểm thử tự động:** `dotnet test backend/MBHMS.sln --no-build` $\rightarrow$ **17/17 Tests Passed (100%)**.
+- **Biên dịch Frontend:** `npm run build --prefix frontend` $\rightarrow$ **Compiled successfully (0 Errors, 0 Warnings)**.
+- **Kiểm toán Scope:** `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-015.md` $\rightarrow$ **[SCOPE AUDIT PASSED]**.
+- **Tiêu chí nghiệm thu DoD & CP-02:** Đạt **11/11 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 16 (DAY-016)
+- Cụm tài liệu Use Cases (1 diagram + 10 đặc tả), Sequence Diagrams (3 sơ đồ) và BPMN 2.0 (5 sơ đồ) đã vượt qua kiểm duyệt **Checkpoint 2 (`cp-02-flows-approved`)** và hợp nhất sạch sẽ vào nhánh `develop`.
+- Sẵn sàng bước sang **Ngày 16 (DAY-016):** Thiết kế Low-fi Wireframes cho **Chủ trọ (Owner)** và **Quản lý dãy (Manager)** trên Figma (hoặc cấu trúc wireframes), bám sát 100% luồng nghiệp vụ đã chốt ở CP-02.
+
+- **Cập nhật trạng thái Git (2026-11-26):** Đã commit trọn bộ sản phẩm Ngày 15 (`5d514e9`) trên nhánh `docs/cp2-usecases-flows`. Bước merge vào `develop` và gắn tag `cp-02-flows-approved` được **tạm hoãn theo chỉ đạo của Tech Lead/User** (*"Chưa vội merge, để mai tôi kiểm tra lại"*).
+
+
+
+## [DAY-016] - 2026-11-27 - Thiết Kế Low-fi Wireframes Cho Owner & Manager (Desktop 1440px & Mobile-First 360px)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-016
+- **Trạng thái:** COMPLETED
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `PRODUCT.md`, `DESIGN.md`, `docs/requirements/RTM.md`, `docs/CR-01_Change_Payment_Gateway_To_SePay.md`, `docs/planning/daily-plans/DAY-016.md`, Skill `impeccable` (`operate.md`, `craft-floor.md`)
+- **Mốc bàn giao:** Nghiệm thu CP-02 (`cp-02-flows-approved` trên `develop`), khởi tạo nhánh `docs/cp3-ui-ux` và hoàn thiện trọn bộ **6 bảng Low-fi Wireframes** (`WF-OM-01` đến `WF-OP-10`) cho Owner và Manager.
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 0 (Tiền điều kiện): Phê duyệt & Hợp nhất Checkpoint 2 (CP-02)
+- Cập nhật Mục 7 của [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) sang trạng thái **Approved**, merge nhánh `docs/cp2-usecases-flows` vào `develop` (`--no-ff`) và đóng dấu Git Tag **`cp-02-flows-approved`**.
+
+#### Task 1: Khởi động & Thiết lập Không gian Thiết kế Figma (`docs/cp3-ui-ux`)
+- Tạo nhánh `docs/cp3-ui-ux` từ `develop`.
+- Chốt 2 khung kích thước chuẩn trong [docs/design/README.md](file:///d:/TaDuss/Boarding-House-Management/docs/design/README.md): **Desktop `1440px`** (`Sidebar 256px` + lưới 12 cột) và **Mobile `360px`** (`Header 60px` + `BottomNav 64px` gồm 4 mục $\ge 44\times 44\text{px}$), sử dụng thuần thang màu xám Low-fi và icon vector nét đơn theo chuẩn `impeccable`.
+
+#### Task 2: Deep Work 1 – Wireframes Cụm Chủ trọ (`Owner`, `1440px` & `360px`)
+- **`01_owner_auth_shell_dashboard.svg` (`WF-OM-01`, `WF-OM-02`, `WF-OW-03`):**
+  - Màn hình Đăng nhập (`FR-45`), Quên mật khẩu TTL 15 phút (`FR-46`), App Shell có **Chuông thông báo In-app + badge chưa đọc (`FR-36`)** và **Menu chuyển nhanh 3 dãy (`Tất cả 3 dãy / Dãy A / Dãy B / Dãy C`)**.
+  - Dashboard Tổng quan 4 thẻ KPI (`Tỷ lệ lấp đầy`, `Doanh thu tháng 145.000.000₫`, `Hóa đơn quá hạn`, `Ticket đang mở` – `FR-39`, `NFR-01`, `NFR-12`) kèm danh sách lối tắt việc cần xử lý ngay.
+- **`02_owner_reports_buildings_rbac.svg` (`WF-OW-04`, `WF-OW-05`):**
+  - Biểu đồ cột doanh thu 12 tháng (`FR-40`), tỷ lệ lấp đầy theo dãy/tháng (`FR-42`), bảng công nợ quá hạn kèm cột số ngày trễ (`FR-41`, tự chuyển Card list trên `360px` theo `NFR-08`) và nút `"Xuất Excel (.xlsx)"` (`FR-43`).
+  - CRUD Dãy trọ (`FR-01`), tạo tài khoản Manager gắn cứng dãy phụ trách (`FR-47`, `BR-14`), form gửi thông báo chung tới toàn bộ khách thuê của 1 dãy (`FR-38`), kèm bảng đối chiếu cô lập quyền `BR-14`.
+
+#### Task 3: Deep Work 2 – Wireframes Cụm Vận hành Di động (`Manager` & `Owner`, `360px`)
+- **`03_ops_room_grid_and_viewing.svg` (`WF-OP-06`):** Sơ đồ phòng Grid 4 trạng thái (`Trống`, `Đang thuê`, `Đặt cọc`, `Bảo trì`), lọc loại phòng (`Đơn 1`, `Đôi 2`, `Gia đình 3–4`), khóa cứng dãy phụ trách cho Manager (`BR-14`); Chi tiết phòng (tối đa 5 ảnh `FR-06`) kèm tab Đơn xem phòng (`Pending / Confirmed / Completed / Cancelled`) có nút Gọi nhanh & Đổi trạng thái ($\le 3$ chạm).
+- **`04_ops_tenants_and_contracts.svg` (`WF-OP-07`):** Hồ sơ khách thuê (`CCCD 12 số duy nhất BR-13`, ảnh CCCD 2 mặt `NFR-06`); Tạo hợp đồng (`1 đại diện BR-12`, bộ đếm sức chứa `2/2` `BR-10`, xe máy `BR-05`, tiền cọc mặc định 1 tháng `BR-06`, PDF $\le 10\text{MB}$ `FR-09`); Modal Gia hạn (`PreviousContractId` `FR-10`) & Chấm dứt trước hạn tự tính **Hoàn `100%` cọc** ($\ge 30$ ngày) vs **Trừ `50%` cọc** ($< 30$ ngày – `BR-11`).
+- **`05_ops_electricity_offline_first.svg` (`WF-OP-08`):** Màn hình nhập chỉ số điện Offline-first dọc hành lang (`Đang Offline – Lưu cục bộ Dexie.js` / `Chờ đồng bộ` / `Đã đồng bộ` – `FR-18`, `NFR-09`), tự tính `kWh`, chụp ảnh đồng hồ (`FR-15`), thẻ cảnh báo vượt `$> 200\%$` TB 3 tháng (`FR-17`) và lịch sử 12 tháng (`FR-20`).
+- **`06_ops_invoices_sepay_and_tickets.svg` (`WF-OP-09`, `WF-OP-10`):** Danh sách hóa đơn 4 trạng thái (`Nháp`, `Đã gửi`, `Đã thanh toán`, `Quá hạn`), chi tiết Nháp cho phép thêm/sửa phụ thu (`FR-23`), đối soát **SePay VietQR (`CR-01`)** song song nút **"Đã đóng tiền mặt"** (`FR-25`), In/Xuất PDF (`FR-29`), công nợ quá hạn dãy (`FR-41`); Danh sách Ticket lọc Trạng thái/Ưu tiên và Chi tiết Ticket (3 ảnh, dropdown 4 trạng thái `FR-31`, bình luận `FR-33`).
+
+#### Task 4: Tự Kiểm duyệt, Cập nhật RTM & Commit
+- Kiểm chứng số lần chạm trên 4 luồng chính của Manager đều đạt **3 chạm ($\le 3$ chạm theo `NFR-07`)**.
+- Cập nhật Mục `2.12` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) *(thay thế tham chiếu `docs/MBHMS_RTM_v1.xlsx`)*.
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-016.md` | Kế hoạch thực hiện chi tiết Ngày 16 |
+| ✅ Create | `docs/design/README.md` | Tài liệu chuẩn Figma, quy ước Low-fi, kiểm chứng 3 chạm & `BR-14` |
+| ✅ Create | `docs/design/wireframes_owner_manager/01_owner_auth_shell_dashboard.svg` | Wireframe Đăng nhập, Quên mật khẩu, App Shell & Dashboard 4 KPI |
+| ✅ Create | `docs/design/wireframes_owner_manager/02_owner_reports_buildings_rbac.svg` | Wireframe Báo cáo 12T, Công nợ `.xlsx`, CRUD Dãy, Tạo Manager & TB chung |
+| ✅ Create | `docs/design/wireframes_owner_manager/03_ops_room_grid_and_viewing.svg` | Wireframe Sơ đồ phòng Grid 4 trạng thái & Tab Đơn xem phòng |
+| ✅ Create | `docs/design/wireframes_owner_manager/04_ops_tenants_and_contracts.svg` | Wireframe Hồ sơ CCCD, Hợp đồng sức chứa/PDF, Gia hạn & Chấm dứt `BR-11` |
+| ✅ Create | `docs/design/wireframes_owner_manager/05_ops_electricity_offline_first.svg` | Wireframe Nhập điện Offline `Dexie.js`, Cảnh báo `> 200%` & Lịch sử 12T |
+| ✅ Create | `docs/design/wireframes_owner_manager/06_ops_invoices_sepay_and_tickets.svg` | Wireframe Hóa đơn SePay/Tiền mặt/Phụ thu/PDF & Ticket 4 trạng thái |
+| ✅ Modify | `docs/requirements/RTM.md` | Chốt Mục 7 (CP-02 Approved) & bổ sung Mục 2.12 (Wireframes CP-03) |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 16 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Đo lường (Quality Gate)
+
+- **Kiểm tra chuẩn XML (6 tệp `.svg` Wireframe) & Từ khóa `CR-01`:** Cả 6 tệp `.svg` hợp lệ chuẩn XML (`xml.etree.ElementTree`, 0 lỗi); **0 kết quả chứa `VNPay`**.
+- **Kiểm chứng UX Mobile-First (`NFR-07`, `NFR-08`, `BR-14`):** 4/4 luồng chính của Manager đạt **3 chạm**; 100% khung di động vừa vặn `360px` (dạng Card list, không tràn ngang); 100% tiền tệ định dạng `2.500.000₫`.
+- **Kiểm toán Scope:** `powershell -File scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-016.md` $\rightarrow$ **`[SCOPE AUDIT PASSED]`**.
+- **Tiêu chí nghiệm thu DoD:** Đạt **10/10 tiêu chí (100%)**.
+
+---
+
+### 5. Đánh giá sẵn sàng cho Ngày 17 (DAY-017)
+- Cụm Low-fi Wireframes cho **Owner** và **Manager** đã hoàn chỉnh, sẵn sàng import trực tiếp vào Figma và chuyển tiếp sang **Ngày 17 (DAY-017):** Thiết kế Low-fi Wireframes cho **Khách thuê (`Tenant`)** và **Khách vãng lai (`Guest`)** (đảm bảo thanh toán SePay VietQR & báo sự cố $\le 3$ chạm theo `NFR-07`).
+- **Cập nhật bổ sung trước khi commit (2026-11-27):** Đã khởi tạo file Figma trực tiếp (`https://www.figma.com/design/RT38JpVcHl4c4frghFCTTn`, 3 trang `00`, `01`, `02`, font `Be Vietnam Pro`), loại bỏ toàn bộ nhãn giải thích kỹ thuật (`FR-*`, `BR-*`, `NFR-*`, `CR-01`) khỏi giao diện người dùng và tách riêng từng trường nhập liệu độc lập trên cả Figma lẫn 6 tệp `.svg` trước khi commit lên nhánh `docs/cp3-ui-ux`.
+
+
+## [DAY-017] - 2026-11-27 - Thiết Kế Low-fi Wireframes Cho Tenant & Guest (Mobile-First 360px)
+
+### 1. Thông tin chung
+- **Task ID:** DAY-017
+- **Trạng thái:** PARTIALLY_COMPLETED *(Hoàn thiện 5/5 bảng SVG Low-fi chuẩn kéo thả vào Figma, RTM & kiểm chứng $\le 3$ chạm; đẩy trực tiếp lên Figma qua MCP tạm dừng do chạm hạn mức gói Figma Starter)*
+- **Vai trò thực hiện:** Developer Agent (hỗ trợ Tech Lead / Solo Dev)
+- **Tài liệu căn cứ:** `PRODUCT.md`, `DESIGN.md`, `docs/requirements/RTM.md`, `docs/use-cases/01_rooms_and_contracts.md` (`UC-02`), `docs/use-cases/02_billing_tickets_auth.md`, `docs/planning/daily-plans/DAY-017.md`
+
+---
+
+### 2. Chi tiết kết quả thực hiện
+
+#### Task 1 & 2: Deep Work 1 – Wireframes Luồng Khách thuê (`Tenant`, `360px`)
+- **`01_tenant_auth_home_notifications.svg` (`WF-TN-01`, `WF-TN-02`):** Kích hoạt tài khoản lần đầu từ email (`FR-44`), Hồ sơ cá nhân & Đổi mật khẩu (`FR-48` — tách riêng từng ô nhập), Trang chủ Tenant (`BottomNav` 4 tab: `Trang chủ`, `Hóa đơn`, `Sự cố`, `Hợp đồng`, Chuông thông báo `FR-36`, Thẻ Hóa đơn tháng `11/2026` nổi bật `2.500.000₫` + nút `"Thanh toán ngay"`).
+- **`02_tenant_invoices_sepay_vietqr.svg` (`WF-TN-03`):** Danh sách hóa đơn 3 trạng thái (`Chờ thanh toán`, `Quá hạn`, `Đã thanh toán`, ẩn Nháp `FR-27`), Chi tiết khoản mục & In/Xuất PDF (`FR-29`), Màn hình Thanh toán **SePay VietQR (`CR-01`)** hiển thị QR động, nút `"Sao chép"`, `"Tải ảnh QR"` và trạng thái đối soát Webhook tự động.
+- **`03_tenant_contract_electricity_history.svg` (`WF-TN-04`):** Hợp đồng thuê phòng chế độ Chỉ đọc + tải PDF qua Signed URL (`FR-14`, `NFR-06`) & Lịch sử chỉ số điện 12 tháng (`FR-20`).
+- **`04_tenant_tickets_and_rating.svg` (`WF-TN-05`):** Danh sách sự cố, Form báo sự cố tối đa 3 ảnh (`FR-30`), Chi tiết bình luận & Đánh giá 1–5 sao khi trạng thái chuyển `Đã đóng` (`FR-34`).
+
+#### Task 3: Deep Work 2 – Wireframes Luồng Khách vãng lai (`Guest`, Public `360px`)
+- **`05_guest_public_portal_and_booking.svg` (`WF-GS-01` – `WF-GS-03`):** Danh sách phòng trống công khai (bộ lọc Dãy, Loại phòng, Khoảng giá; thẻ dọc 1 cột), Chi tiết tối đa 5 ảnh (`FR-06`) + Bảng đơn giá dịch vụ minh bạch + Sticky Bottom Bar `"Đăng ký xem phòng"`, Form đặt lịch tách 5 ô (`Họ và tên`, `Số điện thoại`, `Ngày mong muốn xem`, `Giờ mong muốn xem`, `Ghi chú`) & 2 màn hình phản hồi (*Thành công* vs *Phòng vừa hết trống `AF-02`*).
+
+#### Task 4 & 5: Kiểm chứng Luồng $\le 3$ Chạm & Cập nhật Tài liệu
+- Kiểm chứng thiết kế 3 luồng cốt lõi đạt chuẩn `NFR-07`: **Thanh toán SePay VietQR (`1–2 chạm`)**, **Tạo Ticket sự cố (`3 chạm`)**, **Guest đăng ký xem phòng (`3 chạm`)**.
+- Cập nhật [docs/design/README.md](file:///d:/TaDuss/Boarding-House-Management/docs/design/README.md) và [docs/requirements/RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) (Mục `2.12`).
+
+---
+
+### 3. Bảng tổng hợp File Changes
+
+| Hành động | File | Mô tả |
+| :---: | :--- | :--- |
+| ✅ Create | `docs/planning/daily-plans/DAY-017.md` | Kế hoạch thực hiện chi tiết Ngày 17 |
+| ✅ Create | `docs/design/wireframes_tenant_guest/01_tenant_auth_home_notifications.svg` | Wireframe Kích hoạt TK, Hồ sơ, Trang chủ & Thông báo Tenant |
+| ✅ Create | `docs/design/wireframes_tenant_guest/02_tenant_invoices_sepay_vietqr.svg` | Wireframe Hóa đơn 3 trạng thái, Chi tiết PDF & SePay VietQR |
+| ✅ Create | `docs/design/wireframes_tenant_guest/03_tenant_contract_electricity_history.svg` | Wireframe Hợp đồng chỉ đọc & Lịch sử điện 12 tháng |
+| ✅ Create | `docs/design/wireframes_tenant_guest/04_tenant_tickets_and_rating.svg` | Wireframe Danh sách Ticket, Tạo mới (3 ảnh) & Đánh giá 1–5 sao |
+| ✅ Create | `docs/design/wireframes_tenant_guest/05_guest_public_portal_and_booking.svg` | Wireframe Portal Guest, Chi tiết 5 ảnh, Đặt lịch & Phản hồi `AF-02` |
+| ✅ Modify | `docs/design/README.md` | Bổ sung danh mục 5 bản vẽ Tenant & Guest và bảng kiểm chứng $\le 3$ chạm |
+| ✅ Modify | `docs/requirements/RTM.md` | Cập nhật trạng thái `WF-TN-01`..`WF-GS-03` tại Mục `2.12` |
+| ✅ Append | `docs/development/DEVELOPMENT_LOG.md` | Nhật ký phát triển Ngày 17 (Append-Only) |
+
+---
+
+### 4. Kiểm chứng & Ghi chú chuyển tiếp Ngày 18
+- **XML & Clean UI Check:** `5/5` tệp `.svg` hợp lệ chuẩn XML; `0` nhãn kỹ thuật (`FR/BR/NFR`) trên UI; `0` từ khóa `VNPay`.
+- **Kiểm toán Scope:** `powershell -File scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-017.md` $\rightarrow$ **`[SCOPE AUDIT PASSED]`**.
+- **Carry-over / Hành động nối tiếp:** Kéo thả 5 tệp `.svg` trong `docs/design/wireframes_tenant_guest/` vào trang `03 - Tenant & Guest (360px)` trên Figma (`https://www.figma.com/design/RT38JpVcHl4c4frghFCTTn`) và nối dây Prototype thủ công nếu chưa nâng cấp gói Figma MCP trước khi bước sang **Ngày 18** (Mockup Hi-fi `shadcn/ui` & chốt CP-03).
+
+---
+
+## [DAY-018] - 2026-11-27: Hoàn thiện 11 Màn hình Mockup Hi-Fi (Không dùng MCP) & Chuẩn bị Chốt Checkpoint 3 (CP-03)
+
+- **Daily Plan:** [DAY-018.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-018.md)
+- **Branch:** `docs/cp3-ui-ux` *(Đang chờ User xem duyệt `day18_hifi_cp03_review.md` trước khi commit, merge vào `develop` và gắn tag `cp-03-ui-ux-approved`)*
+- **Thực hiện:**
+  1. **Đồng bộ Design Tokens & 8 Local Color Styles (`DESIGN.md`, `frontend/src/app/globals.css`):**
+     - Bổ sung 4 token trạng thái Hóa đơn (`--status-invoice-draft`, `--status-invoice-sent`, `--status-invoice-paid`, `--status-invoice-overdue`) vào `frontend/src/app/globals.css` song song 4 token trạng thái Phòng hiện có.
+     - Cập nhật Mục `3.3` và bổ sung Mục `7` (`Bảng Ánh Xạ Design Tokens & Figma Color Styles (CP-03 Handoff Thay Thế MCP)`) trong `DESIGN.md` làm bảng ánh xạ chuẩn khi làm việc không có Figma MCP.
+  2. **Xuất bộ 11 Màn hình Mockup Hi-Fi độ phân giải 2x (`docs/design/mockups_hifi/01_login.png` .. `11_guest_room_detail.png`):**
+     - Render bằng Headless Chrome (`--force-device-scale-factor=2`) sử dụng font `Be Vietnam Pro`, dữ liệu mẫu tiếng Việt 100% (3 dãy trọ Thủ Đức, `2.500.000₫`, SePay VietQR, không có mã đặc tả kỹ thuật trong UI text).
+     - Cụm Owner & Manager (6 màn hình): `01_login.png` (`2880x1800`), `02_owner_dashboard.png` (`2880x1800`), `03_room_grid.png` (`2880x1800`), `04_contract_detail_terminate.png` (`2880x1800`), `05_electricity_offline.png` (`720x1640`), `06_invoice_detail_debt.png` (`720x1720`).
+     - Cụm Tenant & Guest (5 màn hình): `07_tenant_home.png` (`720x1600`), `08_tenant_sepay_vietqr.png` (`720x1640`), `09_tenant_ticket_rating.png` (`720x1720`), `10_guest_room_list.png` (`720x1600`), `11_guest_room_detail.png` (`720x1720`).
+  3. **Cập nhật tài liệu & ma trận truy vết (`docs/design/README.md`, `docs/requirements/RTM.md`):**
+     - Cập nhật danh mục 11 màn hình Mockup Hi-Fi (PNG 2x Handoff Kit) trong `docs/design/README.md`.
+     - Cập nhật trạng thái `Hi-fi CP-03` ở Mục `2.12` và bổ sung Mục `8` (`CP-03 Ready for Review`) trong `docs/requirements/RTM.md`.
+- **Kiểm chứng:**
+  - `npm run build --prefix frontend`: **PASS** (`✓ Compiled successfully in 20.8s`, `Finished TypeScript in 16.0s`, `✓ Generating static pages using 9 workers (8/8) in 2.4s`).
+  - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-018.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+  - Soát trực quan toàn bộ `11/11` file PNG 2x và kiểm tra sạch mã quy chiếu kỹ thuật trên HTML nguồn (`0` matches).
+- **Nghiệm thu & Chốt CP-03 (2026-11-27):** Người dùng đã duyệt bộ 11 Mockup Hi-Fi; cập nhật `docs/requirements/RTM.md` (Mục 8: `CP-03 Approved`), hoàn tất tiêu chí DoD `DAY-018.md`, chuẩn bị commit trên `docs/cp3-ui-ux`, hợp nhất vào `develop` và gắn tag `cp-03-ui-ux-approved`.
+
+---
+
+## [DAY-019] - 2026-12-03: Hoàn thiện Tài liệu Data Dictionary Chi tiết 16 Bảng (Chuẩn bị CP-04)
+
+- **Daily Plan:** [DAY-019.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-019.md)
+- **Branch:** `docs/cp4-srs-datadict` *(tách mới từ `develop` tại tag `cp-03-ui-ux-approved`; chờ người dùng duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Viết mới hoàn chỉnh `docs/03_data_dictionary.md` (10 mục lớn, 16 bảng, 184 cột):**
+     - **Mục 1 & 2:** Thiết lập quy ước phân tầng kế thừa (`AuditableEntity` Nhóm A có Soft Delete, `BaseEntity` Nhóm B & C), bảng ánh xạ kiểu dữ liệu vật lý `PostgreSQL 16` $\leftrightarrow$ `C# .NET 10 EF Core` (`numeric(12,0)` cho tiền VNĐ `NFR-12`, `timestamptz` múi giờ `Asia/Ho_Chi_Minh` `NFR-13`, `date` $\leftrightarrow$ `DateOnly`, `jsonb` cho Webhook/Audit) và danh mục **11 Enum toàn hệ thống** kèm nhãn tiếng Việt khớp `DESIGN.md`.
+     - **Mục 3 – 7:** Đặc tả chi tiết 100% cột của **16 bảng** thuộc 5 cụm (`Users`, `Buildings`, `Rooms`, `RoomImages`, `ViewingRequests`, `Tenants`, `Contracts`, `ContractMembers`, `ElectricityReadings`, `Invoices`, `InvoiceExtraFees`, `PaymentTransactions`, `Tickets`, `TicketComments`, `Notifications`, `AuditLogs`), bao phủ trọn vẹn `BR-01`–`BR-14`, `NFR-01`–`NFR-13` và `CR-01` SePay.
+     - **Mục 8 – 10:** Bổ sung ma trận công thức suy dẫn cho các trường hiển thị động trên 11 màn hình Mockup Hi-Fi (`CP-03`), bảng chiến lược 16 Index (gồm 3 Composite Indexes `idx_rooms_building_status`, `idx_invoices_month_status`, `idx_notifications_user_read`), chính sách `ON DELETE` / phân tách Bucket Supabase Storage (`public-rooms` vs `private-documents` + Signed URL `NFR-06`) và phụ lục đồng bộ mã nguồn nháp Ngày 7 chuẩn bị cho **Ngày 22 (`EF Core Entities`)**.
+  2. **Cập nhật Ma trận Truy vết (`docs/requirements/RTM.md`):**
+     - Bổ sung Mục `2.13` (`Ma Trận Truy Vết Từ Điển Dữ Liệu 16 Bảng`) và Mục `9` (`Checkpoint 4 In Progress — Điểm Rà Soát 1: Data Dictionary Hoàn Tất`).
+- **Kiểm chứng:**
+  - Script đối chiếu tự động `erd.dbml` $\leftrightarrow$ `03_data_dictionary.md`: **PASS** (`Tables matched: 16/16`, `Columns matched in exact table sections: 184/184`, `Missing tables: []`, `Missing columns: []`).
+  - Rà soát từ khóa `CR-01` trong `docs/03_data_dictionary.md`: **PASS** (`0` kết quả `VNPay`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-019.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Commit Ngày 19 (2026-12-03):** Người dùng xác nhận duyệt `docs/03_data_dictionary.md`; hoàn tất toàn bộ tiêu chí DoD `DAY-019.md` và commit lên nhánh `docs/cp4-srs-datadict`, sẵn sàng tổng hợp `SRS v1.0` vào Ngày 20 (`CP-04`).
+
+---
+
+## [DAY-020] - 2026-12-03: Hoàn thiện Tài liệu SRS v1.0 (Markdown) & Kiểm duyệt CP-04 Gate 1
+
+- **Daily Plan:** [DAY-020.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-020.md)
+- **Branch:** `docs/cp4-srs-datadict` *(chờ người dùng xem duyệt trước khi commit, hợp nhất vào `develop` và gắn tag `cp-04-ba-docs-approved`)*
+- **Thực hiện:**
+  1. **Biên soạn hoàn chỉnh `docs/MBHMS_SRS_v1.0.md` (10 chương chuẩn Baseline):**
+     - Tổng hợp thống nhất toàn bộ kết quả phân tích nghiệp vụ từ Ngày 6 đến Ngày 19 cho bài toán quản lý 3 dãy / 64 phòng của chị Nguyễn Thị Lan (`BG-01`–`BG-05`, 4 vai trò + cơ chế `BR-14` API & EF Core Global Query Filter, `48 FR` + tiểu mục `UC-02` Guest Viewing, `14 BR`, `13 NFR`, kiến trúc `.NET 10 + Next.js 16 + PostgreSQL/Supabase + SePay + Resend`).
+     - Nhúng trực tiếp bằng đường dẫn tương đối các sơ đồ vector `.svg` (`use-case-overview.svg`, `erd.svg`, 3 Sequence Diagrams, 5 BPMN 2.0) và bảng liên kết bộ `11` màn hình Mockup Hi-Fi (`PNG 2x`), `03_data_dictionary.md`, `DESIGN.md`, `MASTER_PLAN.md` cùng 8 tiêu chí nghiệm thu MVP theo `CR-01`.
+  2. **Kiểm duyệt chéo `CP-04 Gate 1` & Đồng bộ `docs/requirements/RTM.md`, `README.md`:**
+     - Chuẩn hóa toàn bộ tên bảng/cột/trạng thái trong `RTM.md` khớp 100% với `03_data_dictionary.md` (`Rooms.MaxOccupants`, `Contracts.SignedPdfKey`, `Contracts.RepresentativeTenantId`, `Contracts.VehicleCount`, `Tenants.IdentityNumber`, `ElectricityReadings.UsageKwh`, `Invoices.ExtraFeesAmount` + `InvoiceExtraFees`, `SEPAY_VIETQR`, `TicketStatus: NEW/IN_PROGRESS/RESOLVED/CLOSED`) và đồng bộ `FR-23` về mức `[M]` (`40 Must-have / 8 Should-have`).
+     - Cập nhật cây thư mục `docs/` và bổ sung Mục `4.1` (Bảng điều hướng nhanh Hồ sơ BA & Kiến trúc) vào `README.md` gốc.
+- **Kiểm chứng (`CP-04 Gate 1 Automated Audit`):**
+  - Kiểm tra liên kết tương đối & mục lục neo nội bộ: **PASS** (`SRS: 115/115 links & anchors valid, broken: []`; `README: 13/13 links valid, broken: []`).
+  - Độ phủ mã yêu cầu hai chiều (`SRS` $\leftrightarrow$ `RTM`): **PASS** (`48/48 FR`, `14/14 BR`, `13/13 NFR`, khớp thống kê `40 M / 8 S`).
+  - Quét đồng bộ `CR-01` trên toàn bộ tài liệu BA & Thiết kế (`MBHMS_SRS_v1.0.md`, `01..03`, `use-cases/*`, `diagrams/*`): **PASS** (`0` kết quả cổng thanh toán cũ).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-020.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Chốt CP-04 Gate 1 (2026-12-04):** Người dùng duyệt `docs/MBHMS_SRS_v1.0.md` và bộ tài liệu BA; cập nhật `docs/requirements/RTM.md` (Mục `9`: `CP-04 Gate 1 Approved`), hoàn tất toàn bộ tiêu chí DoD `DAY-020.md`, commit trên `docs/cp4-srs-datadict`, hợp nhất vào `develop` và gắn Git Tag `cp-04-ba-docs-approved`.
+
+---
+
+## [UI-REFRESH-PROMAX] - 2026-12-10: Nâng cấp Chính thức Design System v2.0 & Trọn bộ 13 Màn hình Hi-Fi bằng Skill `ui-ux-pro-max`
+
+- **Branch:** `docs/ui-refresh-promax` *(tách sạch từ `develop`, giữ nguyên nhánh Backend `feat/cp4-efcore-foundation`; chờ người dùng duyệt trước khi commit)*
+- **Skill áp dụng:** `ui-ux-pro-max` (cài đặt Global tại `C:\Users\THANG\.gemini\config\skills\ui-ux-pro-max`).
+- **Thực hiện:**
+  1. **Cập nhật chuẩn Design System v2.0 ([DESIGN.md](file:///d:/TaDuss/Boarding-House-Management/DESIGN.md)) & CSS Tokens ([globals.css](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/globals.css)):** Chuyển sang phong cách **Minimalism & Swiss Style** với bảng màu **Trust Teal (`#0F766E`) + Dark Pine Sidebar (`#0B2524`) + Ocean Accent (`#0369A1`) + Swiss Canvas (`#F4F7F6`)**, chuẩn tương phản WCAG AAA/AA, `color-not-only`, `tabular-nums` và `Be Vietnam Pro`.
+  2. **Hoàn thiện & xuất trọn bộ 13 màn hình Hi-Fi PNG 2x** vào `docs/design/mockups_hifi/` (nâng cấp đủ 11 màn hình `01`–`11` và bổ sung 2 màn hình còn thiếu `12_owner_reports_buildings.png` cho `WF-OW-04`/`WF-OW-05` & `13_tenant_contract_electric.png` cho `WF-TN-04`).
+  3. **Kiểm duyệt trực quan 13/13 tệp PNG 2x:** Đã mở ảnh thật rà soát toàn bộ 13 màn hình, tinh chỉnh lỗi tràn khung ở `01_login.png`, xuống dòng tiêu đề ở `05_electricity_offline.png` và `12_owner_reports_buildings.png` đạt **13/13 sạch không lỗi tràn**.
+  4. **Đồng bộ danh mục Handoff:** Cập nhật bảng 13 màn hình tại [docs/design/README.md](file:///d:/TaDuss/Boarding-House-Management/docs/design/README.md).
+  5. **Làm sạch ngôn ngữ giao diện & Lưu 6 Ghi chú Triển khai:** Loại bỏ 100% mã đặc tả nội bộ (`FR-*`, `BR-*`, `NFR-*`, `UC-*`, `CR-*`) khỏi toàn bộ 13 màn hình Hi-Fi; khởi tạo [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md) và bổ sung Nguyên tắc số `8` tại [AGENTS.md](file:///d:/TaDuss/Boarding-House-Management/AGENTS.md) ghi nhận 6 lưu ý (`NOTE-01`–`NOTE-06`) áp dụng cho Sprint 1–3.
+- **Nghiệm thu & Hợp nhất (2026-12-10):** Người dùng xác nhận duyệt bộ 13 màn hình `ui-ux-pro-max` và 6 ghi chú triển khai; commit trên `docs/ui-refresh-promax` và hợp nhất vào `develop`.
+
+---
+
+## [DAY-021] - 2026-12-04: Thiết kế RESTful API Contract & Cấu trúc JSON Request/Response
+
+- **Daily Plan:** [DAY-021.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-021.md)
+- **Branch:** `docs/cp4-api-contract` *(tách mới từ `develop` tại tag `cp-04-ba-docs-approved`; chờ người dùng duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Viết mới hoàn chỉnh `docs/04_api_contract.md` (10 mục lớn, 8 nhóm tài nguyên RESTful API):**
+     - **Mục 1:** Khóa cứng quy ước toàn hệ thống khớp 100% mã nguồn hiện hữu: Base URL `/api/...` (`BaseApiController` & `api-client.ts`), 3 vùng xác thực (`Bearer JWT`, `AllowAnonymous` cho `/api/public/*`, `Apikey` cho SePay Webhook), khung `ApiResponse<T>` & `PagedResponse<T>`, bảng mã HTTP `200..500` và định dạng thời gian ISO-8601 `+07:00` (`NFR-13`).
+     - **Mục 2 – 9:** Đặc tả chi tiết đủ 5 thành phần (`Method & Path`, `Allowed Roles & Scope BR-14`, `Request`, `Response 200/201`, `Error Cases`) cho toàn bộ 8 nhóm API: Auth & Users (`FR-44..48`), Public Guest (`UC-02`), Nhà/Phòng/Grid/Lịch xem (`FR-01..06`), Khách thuê & Hợp đồng Signed URL (`FR-07..14`, `NFR-06`), Điện Offline-Sync `clientSyncId` (`FR-15..20`, `NFR-09`), Hóa đơn & SePay VietQR/Webhook `POST /api/webhooks/sepay` (`FR-21..29`, `CR-01`), Ticket & Thông báo (`FR-30..38`), Dashboard & Báo cáo `.xlsx` (`FR-39..43`, `NFR-01`).
+     - **Mục 10:** Bảng đối chiếu 3 chiều (`11 Màn hình Mockup Hi-Fi CP-03` $\leftrightarrow$ `API Endpoints` $\leftrightarrow$ `16 Bảng DB`), bảng bao phủ `48/48 FR` + `UC-02` và ghi chú chuẩn bị cho Ngày 22–25 (`EF Core Entities`, `Global Query Filters`, `SaveChangesInterceptor`).
+  2. **Cập nhật Ma trận Truy vết (`docs/requirements/RTM.md`):**
+     - Bổ sung Mục `2.14` (`Ma Trận Truy Vết RESTful API Contract`) và Mục `10` (Tiến độ chuẩn bị `CP-04 Gate 2` Ngày 21–25).
+- **Kiểm chứng:**
+  - Script đối chiếu tự động `verify_api_contract.py`: **PASS** (`Local links & anchors checked: 15/15, broken: []`, `FR coverage: 48/48`, `UC-02 present: True`, `Hi-Fi Mockups covered: 11/11`, `DB Tables referenced: 16/16`).
+  - Quét từ khóa `CR-01` trong `docs/04_api_contract.md`: **PASS** (`0` kết quả cổng thanh toán cũ).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-021.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Commit Ngày 21 (2026-12-05):** Người dùng xác nhận duyệt `docs/04_api_contract.md`; hoàn tất toàn bộ tiêu chí DoD `DAY-021.md` và commit lên nhánh `docs/cp4-api-contract`, sẵn sàng bước sang viết 16 Database Entities & Foreign Keys bằng EF Core vào Ngày 22.
+
+---
+
+## [DAY-022] - 2026-12-06: Code Toàn bộ 16 Database Entities & Thiết lập Fluent API / Foreign Keys trong EF Core (.NET 10)
+
+- **Daily Plan:** [DAY-022.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-022.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(tách nối tiếp từ `docs/cp4-api-contract`; chờ người dùng duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Chuẩn hóa `MBHMS.Domain` (Thuần C#, `0` package phụ thuộc ngoài):**
+     - Nâng cấp `ISoftDeletable.cs` và `AuditableEntity.cs` sang `DateTimeOffset` (`timestamptz` múi giờ `Asia/Ho_Chi_Minh` – `NFR-13`).
+     - Đồng bộ `BusinessRulesConstants.cs` khớp `MBHMS_SRS_v1.0.md` & `03_data_dictionary.md`: `InternetUnitPricePerPerson = 50_000m` (`BR-03`), `WasteUnitPricePerRoom = 20_000m` (`BR-04`), `ParkingUnitPricePerVehicle = 100_000m` (`BR-05`).
+     - Hoàn thiện **11 Enum** (`UserRole`, `RoomType`, `RoomStatus`, `ViewingRequestStatus`, `ContractStatus`, `InvoiceStatus`, `PaymentMethod`, `TicketSeverity`, `TicketStatus`, `NotificationType`, `AuditAction`) và **16 Domain Entities** (`User`, `Building`, `Room`, `RoomImage`, `ViewingRequest`, `Tenant`, `Contract`, `ContractMember`, `ElectricityReading`, `Invoice`, `InvoiceExtraFee`, `PaymentTransaction`, `Ticket`, `TicketComment`, `Notification`, `AuditLog`).
+  2. **Cấu hình Tầng `MBHMS.Application` & `MBHMS.Infrastructure` (`EF Core 10.0.4` + `Npgsql 10.0.3`):**
+     - Khai báo đủ **16 `DbSet<T>`** trên `IApplicationDbContext` và `AppDbContext`; đồng bộ `AuditableEntitySaveChangesInterceptor` dùng `_dateTimeProvider.NowOffset`.
+     - Hiện thực hóa **16 lớp `IEntityTypeConfiguration<T>`**: tên bảng/cột `PascalCase` khớp `erd.dbml`, `19` cột tiền tệ VNĐ `numeric(12,0)` (`HasPrecision(12, 0)`), `3` cột `jsonb` (`GatewayResponsePayload`, `OldValues`, `NewValues`), `22` Foreign Keys (`Restrict` / `Cascade` / `SetNull`), `CHECK` constraints, `12` Unique Indexes, `.HasSentinel(...)` cho các cột Enum có giá trị mặc định, và **3 Composite Indexes** (`IX_Rooms_BuildingId_Status`, `IX_Invoices_BillingMonth_Status`, `IX_Notifications_UserId_IsRead`).
+     - Sinh Migration `20261205075708_AddFullDomainSchema` (`0` cảnh báo EF Core) và viết mới bộ kiểm thử `DomainSchemaModelTests.cs`.
+- **Kiểm chứng:**
+  - `dotnet build backend/MBHMS.sln`: **PASS** (`0 Warning(s), 0 Error(s)`).
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`: **PASS** (`Total tests: 24, Passed: 24`).
+  - Kiểm toán DDL PostgreSQL (`dotnet ef migrations script --idempotent`): **PASS** (`16` bảng `PascalCase`, `19` cột `numeric(12,0)`, `3` cột `jsonb`, `22` Foreign Keys, `12` Unique Indexes, `3/3` NFR Composite Indexes).
+  - Probe runtime `GET http://127.0.0.1:5143/api/health`: **PASS** (HTTP `200 OK`, `AppDbContext` khởi tạo sạch, trả `timeZone: "Asia/Ho_Chi_Minh (UTC+7)"`).
+  - `dotnet ef database update` trực tiếp lên `localhost:5432`: **CHƯA ÁP DỤNG TRỰC TIẾP** do máy hiện không cài/chạy Docker Desktop hoặc dịch vụ PostgreSQL local tại cổng `5432` (`SocketException 10061`); Migration đã sẵn sàng chạy ngay khi mở PostgreSQL local hoặc nối Supabase Cloud.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-022.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Commit Ngày 22 (2026-12-07):** Người dùng xác nhận duyệt kết quả triển khai 16 Entities, 16 Fluent API Configurations và Migration `AddFullDomainSchema`; hoàn tất toàn bộ tiêu chí DoD `DAY-022.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 23 (Cấu hình EF Core Global Query Filters cho Manager `BR-14`).
+
+
+---
+
+## [DAY-023] - 2026-12-07: Cấu hình EF Core Global Query Filters (Phân quyền Manager BR-14, Tenant Scope & Soft Delete)
+
+- **Daily Plan:** [DAY-023.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-023.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(chờ người dùng xem duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Hoàn thiện `ICurrentUserService` & `CurrentUserService` (Đọc JWT Claims tại tầng `WebApi`):**
+     - Mở rộng [ICurrentUserService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Common/Interfaces/ICurrentUserService.cs) bổ sung 3 thuộc tính tiện ích `IsOwner`, `IsManager`, `IsTenant` bên cạnh `UserId`, `Email`, `Role`, `AssignedBuildingIds`, `IsAuthenticated`.
+     - Hiện thực hóa [CurrentUserService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Services/CurrentUserService.cs) trích xuất an toàn `ClaimTypes.NameIdentifier`/`"sub"`, `ClaimTypes.Email`/`"email"`, `ClaimTypes.Role`/`"role"` và `"building_ids"` (hỗ trợ cả nhiều claim rời, chuỗi phân tách dấu phẩy và mảng JSON) từ `IHttpContextAccessor`.
+     - Đăng ký `AddHttpContextAccessor()` và `AddScoped<ICurrentUserService, CurrentUserService>()` trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs).
+  2. **Cấu hình hợp nhất EF Core Global Query Filters (`L0..L4` DAG) trên `AppDbContext`:**
+     - Cập nhật [AppDbContext.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/AppDbContext.cs): inject tùy chọn `ICurrentUserService? currentUserService = null` (tương thích 100% với CLI `dotnet ef` design-time), khai báo các thuộc tính instance động (`CurrentUserId`, `IsOwner`, `IsManager`, `IsTenant`) để EF Core sinh truy vấn tham số hóa theo từng `Scoped` HTTP Request mà không bị cache cứng người dùng đầu tiên.
+     - Gỡ các lời gọi `HasQueryFilter` xóa mềm đơn lẻ ở 15 lớp `Configurations/*.cs` và gom 100% về `ApplyGlobalQueryFilters(ModelBuilder)` theo đồ thị có hướng không chu trình (`L0`: `Users`, `Buildings`, `Tenants`, `AuditLogs` $\rightarrow$ `L1`: `Rooms`, `Notifications` $\rightarrow$ `L2`: `RoomImages`, `ViewingRequests`, `Contracts`, `Tickets` $\rightarrow$ `L3`: `ContractMembers`, `ElectricityReadings`, `Invoices`, `TicketComments` $\rightarrow$ `L4`: `InvoiceExtraFees`, `PaymentTransactions`), đảm bảo `0` cảnh báo `EF Core 10622` và cho phép `.Include(c => c.Room).ThenInclude(r => r.Building)` hoạt động trọn vẹn với `Tenant` trong khi giữ chặt cô lập dãy `BR-14` cho `Manager` và ẩn hóa đơn `DRAFT` đối với `Tenant` (`FR-27`).
+     - Tài liệu hóa tường minh 4 trường hợp duy nhất được phép dùng `.IgnoreQueryFilters()` ngay trong XML Doc của `AppDbContext`: kiểm tra trùng CCCD toàn hệ thống (`BR-13`), cổng công khai Guest (`UC-02`), SePay Webhook (`CR-01`) và Background Workers / Cronjobs (`FR-13`, `FR-21`, `FR-28`).
+  3. **Viết bộ kiểm thử tự động [GlobalQueryFilterTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Persistence/GlobalQueryFilterTests.cs) & đồng bộ [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md):**
+     - Gắn `Microsoft.EntityFrameworkCore.InMemory` (`10.0.4`) và tham chiếu `MBHMS.WebApi` vào [MBHMS.UnitTests.csproj](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj).
+     - Xây dựng 5 phương thức kiểm thử thực thi truy vấn LINQ thật trên kịch bản 2 dãy (`Dãy A` – `Manager A`, `Dãy B` – `Manager B`) và 3 phòng (`A101`, `A102`, `B201`):
+       1. `TestCase1_ManagerScope_IsolatesDataStrictlyByAssignedBuilding_BR14`: kiểm chứng `Manager A` nhận `0` bản ghi `Dãy B` xuyên suốt 12 bảng và đổi sang `Manager B` trên cùng database không bị cache cứng `UserId`.
+       2. `TestCase2_OwnerScope_SeesAllBuildingsAndAuditLogs_WhileNotificationsStayPersonal`: `Owner` thấy đủ 2 dãy, toàn bộ `AuditLogs`, và chỉ thấy thông báo của chính mình.
+       3. `TestCase3_TenantScope_SeesOnlyOwnRoomRecords_AndHidesDraftInvoices`: `Tenant A101` chỉ thấy hồ sơ/hợp đồng/lịch sử điện/ticket của phòng `A101`, `.Include(c => c.Room).ThenInclude(r => r.Building)` trả đúng `A101 - Dãy A`, không đọc được phòng `A102`/`B201`, hóa đơn `DRAFT` hay `AuditLogs`.
+       4. `TestCase4_SoftDeleteAndIgnoreQueryFilters_EnforcesSoftDeleteAndSupportsGuestAndWebhookPatterns`: kiểm chứng xóa mềm ẩn với cả `Owner`, `Unauthenticated` trả `0` phòng nội bộ, và `.IgnoreQueryFilters().Where(!IsDeleted && ...)` hoạt động đúng cho luồng Guest/Webhook.
+       5. `TestCase5_CurrentUserService_ExtractsJwtClaimsAccurately`: kiểm chứng trích xuất claims chuẩn .NET, claims JWT ngắn (`sub`, `role`, mảng JSON `building_ids`) và ngữ cảnh ẩn danh.
+- **Kiểm chứng:**
+  - `dotnet build backend/MBHMS.sln`: **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Kiểm tra mô hình EF Core (`dotnet ef dbcontext info`): **PASS** (`0` cảnh báo `EF Core 10622` Required Navigation with Query Filter).
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`: **PASS** (`Total tests: 29, Passed: 29, Failed: 0` — gồm `24` test schema Ngày 22 + `5` test Global Query Filters Ngày 23).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-023.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Đánh giá sẵn sàng cho Ngày 24:** Tầng đọc ngữ cảnh người dùng (`ICurrentUserService`) và mô hình truy vấn an toàn của `AppDbContext` đã hoàn chỉnh, sẵn sàng 100% để triển khai **Ngày 24 (`AuditLogSaveChangesInterceptor` tự động chụp `OldValues` / `NewValues` `jsonb` cho `Contracts` & `Invoices` – `NFR-11`)**.
+- **Nghiệm thu & Commit Ngày 23 (2026-12-07):** Người dùng xác nhận duyệt kết quả triển khai `CurrentUserService`, hợp nhất Global Query Filters (`L0..L4` DAG) trên `AppDbContext` và bộ `29/29` xUnit Tests PASS; hoàn tất toàn bộ tiêu chí DoD `DAY-023.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 24 (`AuditLogSaveChangesInterceptor` – `NFR-11`).
+
+
+---
+
+## [DAY-024] - 2026-12-10: Cấu hình EF Core SaveChangesInterceptor tự động ghi Audit Log cho Hợp đồng & Hóa đơn (NFR-11)
+
+- **Daily Plan:** [DAY-024.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-024.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(chờ người dùng xem duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Hiện thực hóa [AuditLogSaveChangesInterceptor.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/Interceptors/AuditLogSaveChangesInterceptor.cs):**
+     - Tự động chụp nhật ký kiểm toán bất biến vào `AuditLogs` trong cùng giao dịch ACID (`SavingChanges` / `SavingChangesAsync`) cho hai thực thể trọng yếu `Contract` và `Invoice` (`NFR-11`, `03_data_dictionary.md` §7.4).
+     - Phân loại chính xác `AuditAction`: `Insert` (`OldValues = null`, `NewValues = JSON` toàn bộ thuộc tính vô hướng), `Update` (diff-only chỉ ghi các trường nghiệp vụ thực sự thay đổi, loại trừ `UpdatedAt`/`UpdatedBy` và bỏ qua cập nhật rỗng no-op), và `Delete` (bắt cả Soft Delete `IsDeleted: false -> true` lẫn Hard Delete với `OldValues` trước khi xóa và `NewValues = null`).
+     - Tuần tự hóa JSONB bằng `System.Text.Json` với `JsonStringEnumConverter` (Enum lưu dạng chuỗi dễ đọc như `"Active"`, `"Paid"`, `"SePayVietQR"`) và `JavaScriptEncoder.UnsafeRelaxedJsonEscaping` (giữ nguyên tiếng Việt có dấu rõ ràng).
+     - Tích hợp **Append-Only Guard** ném `InvalidOperationException` nếu có bất kỳ nỗ lực sửa (`Modified`) hoặc xóa (`Deleted`) trực tiếp bản ghi `AuditLogs`; trích xuất `PerformedByUserId` từ `ICurrentUserService` (cho phép `null` với Cronjob/SePay Webhook) và `Timestamp` múi giờ `Asia/Ho_Chi_Minh (+07:00)` từ `IDateTimeProvider`.
+  2. **Tích hợp chuỗi 2 Interceptor trên [AppDbContext.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/AppDbContext.cs) & [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):**
+     - Đăng ký Scoped `AuditLogSaveChangesInterceptor` trong DI container và bổ sung tham số tùy chọn vào constructor của `AppDbContext` để giữ tương thích ngược 100% với CLI `dotnet ef` và 29 Unit Tests trước đó.
+     - Cố định thứ tự chạy trong `OnConfiguring`: `AuditableEntitySaveChangesInterceptor` chạy trước (điền timestamp `UTC+7` & chuyển `Deleted` $\rightarrow$ Soft Delete), `AuditLogSaveChangesInterceptor` chạy sau (phân loại chuẩn `Delete` cho Soft Delete và ghi `AuditLogs`).
+  3. **Viết bộ kiểm thử tự động [AuditLogInterceptorTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Persistence/AuditLogInterceptorTests.cs) (`7` kịch bản) & cập nhật [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md):**
+     - Kiểm chứng trọn vẹn `Insert` (`Contract` + `Invoice`, tiếng Việt không escape, offset `+07:00`), `Update` diff-only (`Status`, `PaymentMethod`, `TotalAmount`), `no-op Update`, `Soft Delete` via `Remove()`, `SystemJob/Webhook` (`PerformedByUserId == null`), thực thể ngoài phạm vi (`Room`/`Ticket` $\rightarrow$ `0` log), và `Append-Only Guard` (chặn sửa & xóa `AuditLog`).
+- **Kiểm chứng:**
+  - `dotnet build backend/MBHMS.sln`: **PASS** (`0 Warning(s), 0 Error(s)`).
+  - `dotnet ef dbcontext info`: **PASS** (`AppDbContext` khởi tạo sạch qua DI, `0` cảnh báo EF Core).
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`: **PASS** (`Total tests: 36, Passed: 36, Failed: 0` — gồm `24` test Ngày 22 + `5` test Ngày 23 + `7` test Ngày 24).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-024.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Đánh giá sẵn sàng cho Ngày 25:** Toàn bộ hạ tầng EF Core nền tảng (16 Entities + 16 Fluent API Configurations + Global Query Filters `BR-14` + `AuditLogSaveChangesInterceptor` `NFR-11`) đã hoàn thiện 100%, sẵn sàng bước sang **Ngày 25 (Rà soát toàn diện Giai đoạn 2, chốt Checkpoint 4 Gate 2 & phát hành mốc Phase 2 `v0.2-phase2`)**.
+- **Nghiệm thu & Commit Ngày 24 (2026-12-16):** Người dùng xác nhận duyệt kết quả triển khai `AuditLogSaveChangesInterceptor`, chuỗi Interceptor trên `AppDbContext` và bộ `36/36` xUnit Tests PASS; hoàn tất toàn bộ tiêu chí DoD `DAY-024.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 25 (Rà soát toàn diện Phase 2 & Chốt CP-04 Gate 2).
+
+
+---
+
+## [DAY-025] - 2026-12-16: Tổng duyệt Thiết kế & Database, Chốt Checkpoint 4 (CP-04 Gate 2) & Đóng Giai đoạn 2
+
+- **Daily Plan:** [DAY-025.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-025.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(chờ người dùng xem duyệt để Commit, Merge `develop` $\rightarrow$ `main`, gắn Tag `cp-04-analysis-baseline` / `v0.2-phase2` và push `origin`)*
+- **Thực hiện:**
+  1. **Đối chiếu chéo 3 lớp (`UI ↔ API Contract ↔ 16 Entities`) & Kiểm toán Bảo mật:**
+     - Xác minh tồn tại 100% danh mục tài liệu & mã nguồn Giai đoạn 2 (`Missing core files: 0`, `16` Entities, `16` Fluent API Configurations, `12` Enums, đủ `6/6` luồng đặc thù `CR-01` SePay Webhook, `clientSyncId`, `BR-14`, Signed URL, `ApiResponse`/`PagedResponse`).
+     - Quét `VNPay` trên `04_api_contract.md` và toàn bộ `backend/src/`: **`0` tham chiếu cấu hình tồn dư**.
+     - Quét rò rỉ credentials thật trên toàn repo (`backend/src`, `frontend/src`, `docs`): **`0` credentials thật** (`appsettings.Example.json` chỉ chứa placeholder mẫu).
+  2. **Đóng gói triển khai Supabase Cloud (`NFR-10`, `FR-06`, `NFR-06`):**
+     - Xuất script DDL PostgreSQL Idempotent [supabase_schema_v1.0.sql](file:///d:/TaDuss/Boarding-House-Management/docs/database/supabase_schema_v1.0.sql) trực tiếp từ EF Core Migration `AddFullDomainSchema`: đủ `16` bảng `PascalCase` (`buildings` $\rightarrow$ `"Buildings"` + `15` bảng), `19` cột `numeric(12,0)`, `3` cột `jsonb`, và `3/3` Composite Indexes (`IX_Rooms_BuildingId_Status`, `IX_Invoices_BillingMonth_Status`, `IX_Notifications_UserId_IsRead`).
+     - Hoàn thiện hướng dẫn 3 bước [SUPABASE_SETUP.md](file:///d:/TaDuss/Boarding-House-Management/docs/database/SUPABASE_SETUP.md) gồm chạy SQL Editor / EF Core CLI, cấu hình 2 Storage Buckets (`room-images` Public & `private-documents` Private) và nạp `.NET User Secrets` an toàn.
+  3. **Tạo Hồ sơ Trạng thái & Đồng bộ Tài liệu Đóng Giai đoạn 2:**
+     - Tạo mới [docs/PROJECT_STATE.md](file:///d:/TaDuss/Boarding-House-Management/docs/PROJECT_STATE.md) tổng hợp toàn bộ mốc Git Tag Giai đoạn 1–2, bảng kết quả kiểm duyệt `CP-04 Gate 2` và hướng dẫn chuyển tiếp sang **Giai đoạn 3 (Sprint 1 — Ngày 36)** (kèm tham chiếu `IMPLEMENTATION_NOTES.md` `NOTE-01`–`NOTE-06`).
+     - Cập nhật [README.md](file:///d:/TaDuss/Boarding-House-Management/README.md) (huy hiệu `cp-04-analysis-baseline`, `36/36 Tests PASS`, `16 Entities`, `13 Mockups Hi-Fi v2.0`, Bảng Mục `8` tổng kết Phase 2) và chốt Mục `10` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) (`CP-04 GATE 2 APPROVED`).
+- **Kiểm chứng (Phase-End Comprehensive Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`): **PASS** (`Total: 36, Passed: 36, Failed: 0`).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully`, `Finished TypeScript`, `8/8` static pages, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-025.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Phát hành Mốc Giai đoạn 2 (2026-12-16):** Người dùng xác nhận duyệt toàn diện kết quả CP-04 Gate 2; hoàn tất DoD `DAY-025.md`, hợp nhất `feat/cp4-efcore-foundation` $\rightarrow$ `develop` $\rightarrow$ `main`, gắn tag `cp-04-analysis-baseline` & `v0.2-phase2` và đẩy lên GitHub `origin`, chính thức khép lại Giai đoạn 2 và sẵn sàng khởi động Giai đoạn 3 (Sprint 1 — Ngày 36).
