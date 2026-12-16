@@ -1668,3 +1668,29 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-023.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
 - **Đánh giá sẵn sàng cho Ngày 24:** Tầng đọc ngữ cảnh người dùng (`ICurrentUserService`) và mô hình truy vấn an toàn của `AppDbContext` đã hoàn chỉnh, sẵn sàng 100% để triển khai **Ngày 24 (`AuditLogSaveChangesInterceptor` tự động chụp `OldValues` / `NewValues` `jsonb` cho `Contracts` & `Invoices` – `NFR-11`)**.
 - **Nghiệm thu & Commit Ngày 23 (2026-12-07):** Người dùng xác nhận duyệt kết quả triển khai `CurrentUserService`, hợp nhất Global Query Filters (`L0..L4` DAG) trên `AppDbContext` và bộ `29/29` xUnit Tests PASS; hoàn tất toàn bộ tiêu chí DoD `DAY-023.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 24 (`AuditLogSaveChangesInterceptor` – `NFR-11`).
+
+
+---
+
+## [DAY-024] - 2026-12-10: Cấu hình EF Core SaveChangesInterceptor tự động ghi Audit Log cho Hợp đồng & Hóa đơn (NFR-11)
+
+- **Daily Plan:** [DAY-024.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-024.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(chờ người dùng xem duyệt trước khi commit)*
+- **Thực hiện:**
+  1. **Hiện thực hóa [AuditLogSaveChangesInterceptor.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/Interceptors/AuditLogSaveChangesInterceptor.cs):**
+     - Tự động chụp nhật ký kiểm toán bất biến vào `AuditLogs` trong cùng giao dịch ACID (`SavingChanges` / `SavingChangesAsync`) cho hai thực thể trọng yếu `Contract` và `Invoice` (`NFR-11`, `03_data_dictionary.md` §7.4).
+     - Phân loại chính xác `AuditAction`: `Insert` (`OldValues = null`, `NewValues = JSON` toàn bộ thuộc tính vô hướng), `Update` (diff-only chỉ ghi các trường nghiệp vụ thực sự thay đổi, loại trừ `UpdatedAt`/`UpdatedBy` và bỏ qua cập nhật rỗng no-op), và `Delete` (bắt cả Soft Delete `IsDeleted: false -> true` lẫn Hard Delete với `OldValues` trước khi xóa và `NewValues = null`).
+     - Tuần tự hóa JSONB bằng `System.Text.Json` với `JsonStringEnumConverter` (Enum lưu dạng chuỗi dễ đọc như `"Active"`, `"Paid"`, `"SePayVietQR"`) và `JavaScriptEncoder.UnsafeRelaxedJsonEscaping` (giữ nguyên tiếng Việt có dấu rõ ràng).
+     - Tích hợp **Append-Only Guard** ném `InvalidOperationException` nếu có bất kỳ nỗ lực sửa (`Modified`) hoặc xóa (`Deleted`) trực tiếp bản ghi `AuditLogs`; trích xuất `PerformedByUserId` từ `ICurrentUserService` (cho phép `null` với Cronjob/SePay Webhook) và `Timestamp` múi giờ `Asia/Ho_Chi_Minh (+07:00)` từ `IDateTimeProvider`.
+  2. **Tích hợp chuỗi 2 Interceptor trên [AppDbContext.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/AppDbContext.cs) & [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):**
+     - Đăng ký Scoped `AuditLogSaveChangesInterceptor` trong DI container và bổ sung tham số tùy chọn vào constructor của `AppDbContext` để giữ tương thích ngược 100% với CLI `dotnet ef` và 29 Unit Tests trước đó.
+     - Cố định thứ tự chạy trong `OnConfiguring`: `AuditableEntitySaveChangesInterceptor` chạy trước (điền timestamp `UTC+7` & chuyển `Deleted` $\rightarrow$ Soft Delete), `AuditLogSaveChangesInterceptor` chạy sau (phân loại chuẩn `Delete` cho Soft Delete và ghi `AuditLogs`).
+  3. **Viết bộ kiểm thử tự động [AuditLogInterceptorTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Persistence/AuditLogInterceptorTests.cs) (`7` kịch bản) & cập nhật [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md):**
+     - Kiểm chứng trọn vẹn `Insert` (`Contract` + `Invoice`, tiếng Việt không escape, offset `+07:00`), `Update` diff-only (`Status`, `PaymentMethod`, `TotalAmount`), `no-op Update`, `Soft Delete` via `Remove()`, `SystemJob/Webhook` (`PerformedByUserId == null`), thực thể ngoài phạm vi (`Room`/`Ticket` $\rightarrow$ `0` log), và `Append-Only Guard` (chặn sửa & xóa `AuditLog`).
+- **Kiểm chứng:**
+  - `dotnet build backend/MBHMS.sln`: **PASS** (`0 Warning(s), 0 Error(s)`).
+  - `dotnet ef dbcontext info`: **PASS** (`AppDbContext` khởi tạo sạch qua DI, `0` cảnh báo EF Core).
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`: **PASS** (`Total tests: 36, Passed: 36, Failed: 0` — gồm `24` test Ngày 22 + `5` test Ngày 23 + `7` test Ngày 24).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-024.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Đánh giá sẵn sàng cho Ngày 25:** Toàn bộ hạ tầng EF Core nền tảng (16 Entities + 16 Fluent API Configurations + Global Query Filters `BR-14` + `AuditLogSaveChangesInterceptor` `NFR-11`) đã hoàn thiện 100%, sẵn sàng bước sang **Ngày 25 (Rà soát toàn diện Giai đoạn 2, chốt Checkpoint 4 Gate 2 & phát hành mốc Phase 2 `v0.2-phase2`)**.
+- **Nghiệm thu & Commit Ngày 24 (2026-12-16):** Người dùng xác nhận duyệt kết quả triển khai `AuditLogSaveChangesInterceptor`, chuỗi Interceptor trên `AppDbContext` và bộ `36/36` xUnit Tests PASS; hoàn tất toàn bộ tiêu chí DoD `DAY-024.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 25 (Rà soát toàn diện Phase 2 & Chốt CP-04 Gate 2).

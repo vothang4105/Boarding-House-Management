@@ -18,8 +18,9 @@ public static class DependencyInjection
         // 1. Khóa cứng múi giờ Việt Nam (UTC+7 theo NFR-13)
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 
-        // 2. Interceptor phục vụ ghi Audit Log (NFR-11)
+        // 2. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();
+        services.AddScoped<AuditLogSaveChangesInterceptor>();
 
         // 3. Cấu hình EF Core DbContext kết nối PostgreSQL
         var connectionString = configuration.GetConnectionString("DefaultConnection");

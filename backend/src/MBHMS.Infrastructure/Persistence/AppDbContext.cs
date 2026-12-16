@@ -35,16 +35,19 @@ namespace MBHMS.Infrastructure.Persistence;
 public class AppDbContext : DbContext, IApplicationDbContext
 {
     private readonly AuditableEntitySaveChangesInterceptor _auditableEntitySaveChangesInterceptor;
+    private readonly AuditLogSaveChangesInterceptor? _auditLogSaveChangesInterceptor;
     private readonly ICurrentUserService? _currentUserService;
 
     public AppDbContext(
         DbContextOptions<AppDbContext> options,
         AuditableEntitySaveChangesInterceptor auditableEntitySaveChangesInterceptor,
-        ICurrentUserService? currentUserService = null)
+        ICurrentUserService? currentUserService = null,
+        AuditLogSaveChangesInterceptor? auditLogSaveChangesInterceptor = null)
         : base(options)
     {
         _auditableEntitySaveChangesInterceptor = auditableEntitySaveChangesInterceptor;
         _currentUserService = currentUserService;
+        _auditLogSaveChangesInterceptor = auditLogSaveChangesInterceptor;
     }
 
     // Các thuộc tính đọc động trên từng instance Scoped của AppDbContext để EF Core tham số hóa SQL
@@ -73,7 +76,15 @@ public class AppDbContext : DbContext, IApplicationDbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
+        // Thứ tự chuỗi Interceptor bắt buộc:
+        // 1. AuditableEntitySaveChangesInterceptor: cập nhật CreatedAt/UpdatedAt (UTC+7) và chuyển Deleted -> Soft Delete
+        // 2. AuditLogSaveChangesInterceptor: chụp AuditLogs (INSERT/UPDATE/DELETE) & cưỡng chế Append-Only (NFR-11)
         optionsBuilder.AddInterceptors(_auditableEntitySaveChangesInterceptor);
+        if (_auditLogSaveChangesInterceptor is not null)
+        {
+            optionsBuilder.AddInterceptors(_auditLogSaveChangesInterceptor);
+        }
+
         base.OnConfiguring(optionsBuilder);
     }
 
