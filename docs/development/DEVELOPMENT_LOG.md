@@ -1694,3 +1694,28 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-024.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
 - **Đánh giá sẵn sàng cho Ngày 25:** Toàn bộ hạ tầng EF Core nền tảng (16 Entities + 16 Fluent API Configurations + Global Query Filters `BR-14` + `AuditLogSaveChangesInterceptor` `NFR-11`) đã hoàn thiện 100%, sẵn sàng bước sang **Ngày 25 (Rà soát toàn diện Giai đoạn 2, chốt Checkpoint 4 Gate 2 & phát hành mốc Phase 2 `v0.2-phase2`)**.
 - **Nghiệm thu & Commit Ngày 24 (2026-12-16):** Người dùng xác nhận duyệt kết quả triển khai `AuditLogSaveChangesInterceptor`, chuỗi Interceptor trên `AppDbContext` và bộ `36/36` xUnit Tests PASS; hoàn tất toàn bộ tiêu chí DoD `DAY-024.md` và commit lên nhánh `feat/cp4-efcore-foundation`, sẵn sàng bước sang Ngày 25 (Rà soát toàn diện Phase 2 & Chốt CP-04 Gate 2).
+
+
+---
+
+## [DAY-025] - 2026-12-16: Tổng duyệt Thiết kế & Database, Chốt Checkpoint 4 (CP-04 Gate 2) & Đóng Giai đoạn 2
+
+- **Daily Plan:** [DAY-025.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-025.md)
+- **Branch:** `feat/cp4-efcore-foundation` *(chờ người dùng xem duyệt để Commit, Merge `develop` $\rightarrow$ `main`, gắn Tag `cp-04-analysis-baseline` / `v0.2-phase2` và push `origin`)*
+- **Thực hiện:**
+  1. **Đối chiếu chéo 3 lớp (`UI ↔ API Contract ↔ 16 Entities`) & Kiểm toán Bảo mật:**
+     - Xác minh tồn tại 100% danh mục tài liệu & mã nguồn Giai đoạn 2 (`Missing core files: 0`, `16` Entities, `16` Fluent API Configurations, `12` Enums, đủ `6/6` luồng đặc thù `CR-01` SePay Webhook, `clientSyncId`, `BR-14`, Signed URL, `ApiResponse`/`PagedResponse`).
+     - Quét `VNPay` trên `04_api_contract.md` và toàn bộ `backend/src/`: **`0` tham chiếu cấu hình tồn dư**.
+     - Quét rò rỉ credentials thật trên toàn repo (`backend/src`, `frontend/src`, `docs`): **`0` credentials thật** (`appsettings.Example.json` chỉ chứa placeholder mẫu).
+  2. **Đóng gói triển khai Supabase Cloud (`NFR-10`, `FR-06`, `NFR-06`):**
+     - Xuất script DDL PostgreSQL Idempotent [supabase_schema_v1.0.sql](file:///d:/TaDuss/Boarding-House-Management/docs/database/supabase_schema_v1.0.sql) trực tiếp từ EF Core Migration `AddFullDomainSchema`: đủ `16` bảng `PascalCase` (`buildings` $\rightarrow$ `"Buildings"` + `15` bảng), `19` cột `numeric(12,0)`, `3` cột `jsonb`, và `3/3` Composite Indexes (`IX_Rooms_BuildingId_Status`, `IX_Invoices_BillingMonth_Status`, `IX_Notifications_UserId_IsRead`).
+     - Hoàn thiện hướng dẫn 3 bước [SUPABASE_SETUP.md](file:///d:/TaDuss/Boarding-House-Management/docs/database/SUPABASE_SETUP.md) gồm chạy SQL Editor / EF Core CLI, cấu hình 2 Storage Buckets (`room-images` Public & `private-documents` Private) và nạp `.NET User Secrets` an toàn.
+  3. **Tạo Hồ sơ Trạng thái & Đồng bộ Tài liệu Đóng Giai đoạn 2:**
+     - Tạo mới [docs/PROJECT_STATE.md](file:///d:/TaDuss/Boarding-House-Management/docs/PROJECT_STATE.md) tổng hợp toàn bộ mốc Git Tag Giai đoạn 1–2, bảng kết quả kiểm duyệt `CP-04 Gate 2` và hướng dẫn chuyển tiếp sang **Giai đoạn 3 (Sprint 1 — Ngày 36)** (kèm tham chiếu `IMPLEMENTATION_NOTES.md` `NOTE-01`–`NOTE-06`).
+     - Cập nhật [README.md](file:///d:/TaDuss/Boarding-House-Management/README.md) (huy hiệu `cp-04-analysis-baseline`, `36/36 Tests PASS`, `16 Entities`, `13 Mockups Hi-Fi v2.0`, Bảng Mục `8` tổng kết Phase 2) và chốt Mục `10` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) (`CP-04 GATE 2 APPROVED`).
+- **Kiểm chứng (Phase-End Comprehensive Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj`): **PASS** (`Total: 36, Passed: 36, Failed: 0`).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully`, `Finished TypeScript`, `8/8` static pages, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-025.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
+- **Nghiệm thu & Phát hành Mốc Giai đoạn 2 (2026-12-16):** Người dùng xác nhận duyệt toàn diện kết quả CP-04 Gate 2; hoàn tất DoD `DAY-025.md`, hợp nhất `feat/cp4-efcore-foundation` $\rightarrow$ `develop` $\rightarrow$ `main`, gắn tag `cp-04-analysis-baseline` & `v0.2-phase2` và đẩy lên GitHub `origin`, chính thức khép lại Giai đoạn 2 và sẵn sàng khởi động Giai đoạn 3 (Sprint 1 — Ngày 36).
