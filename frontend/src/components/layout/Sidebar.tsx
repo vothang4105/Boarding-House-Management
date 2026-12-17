@@ -129,7 +129,10 @@ export function Sidebar() {
 
         {/* Footer Profile / Logout */}
         <div className="pt-4 border-t border-white/10 mt-4">
-          <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/[0.06] mb-2">
+          <Link
+            href={isAuthenticated ? "/profile" : "/login"}
+            className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] transition-colors mb-2"
+          >
             <div className="w-8 h-8 rounded-full bg-primary/30 text-teal-100 flex items-center justify-center font-semibold text-xs">
               {getInitials(user?.fullName)}
             </div>
@@ -141,7 +144,7 @@ export function Sidebar() {
                 {user?.email ?? "Khách vãng lai"}
               </p>
             </div>
-          </div>
+          </Link>
 
           {isAuthenticated ? (
             <button

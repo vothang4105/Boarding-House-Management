@@ -111,11 +111,11 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 ### 2.8. Module 8: Quản Trị Người Dùng & Bảo Mật (Auth & RBAC)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-44** | Đăng ký tài khoản Khách thuê, gửi link kích hoạt qua email | **[M]** | Owner, Manager | `User`, `Tenant` | - | Sprint 1 / Ngày 27 | Token activation flow test |
+| **FR-44** | Đăng ký tài khoản Khách thuê, gửi link kích hoạt qua email | **[M]** | Owner, Manager | `User`, `Tenant` | - | ✅ Sprint 1 / Ngày 27 | Token activation flow test (`UserManagementTests`) |
 | **FR-45** | Đăng nhập bằng Email + Mật khẩu | **[M]** | Tất cả | `User` | NFR-04 | ✅ Sprint 1 / Ngày 26 | Test mã hóa Bcrypt (cost $\ge$ 11) + JWT token generation (`AuthServiceTests`) |
-| **FR-46** | Quên mật khẩu & Reset qua Email | **[M]** | Tất cả | `User`, `PasswordResetToken` | - | Sprint 1 / Ngày 27 | Security test: One-time token hết hạn sau 15 phút |
-| **FR-47** | Owner tạo tài khoản Manager, phân quyền theo Dãy trọ | **[M]** | Owner | `User`, `Building` (ManagerId) | BR-14 | Sprint 1 / Ngày 27 | Test gán quyền dãy trọ cho Manager qua Buildings.ManagerId |
-| **FR-48** | Đổi mật khẩu & Cập nhật thông tin cá nhân | **[M]** | Tất cả | `User` | NFR-04 | Sprint 1 / Ngày 27 | User profile update & password change test |
+| **FR-46** | Quên mật khẩu & Reset qua Email | **[M]** | Tất cả | `User`, `PasswordResetToken` | - | ✅ Sprint 1 / Ngày 27 | Security test: One-time token hết hạn sau 15 phút (`UserManagementTests`) |
+| **FR-47** | Owner tạo tài khoản Manager, phân quyền theo Dãy trọ | **[M]** | Owner | `User`, `Building` (ManagerId) | BR-14 | ✅ Sprint 1 / Ngày 27 | Test gán quyền dãy trọ & chặn `403 Forbidden` (`UserManagementTests`) |
+| **FR-48** | Đổi mật khẩu & Cập nhật thông tin cá nhân | **[M]** | Tất cả | `User` | NFR-04 | ✅ Sprint 1 / Ngày 27 | User profile update & password change test (`UserManagementTests`) |
 
 ---
 
@@ -329,6 +329,7 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 
 ## 11. Tiến Độ Triển Khai Giai Đoạn 3 — Sprint 1 (Ngày 26 – Ngày 35)
 
-- **Trạng thái hiện tại:** 🔄 **ĐANG TRIỂN KHAI (Hoàn tất Ngày 26 — Core Auth JWT, BCrypt & `NOTE-01..04`)**
+- **Trạng thái hiện tại:** 🔄 **ĐANG TRIỂN KHAI (Hoàn tất Ngày 26–27 — Toàn bộ Module 8 Auth, Users & Resend Email)**
 - **Hạng mục đã hoàn thành:**
   - **[Ngày 26] Core Auth & Security Foundation (`FR-45`, `NFR-04`, `NFR-05`, `BR-14`, `NOTE-01..04`):** Mở rộng `User` thêm 6 cột bảo mật + Migration `20261217172610_AddUserAuthSecurityColumns`, triển khai `BcryptPasswordHasher` (`WorkFactor = 11`), `JwtTokenService` (HS256 kèm claims `sub`, `email`, `role`, `building_ids`), `AuthService` & `AuthController` (`/api/auth/login`, `/refresh`, `/logout`, `/me`) tích hợp Remember Me (`HttpOnly` cookie `14` ngày / Session Cookie), khóa `15` phút sau `5` lần sai (`423 Locked`) + Rate Limiting theo IP (`429`), 3 Authorization Policies (`OwnerOnly`, `OwnerOrManager`, `TenantOnly`), `DbInitializer` seed Owner, Frontend `AuthProvider` + `IdleTimeoutDialog` (đếm ngược `60` giây) + `RoleGuard` + màn hình `/login` chuẩn `01_login.png` Trust Teal; kiểm chứng `0 Warning(s), 0 Error(s)`, `46/46` xUnit Tests PASS (`+10` `AuthServiceTests`), Frontend build `8/8` static pages PASS.
+  - **[Ngày 27] Quản lý Tài khoản, Phân quyền Manager theo Dãy (`BR-14`) & Resend Email (`FR-44`, `FR-46`, `FR-47`, `FR-48`, `NOTE-03..04`):** Triển khai `EmailService` (Resend REST API đọc từ `.NET User Secrets`) + `EmailTemplateBuilder` (2 mẫu HTML tiếng Việt), `UserService` & `UsersController` (`GET/POST/PUT /api/users/managers`, `PATCH /api/users/managers/{id}/buildings`, `POST /api/users/tenants`, `GET/PUT /api/users/me`, `PUT /api/users/me/password`), mở rộng `AuthController` (`/api/auth/activate`, `/forgot-password`, `/reset-password`), dựng 5 màn hình Frontend (`/activate`, `/forgot-password`, `/reset-password`, `/managers` Owner-only, `/profile` chung 3 vai trò); kiểm chứng `0 Warning(s), 0 Error(s)`, `57/57` xUnit Tests PASS (`+11` `UserManagementTests`), Frontend build `13/13` static pages PASS.

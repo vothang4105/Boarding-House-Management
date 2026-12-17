@@ -30,6 +30,7 @@ interface AuthContextValue {
   login: (payload: LoginRequest) => Promise<LoginResponse>;
   logout: (reason?: "manual" | "idle_timeout" | "session_expired") => Promise<void>;
   refreshSession: () => Promise<AuthUser | null>;
+  updateLocalUser: (patch: Partial<Pick<AuthUser, "fullName" | "phoneNumber">>) => void;
 }
 
 const AuthContext = React.createContext<AuthContextValue | undefined>(undefined);
@@ -201,6 +202,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return response.data;
   }, []);
 
+  const updateLocalUser = React.useCallback(
+    (patch: Partial<Pick<AuthUser, "fullName" | "phoneNumber">>) => {
+      setUser((prev) => (prev ? { ...prev, ...patch } : prev));
+    },
+    []
+  );
+
   const value = React.useMemo<AuthContextValue>(
     () => ({
       user,
@@ -210,8 +218,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       logout,
       refreshSession,
+      updateLocalUser,
     }),
-    [user, accessToken, isLoading, login, logout, refreshSession]
+    [user, accessToken, isLoading, login, logout, refreshSession, updateLocalUser]
   );
 
   return (

@@ -8,6 +8,7 @@ using MBHMS.Domain.Entities;
 using MBHMS.Domain.Enums;
 using MBHMS.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using DomainValidationException = MBHMS.Domain.Exceptions.ValidationException;
 
@@ -19,7 +20,12 @@ public class AuthService : IAuthService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly IEmailService _emailService;
+    private readonly IConfiguration _configuration;
     private readonly IValidator<LoginRequestDto> _loginValidator;
+    private readonly IValidator<ActivateAccountRequestDto> _activateValidator;
+    private readonly IValidator<ForgotPasswordRequestDto> _forgotPasswordValidator;
+    private readonly IValidator<ResetPasswordRequestDto> _resetPasswordValidator;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
@@ -27,14 +33,24 @@ public class AuthService : IAuthService
         IPasswordHasher passwordHasher,
         IJwtTokenService jwtTokenService,
         IDateTimeProvider dateTimeProvider,
+        IEmailService emailService,
+        IConfiguration configuration,
         IValidator<LoginRequestDto> loginValidator,
+        IValidator<ActivateAccountRequestDto> activateValidator,
+        IValidator<ForgotPasswordRequestDto> forgotPasswordValidator,
+        IValidator<ResetPasswordRequestDto> resetPasswordValidator,
         ILogger<AuthService> logger)
     {
         _dbContext = dbContext;
         _passwordHasher = passwordHasher;
         _jwtTokenService = jwtTokenService;
         _dateTimeProvider = dateTimeProvider;
+        _emailService = emailService;
+        _configuration = configuration;
         _loginValidator = loginValidator;
+        _activateValidator = activateValidator;
+        _forgotPasswordValidator = forgotPasswordValidator;
+        _resetPasswordValidator = resetPasswordValidator;
         _logger = logger;
     }
 
@@ -42,15 +58,7 @@ public class AuthService : IAuthService
         LoginRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var validationResult = await _loginValidator.ValidateAsync(request, cancellationToken);
-        if (!validationResult.IsValid)
-        {
-            var errors = validationResult.Errors
-                .GroupBy(e => e.PropertyName)
-                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
-
-            throw new DomainValidationException(errors);
-        }
+        await ValidateOrThrowAsync(_loginValidator, request, cancellationToken);
 
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
         var now = _dateTimeProvider.NowOffset;
@@ -205,6 +213,122 @@ public class AuthService : IAuthService
         return MapUserDto(user, buildingIds);
     }
 
+    public async Task<ActivateAccountResponseDto> ActivateAccountAsync(
+        ActivateAccountRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        await ValidateOrThrowAsync(_activateValidator, request, cancellationToken);
+
+        var tokenHash = _jwtTokenService.HashToken(request.ActivationToken.Trim());
+        var now = _dateTimeProvider.NowOffset;
+
+        var user = await _dbContext.Users
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                u => !u.IsDeleted && u.ActivationToken == tokenHash,
+                cancellationToken);
+
+        if (user is null
+            || user.IsActive
+            || !user.ActivationTokenExpiresAt.HasValue
+            || user.ActivationTokenExpiresAt.Value <= now)
+        {
+            throw new BusinessRuleException("Liên kết kích hoạt không hợp lệ, đã được sử dụng hoặc đã hết hạn.", "FR-44");
+        }
+
+        user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
+        user.IsActive = true;
+        user.ActivationToken = null;
+        user.ActivationTokenExpiresAt = null;
+        user.FailedLoginAttempts = 0;
+        user.LockoutEndAt = null;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return new ActivateAccountResponseDto
+        {
+            Email = user.Email,
+            ActivatedAt = now
+        };
+    }
+
+    public async Task ForgotPasswordAsync(
+        ForgotPasswordRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        await ValidateOrThrowAsync(_forgotPasswordValidator, request, cancellationToken);
+
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var now = _dateTimeProvider.NowOffset;
+
+        var user = await _dbContext.Users
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                u => !u.IsDeleted && u.IsActive && u.Email.ToLower() == normalizedEmail,
+                cancellationToken);
+
+        // Chống dò quét email: luôn kết thúc êm ái nếu email không tồn tại
+        if (user is null)
+        {
+            return;
+        }
+
+        var rawToken = _jwtTokenService.GenerateSecureToken();
+        var expiresAt = now.AddMinutes(BusinessRulesConstants.ResetPasswordTokenExpiryMinutes);
+
+        user.ResetPasswordToken = _jwtTokenService.HashToken(rawToken);
+        user.ResetPasswordTokenExpiresAt = expiresAt;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var frontendUrl = (_configuration["App:FrontendUrl"] ?? "http://localhost:3000").TrimEnd('/');
+        var resetUrl = $"{frontendUrl}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(rawToken)}";
+
+        var (subject, htmlBody) = EmailTemplateBuilder.BuildPasswordResetEmail(user.FullName, resetUrl, expiresAt);
+        await _emailService.SendEmailAsync(user.Email, subject, htmlBody, isHtml: true, cancellationToken);
+    }
+
+    public async Task<ResetPasswordResponseDto> ResetPasswordAsync(
+        ResetPasswordRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        await ValidateOrThrowAsync(_resetPasswordValidator, request, cancellationToken);
+
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var tokenHash = _jwtTokenService.HashToken(request.ResetToken.Trim());
+        var now = _dateTimeProvider.NowOffset;
+
+        var user = await _dbContext.Users
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                u => !u.IsDeleted
+                     && u.IsActive
+                     && u.Email.ToLower() == normalizedEmail
+                     && u.ResetPasswordToken == tokenHash,
+                cancellationToken);
+
+        if (user is null
+            || !user.ResetPasswordTokenExpiresAt.HasValue
+            || user.ResetPasswordTokenExpiresAt.Value <= now)
+        {
+            throw new BusinessRuleException("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.", "FR-46");
+        }
+
+        user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
+        user.ResetPasswordToken = null;
+        user.ResetPasswordTokenExpiresAt = null;
+        user.RefreshTokenHash = null;
+        user.RefreshTokenExpiresAt = null;
+        user.FailedLoginAttempts = 0;
+        user.LockoutEndAt = null;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return new ResetPasswordResponseDto
+        {
+            ResetAt = now
+        };
+    }
+
     private async Task<AuthSessionResult> IssueSessionAsync(
         User user,
         bool rememberMe,
@@ -281,5 +405,21 @@ public class AuthService : IAuthService
             BuildingIds = buildingIds,
             TenantId = tenantId
         };
+    }
+
+    private static async Task ValidateOrThrowAsync<T>(
+        IValidator<T> validator,
+        T instance,
+        CancellationToken cancellationToken)
+    {
+        var result = await validator.ValidateAsync(instance, cancellationToken);
+        if (!result.IsValid)
+        {
+            var errors = result.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+
+            throw new DomainValidationException(errors);
+        }
     }
 }

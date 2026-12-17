@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using MBHMS.Application.Common.Interfaces;
 using MBHMS.Application.Features.Auth.DTOs;
 using MBHMS.Application.Features.Auth.Validators;
 using MBHMS.Domain.Common;
@@ -59,6 +60,15 @@ public class AuthServiceTests
         return new AppDbContext(options, new AuditableEntitySaveChangesInterceptor(dateTimeProvider));
     }
 
+    private sealed class NoOpEmailService : IEmailService
+    {
+        public Task SendEmailAsync(string to, string subject, string body, bool isHtml = true, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task SendEmailWithAttachmentAsync(string to, string subject, string body, byte[] attachmentBytes, string attachmentFileName, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+    }
+
     private static AuthService CreateAuthService(
         AppDbContext dbContext,
         FakeDateTimeProvider dateTimeProvider)
@@ -69,7 +79,12 @@ public class AuthServiceTests
             new BcryptPasswordHasher(),
             new JwtTokenService(config, dateTimeProvider),
             dateTimeProvider,
+            new NoOpEmailService(),
+            config,
             new LoginRequestValidator(),
+            new ActivateAccountRequestValidator(),
+            new ForgotPasswordRequestValidator(),
+            new ResetPasswordRequestValidator(),
             NullLogger<AuthService>.Instance);
     }
 

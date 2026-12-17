@@ -1,5 +1,6 @@
 using MBHMS.Application.Common.Interfaces;
 using MBHMS.Application.Features.Auth.Interfaces;
+using MBHMS.Application.Features.Users.Interfaces;
 using MBHMS.Domain.Common;
 using MBHMS.Infrastructure.Persistence;
 using MBHMS.Infrastructure.Persistence.Interceptors;
@@ -20,10 +21,12 @@ public static class DependencyInjection
         // 1. Khóa cứng múi giờ Việt Nam (UTC+7 theo NFR-13)
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 
-        // 2. Bảo mật & Xác thực (FR-45, NFR-04, NOTE-01..04)
+        // 2. Bảo mật, Xác thực, Quản trị Tài khoản & Email Resend (FR-44..48, NOTE-01..04)
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserService, UserService>();
 
         // 3. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();

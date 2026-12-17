@@ -1,5 +1,25 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
-import type { ApiResponse, HealthCheckData, LoginRequest, LoginResponse } from "@/types/api";
+import type {
+  ActivateAccountRequest,
+  ActivateAccountResponse,
+  ApiResponse,
+  ChangePasswordRequest,
+  CreateManagerRequest,
+  ForgotPasswordRequest,
+  HealthCheckData,
+  LoginRequest,
+  LoginResponse,
+  ManagerAccount,
+  ManagerListResponse,
+  ProvisionTenantAccountRequest,
+  ProvisionTenantAccountResponse,
+  ResetPasswordRequest,
+  ResetPasswordResponse,
+  UpdateManagerBuildingsRequest,
+  UpdateManagerRequest,
+  UpdateProfileRequest,
+  UserProfile,
+} from "@/types/api";
 import type { AuthUser } from "@/types/domain";
 
 const API_BASE_URL =
@@ -89,7 +109,10 @@ apiClient.interceptors.response.use(
     const isAuthEndpoint =
       requestUrl.includes("/auth/login") ||
       requestUrl.includes("/auth/refresh") ||
-      requestUrl.includes("/auth/logout");
+      requestUrl.includes("/auth/logout") ||
+      requestUrl.includes("/auth/activate") ||
+      requestUrl.includes("/auth/forgot-password") ||
+      requestUrl.includes("/auth/reset-password");
 
     if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
@@ -123,6 +146,74 @@ export const authApi = {
 
   async getMe(): Promise<ApiResponse<AuthUser>> {
     const response = await apiClient.get<ApiResponse<AuthUser>>("/auth/me");
+    return response.data;
+  },
+
+  async activate(payload: ActivateAccountRequest): Promise<ApiResponse<ActivateAccountResponse>> {
+    const response = await apiClient.post<ApiResponse<ActivateAccountResponse>>("/auth/activate", payload);
+    return response.data;
+  },
+
+  async forgotPassword(payload: ForgotPasswordRequest): Promise<ApiResponse<null>> {
+    const response = await apiClient.post<ApiResponse<null>>("/auth/forgot-password", payload);
+    return response.data;
+  },
+
+  async resetPassword(payload: ResetPasswordRequest): Promise<ApiResponse<ResetPasswordResponse>> {
+    const response = await apiClient.post<ApiResponse<ResetPasswordResponse>>("/auth/reset-password", payload);
+    return response.data;
+  },
+};
+
+export const usersApi = {
+  async getManagers(): Promise<ApiResponse<ManagerListResponse>> {
+    const response = await apiClient.get<ApiResponse<ManagerListResponse>>("/users/managers");
+    return response.data;
+  },
+
+  async createManager(payload: CreateManagerRequest): Promise<ApiResponse<ManagerAccount>> {
+    const response = await apiClient.post<ApiResponse<ManagerAccount>>("/users/managers", payload);
+    return response.data;
+  },
+
+  async updateManager(id: string, payload: UpdateManagerRequest): Promise<ApiResponse<ManagerAccount>> {
+    const response = await apiClient.put<ApiResponse<ManagerAccount>>(`/users/managers/${id}`, payload);
+    return response.data;
+  },
+
+  async updateManagerBuildings(
+    id: string,
+    payload: UpdateManagerBuildingsRequest
+  ): Promise<ApiResponse<ManagerAccount>> {
+    const response = await apiClient.patch<ApiResponse<ManagerAccount>>(
+      `/users/managers/${id}/buildings`,
+      payload
+    );
+    return response.data;
+  },
+
+  async provisionTenantAccount(
+    payload: ProvisionTenantAccountRequest
+  ): Promise<ApiResponse<ProvisionTenantAccountResponse>> {
+    const response = await apiClient.post<ApiResponse<ProvisionTenantAccountResponse>>(
+      "/users/tenants",
+      payload
+    );
+    return response.data;
+  },
+
+  async getProfile(): Promise<ApiResponse<UserProfile>> {
+    const response = await apiClient.get<ApiResponse<UserProfile>>("/users/me");
+    return response.data;
+  },
+
+  async updateProfile(payload: UpdateProfileRequest): Promise<ApiResponse<UserProfile>> {
+    const response = await apiClient.put<ApiResponse<UserProfile>>("/users/me", payload);
+    return response.data;
+  },
+
+  async changePassword(payload: ChangePasswordRequest): Promise<ApiResponse<null>> {
+    const response = await apiClient.put<ApiResponse<null>>("/users/me/password", payload);
     return response.data;
   },
 };

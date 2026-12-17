@@ -93,9 +93,9 @@ export function Header({ title = "Hệ thống Quản lý Nhà trọ" }: HeaderP
         {isAuthenticated ? (
           <div className="flex items-center gap-1 md:hidden">
             <Link
-              href={user?.role === "TENANT" ? "/portal" : "/dashboard"}
+              href="/profile"
               className="flex h-11 w-11 items-center justify-center rounded-lg"
-              aria-label="Tài khoản cá nhân"
+              aria-label="Hồ sơ cá nhân"
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-semibold">
                 {getInitials(user?.fullName)}

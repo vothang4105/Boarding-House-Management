@@ -92,6 +92,57 @@ public class AuthController : BaseApiController
         return Ok(ApiResponse<AuthUserDto>.SuccessResult(user, "Lấy thông tin tài khoản thành công."));
     }
 
+    /// <summary>
+    /// Kích hoạt tài khoản Khách thuê lần đầu bằng liên kết trong Email (FR-44).
+    /// </summary>
+    [HttpPost("activate")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ApiResponse<ActivateAccountResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Activate(
+        [FromBody] ActivateAccountRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _authService.ActivateAccountAsync(request, cancellationToken);
+        return Ok(ApiResponse<ActivateAccountResponseDto>.SuccessResult(
+            result,
+            "Kích hoạt tài khoản thành công. Bạn có thể đăng nhập ngay bây giờ."));
+    }
+
+    /// <summary>
+    /// Yêu cầu gửi email đặt lại mật khẩu (FR-46). Luôn trả thông báo trung tính chống lộ email.
+    /// </summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting("AuthLoginPolicy")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        await _authService.ForgotPasswordAsync(request, cancellationToken);
+        return Ok(ApiResponse.SuccessResult(
+            "Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu (hiệu lực 15 phút) đã được gửi."));
+    }
+
+    /// <summary>
+    /// Đặt lại mật khẩu mới từ liên kết khôi phục qua Email (FR-46).
+    /// </summary>
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ApiResponse<ResetPasswordResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _authService.ResetPasswordAsync(request, cancellationToken);
+        return Ok(ApiResponse<ResetPasswordResponseDto>.SuccessResult(
+            result,
+            "Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới."));
+    }
+
     private void SetRefreshTokenCookie(AuthSessionResult session)
     {
         var cookieOptions = new CookieOptions

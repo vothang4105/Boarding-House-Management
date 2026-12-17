@@ -12,8 +12,8 @@
 | :--- | :--- | :--- | :---: |
 | **`NOTE-01`** | **Đăng nhập có Ghi nhớ tài khoản (`Remember Me`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26** | ✅ Đã triển khai (Ngày 26) |
 | **`NOTE-02`** | **Xử lý đăng nhập thất bại nhiều lần (Khóa tạm thời / Rate Limit)** | Giai đoạn 3 (Sprint 1) — **Ngày 26** | ✅ Đã triển khai (Ngày 26) |
-| **`NOTE-03`** | **Tự động đăng xuất khi không thao tác (`Idle Session Timeout`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | 🔄 Đã triển khai lõi (Ngày 26) |
-| **`NOTE-04`** | **Mã hóa mật khẩu an toàn (`BCrypt` / `Argon2id`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | 🔄 Đã triển khai lõi (Ngày 26) |
+| **`NOTE-03`** | **Tự động đăng xuất khi không thao tác (`Idle Session Timeout`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
+| **`NOTE-04`** | **Mã hóa mật khẩu an toàn (`BCrypt` / `Argon2id`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-05`** | **Hiển thị trực tiếp các nhắc nhở trên màn hình (`On-Screen Reminders`)** | Giai đoạn 5 (Sprint 3) — **Ngày 48–50** *(và tích hợp sớm Sprint 1–2)* | ⏳ Chờ triển khai |
 | **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 45**) | ⏳ Chờ triển khai |
 

@@ -33,3 +33,34 @@ public sealed record AuthSessionResult
     public DateTimeOffset RefreshTokenExpiresAt { get; init; }
     public bool IsPersistent { get; init; }
 }
+
+public sealed record ActivateAccountRequestDto
+{
+    public string ActivationToken { get; init; } = string.Empty;
+    public string NewPassword { get; init; } = string.Empty;
+    public string ConfirmPassword { get; init; } = string.Empty;
+}
+
+public sealed record ActivateAccountResponseDto
+{
+    public string Email { get; init; } = string.Empty;
+    public DateTimeOffset ActivatedAt { get; init; }
+}
+
+public sealed record ForgotPasswordRequestDto
+{
+    public string Email { get; init; } = string.Empty;
+}
+
+public sealed record ResetPasswordRequestDto
+{
+    public string Email { get; init; } = string.Empty;
+    public string ResetToken { get; init; } = string.Empty;
+    public string NewPassword { get; init; } = string.Empty;
+    public string ConfirmPassword { get; init; } = string.Empty;
+}
+
+public sealed record ResetPasswordResponseDto
+{
+    public DateTimeOffset ResetAt { get; init; }
+}

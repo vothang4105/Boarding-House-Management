@@ -39,3 +39,104 @@ export interface LoginResponse {
   expiresIn: number;
   user: AuthUser;
 }
+
+export interface ActivateAccountRequest {
+  activationToken: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface ActivateAccountResponse {
+  email: string;
+  activatedAt: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  resetToken: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface ResetPasswordResponse {
+  resetAt: string;
+}
+
+export interface BuildingSummary {
+  id: string;
+  name: string;
+  address: string;
+  totalRooms: number;
+  managerId: string;
+  managerName: string;
+}
+
+export interface ManagerAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  role: string;
+  isActive: boolean;
+  assignedBuildings: BuildingSummary[];
+}
+
+export interface ManagerListResponse {
+  managers: ManagerAccount[];
+  availableBuildings: BuildingSummary[];
+}
+
+export interface CreateManagerRequest {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  initialPassword: string;
+  buildingIds: string[];
+}
+
+export interface UpdateManagerRequest {
+  fullName: string;
+  phoneNumber: string;
+  isActive: boolean;
+  buildingIds: string[];
+}
+
+export interface UpdateManagerBuildingsRequest {
+  buildingIds: string[];
+}
+
+export interface ProvisionTenantAccountRequest {
+  tenantId: string;
+  email: string;
+}
+
+export interface ProvisionTenantAccountResponse {
+  userId: string;
+  tenantId: string;
+  email: string;
+  activationEmailSent: boolean;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  phoneNumber: string;
+  role: string;
+  updatedAt: string;
+}
+
+export interface UpdateProfileRequest {
+  fullName: string;
+  phoneNumber: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
