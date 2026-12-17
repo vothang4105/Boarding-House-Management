@@ -3,21 +3,31 @@ import type {
   ActivateAccountRequest,
   ActivateAccountResponse,
   ApiResponse,
+  BuildingItem,
   ChangePasswordRequest,
+  CreateBuildingRequest,
   CreateManagerRequest,
+  CreateRoomRequest,
   ForgotPasswordRequest,
   HealthCheckData,
   LoginRequest,
   LoginResponse,
   ManagerAccount,
   ManagerListResponse,
+  PagedResponse,
   ProvisionTenantAccountRequest,
   ProvisionTenantAccountResponse,
   ResetPasswordRequest,
   ResetPasswordResponse,
+  RoomDetailItem,
+  RoomItem,
+  RoomQueryParams,
+  RoomStatusCode,
+  UpdateBuildingRequest,
   UpdateManagerBuildingsRequest,
   UpdateManagerRequest,
   UpdateProfileRequest,
+  UpdateRoomRequest,
   UserProfile,
 } from "@/types/api";
 import type { AuthUser } from "@/types/domain";
@@ -214,6 +224,77 @@ export const usersApi = {
 
   async changePassword(payload: ChangePasswordRequest): Promise<ApiResponse<null>> {
     const response = await apiClient.put<ApiResponse<null>>("/users/me/password", payload);
+    return response.data;
+  },
+};
+
+export const buildingsApi = {
+  async list(): Promise<ApiResponse<BuildingItem[]>> {
+    const response = await apiClient.get<ApiResponse<BuildingItem[]>>("/buildings");
+    return response.data;
+  },
+
+  async getById(id: string): Promise<ApiResponse<BuildingItem>> {
+    const response = await apiClient.get<ApiResponse<BuildingItem>>(`/buildings/${id}`);
+    return response.data;
+  },
+
+  async create(payload: CreateBuildingRequest): Promise<ApiResponse<BuildingItem>> {
+    const response = await apiClient.post<ApiResponse<BuildingItem>>("/buildings", payload);
+    return response.data;
+  },
+
+  async update(id: string, payload: UpdateBuildingRequest): Promise<ApiResponse<BuildingItem>> {
+    const response = await apiClient.put<ApiResponse<BuildingItem>>(`/buildings/${id}`, payload);
+    return response.data;
+  },
+
+  async remove(id: string): Promise<ApiResponse<null>> {
+    const response = await apiClient.delete<ApiResponse<null>>(`/buildings/${id}`);
+    return response.data;
+  },
+};
+
+export const roomsApi = {
+  async list(params: RoomQueryParams = {}): Promise<ApiResponse<PagedResponse<RoomItem>>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params.roomType) cleanParams.roomType = params.roomType;
+    if (params.status) cleanParams.status = params.status;
+    if (params.search?.trim()) cleanParams.search = params.search.trim();
+    if (params.page) cleanParams.page = params.page;
+    if (params.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<PagedResponse<RoomItem>>>("/rooms", {
+      params: cleanParams,
+    });
+    return response.data;
+  },
+
+  async getById(id: string): Promise<ApiResponse<RoomDetailItem>> {
+    const response = await apiClient.get<ApiResponse<RoomDetailItem>>(`/rooms/${id}`);
+    return response.data;
+  },
+
+  async create(payload: CreateRoomRequest): Promise<ApiResponse<RoomDetailItem>> {
+    const response = await apiClient.post<ApiResponse<RoomDetailItem>>("/rooms", payload);
+    return response.data;
+  },
+
+  async update(id: string, payload: UpdateRoomRequest): Promise<ApiResponse<RoomDetailItem>> {
+    const response = await apiClient.put<ApiResponse<RoomDetailItem>>(`/rooms/${id}`, payload);
+    return response.data;
+  },
+
+  async updateStatus(id: string, status: RoomStatusCode): Promise<ApiResponse<RoomDetailItem>> {
+    const response = await apiClient.patch<ApiResponse<RoomDetailItem>>(`/rooms/${id}/status`, {
+      status,
+    });
+    return response.data;
+  },
+
+  async remove(id: string): Promise<ApiResponse<null>> {
+    const response = await apiClient.delete<ApiResponse<null>>(`/rooms/${id}`);
     return response.data;
   },
 };

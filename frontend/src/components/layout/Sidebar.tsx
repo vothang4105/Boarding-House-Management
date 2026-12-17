@@ -27,8 +27,8 @@ interface SidebarItem {
 
 const adminNavItems: SidebarItem[] = [
   { label: "Bảng điều khiển", href: "/dashboard", icon: BarChart3 },
-  { label: "Danh sách phòng", href: "/rooms", icon: BedDouble },
-  { label: "Dãy trọ", href: "/dashboard#buildings", icon: Building2 },
+  { label: "Dãy trọ", href: "/buildings", icon: Building2 },
+  { label: "Quản lý phòng", href: "/manage-rooms", icon: BedDouble },
   { label: "Quản lý tài khoản", href: "/managers", icon: Users, ownerOnly: true },
   { label: "Ghi điện nước (Offline)", href: "/dashboard#utility", icon: Zap },
   { label: "Hóa đơn & QR SePay", href: "/dashboard#invoices", icon: Receipt },

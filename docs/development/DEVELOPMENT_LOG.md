@@ -1792,3 +1792,31 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 6.2s`, `Finished TypeScript in 2.3s`, `13/13` static pages, `0 Errors`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-027.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 28:** Toàn bộ Module 8 (Auth, Users, RBAC `BR-14`, Resend Email, `FR-44`–`FR-48` & `NOTE-01`–`NOTE-04`) đã hoàn thiện 100%, sẵn sàng chuyển sang **Ngày 28 (Quản lý Dãy trọ & Phòng — `FR-01`–`FR-04`, `BR-10`)**.
+
+
+---
+
+## [DAY-028] - 2026-12-18: Quản lý Dãy trọ & Phòng trọ — CRUD, 3 Loại phòng, 4 Trạng thái & Phân quyền Dãy (FR-01..FR-04, BR-06, BR-10, BR-14)
+
+- **Daily Plan:** [DAY-028.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-028.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 28)*
+- **Thực hiện:**
+  1. **Backend APIs Quản trị Dãy trọ (`/api/buildings` — `FR-01`, `BR-14`, `NFR-05`):**
+     - Xây dựng [BuildingDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Buildings/DTOs/BuildingDtos.cs), [IBuildingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Buildings/Interfaces/IBuildingService.cs), [BuildingValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Buildings/Validators/BuildingValidators.cs), [BuildingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/BuildingService.cs) và [BuildingsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/BuildingsController.cs).
+     - `GET /api/buildings` & `GET /api/buildings/{id}` (`OwnerOrManager`): tận dụng EF Core Global Query Filter tự động cô lập Manager theo `BR-14`, trả kèm thống kê 4 trạng thái phòng.
+     - `POST`, `PUT`, `DELETE /api/buildings` (`OwnerOnly`): kiểm tra trùng tên dãy (`409 Conflict`), chặn xóa dãy đang có phòng `OCCUPIED` hoặc hợp đồng `ACTIVE` (`400 Bad Request`), xóa mềm qua `AuditableEntitySaveChangesInterceptor`.
+  2. **Backend APIs Quản lý Phòng trọ (`/api/rooms` — `FR-02`–`FR-04`, `BR-06`, `BR-10`, `BR-14`):**
+     - Xây dựng [RoomDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Rooms/DTOs/RoomDtos.cs), [IRoomService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Rooms/Interfaces/IRoomService.cs), [RoomValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Rooms/Validators/RoomValidators.cs), [RoomService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/RoomService.cs) và [RoomsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/RoomsController.cs).
+     - Ràng buộc 3 loại phòng & sức chứa (`SINGLE -> 1`, `DOUBLE -> 2`, `FAMILY -> 4` – `BR-10`), trùng `RoomNumber` theo từng `BuildingId` (`409 Conflict`), bảo vệ chuyển đổi 4 trạng thái (`EMPTY`/`DEPOSITED`/`MAINTENANCE`, khóa chuyển thủ công sang/rời khỏi `OCCUPIED`), chặn xóa phòng `OCCUPIED` (`400`) và chặn Manager thao tác/lọc dãy ngoài phạm vi (`403 Forbidden`).
+  3. **Frontend Quản lý Dãy trọ & Danh mục Phòng (`DESIGN.md` v2.0 Trust Teal):**
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`buildingsApi`, `roomsApi`) và [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx).
+     - Xây dựng [buildings/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/buildings/page.tsx) (lưới thẻ dãy trọ chuẩn `12_owner_reports_buildings.png`, CRUD đầy đủ cho Owner, chỉ xem & truy cập danh sách phòng cho Manager).
+     - Xây dựng [manage-rooms/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/manage-rooms/page.tsx) (tránh trùng URL `/rooms` công khai của Guest; lọc theo Dãy/Loại/Trạng thái/Tìm mã phòng, tự động đồng bộ sức chứa `1/2/4` theo loại phòng, bảng Desktop + thẻ Mobile `360px`, đổi trạng thái nhanh & xóa phòng).
+  4. **Bộ Kiểm thử Tự động [BuildingAndRoomTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/BuildingsRooms/BuildingAndRoomTests.cs) (`12` test cases):**
+     - Kiểm chứng `OwnerOnly` trên `BuildingsController`, CRUD & trùng tên dãy (`409`), chặn xóa dãy có phòng `OCCUPIED`, Global Query Filter `BR-14` cho Manager, 3 loại phòng `1/2/4` & sai sức chứa `400`, trùng mã phòng cùng dãy `409` vs khác dãy hợp lệ, state transition 4 trạng thái, chặn xóa phòng `OCCUPIED` và chặn Manager thao tác phòng dãy khác (`403 Forbidden`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 69, Passed: 69, Failed: 0` — gồm `57` test cũ + `12` test Ngày 28).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 1.9s`, `Finished TypeScript in 1.3s`, `15/15` static pages, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-028.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 29:** Toàn bộ nền tảng CRUD Dãy trọ & Phòng trọ (`FR-01`–`FR-04`, `BR-10`, `BR-14`) đã hoàn chỉnh, sẵn sàng triển khai **Ngày 29 (Sơ đồ phòng dạng Grid 4 màu & Upload tối đa 5 ảnh phòng + Xem ảnh trực tiếp `NOTE-06` — `FR-05`, `FR-06`)**.

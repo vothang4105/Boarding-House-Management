@@ -1,5 +1,7 @@
 using MBHMS.Application.Common.Interfaces;
 using MBHMS.Application.Features.Auth.Interfaces;
+using MBHMS.Application.Features.Buildings.Interfaces;
+using MBHMS.Application.Features.Rooms.Interfaces;
 using MBHMS.Application.Features.Users.Interfaces;
 using MBHMS.Domain.Common;
 using MBHMS.Infrastructure.Persistence;
@@ -27,6 +29,10 @@ public static class DependencyInjection
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
+
+        // 3. Module 1: Quản lý Dãy trọ & Phòng trọ (FR-01..04, BR-10, BR-14)
+        services.AddScoped<IBuildingService, BuildingService>();
+        services.AddScoped<IRoomService, RoomService>();
 
         // 3. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();

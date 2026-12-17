@@ -140,3 +140,116 @@ export interface ChangePasswordRequest {
   newPassword: string;
   confirmPassword: string;
 }
+
+export type RoomTypeCode = "SINGLE" | "DOUBLE" | "FAMILY";
+export type RoomStatusCode = "EMPTY" | "OCCUPIED" | "DEPOSITED" | "MAINTENANCE";
+
+export interface BuildingItem {
+  id: string;
+  name: string;
+  address: string;
+  totalRooms: number;
+  activeRoomsCount: number;
+  occupiedRoomsCount: number;
+  emptyRoomsCount: number;
+  depositedRoomsCount: number;
+  maintenanceRoomsCount: number;
+  managerId: string;
+  managerName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateBuildingRequest {
+  name: string;
+  address: string;
+  totalRooms: number;
+  managerId?: string | null;
+}
+
+export interface UpdateBuildingRequest {
+  name: string;
+  address: string;
+  totalRooms: number;
+  managerId?: string | null;
+}
+
+export interface RoomImageItem {
+  id: string;
+  imageUrl: string;
+  isPrimary: boolean;
+  displayOrder: number;
+}
+
+export interface RoomActiveContractSummary {
+  contractId: string;
+  contractCode: string;
+  representativeName: string;
+  currentOccupants: number;
+  startDate: string;
+  endDate: string;
+}
+
+export interface RoomItem {
+  id: string;
+  buildingId: string;
+  buildingName: string;
+  roomNumber: string;
+  roomType: RoomTypeCode;
+  roomTypeLabel: string;
+  areaSquareMeters: number;
+  basePrice: number;
+  maxOccupants: number;
+  status: RoomStatusCode;
+  statusLabel: string;
+  imagesCount: number;
+  activeRepresentativeName: string | null;
+  updatedAt: string;
+}
+
+export interface RoomDetailItem {
+  id: string;
+  buildingId: string;
+  buildingName: string;
+  roomNumber: string;
+  roomType: RoomTypeCode;
+  roomTypeLabel: string;
+  areaSquareMeters: number;
+  basePrice: number;
+  maxOccupants: number;
+  status: RoomStatusCode;
+  statusLabel: string;
+  images: RoomImageItem[];
+  activeContract: RoomActiveContractSummary | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateRoomRequest {
+  buildingId: string;
+  roomNumber: string;
+  roomType: RoomTypeCode;
+  areaSquareMeters: number;
+  basePrice: number;
+  maxOccupants: number;
+  status: RoomStatusCode;
+}
+
+export interface UpdateRoomRequest {
+  buildingId: string;
+  roomNumber: string;
+  roomType: RoomTypeCode;
+  areaSquareMeters: number;
+  basePrice: number;
+  maxOccupants: number;
+  status: RoomStatusCode;
+}
+
+export interface RoomQueryParams {
+  buildingId?: string;
+  roomType?: RoomTypeCode | "";
+  status?: RoomStatusCode | "";
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
