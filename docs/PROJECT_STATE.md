@@ -1,8 +1,8 @@
 # MBHMS — Hồ Sơ Trạng Thái Dự Án (PROJECT_STATE.md)
 
 > **Dự án:** Mini Boarding House Management System (MBHMS) — Quy mô 3 dãy / 64 phòng (Làng Đại học Thủ Đức, TP.HCM)  
-> **Trạng thái hiện tại:** ✅ **HOÀN TẤT GIAI ĐOẠN 2 (CP-04 GATE 2 APPROVED — SẴN SÀNG 100% CHO SPRINT 1 / NGÀY 36)**  
-> **Cập nhật lần cuối:** 2026-12-16 (Kết thúc Ngày 25)
+> **Trạng thái hiện tại:** ✅ **HOÀN TẤT GIAI ĐOẠN 2 (CP-04 GATE 2 APPROVED — SẴN SÀNG 100% CHO SPRINT 1 / NGÀY 26)**  
+> **Cập nhật lần cuối:** 2026-12-18 (Đã đôn lịch liên tục sang Ngày 26–70 + 10 ngày Buffer 71–80)
 
 ---
 
@@ -44,13 +44,13 @@
 
 ---
 
-## 4. Lộ Trình Bước Sang Giai Đoạn 3 — Sprint 1 (Ngày 36 – Ngày 45)
+## 4. Lộ Trình Bước Sang Giai Đoạn 3 — Sprint 1 (Ngày 26 – Ngày 35)
 
-> Theo lộ trình gốc tại [MASTER_PLAN.md](./planning/MASTER_PLAN.md), khoảng đệm Ngày 26–35 (Tuần 6–7 thiết kế Figma/Architecture) đã được gom gọn vào Giai đoạn 2, nên dự án chuyển thẳng sang **Giai đoạn 3 (Sprint 1: Core Authentication, Dãy trọ, Phòng & Hợp đồng — Ngày 36)**.
+> Theo cập nhật đôn lịch tại [MASTER_PLAN.md](./planning/MASTER_PLAN.md), dự án chuyển liên tục sang **Giai đoạn 3 (Sprint 1: Core Authentication, Dãy trọ, Phòng & Hợp đồng — Ngày 26–35)**, rút gọn toàn bộ quá trình phát triển và bàn giao trong **70 ngày** và dành trọn **10 ngày đệm cuối (Ngày 71–80 / Tuần 15–16)** để kiểm thử, xử lý bug phát sinh và audit UI bằng `impeccable`.
 
-**Lưu ý bắt buộc khi khởi động Sprint 1 (Ngày 36):**
-1. Đảm bảo đã chạy [supabase_schema_v1.0.sql](./database/supabase_schema_v1.0.sql) trên Supabase SQL Editor và nạp `.NET User Secrets` theo [SUPABASE_SETUP.md](./database/SUPABASE_SETUP.md).
-2. Đối chiếu đầy đủ **6 ghi chú bảo mật & trải nghiệm** tại [IMPLEMENTATION_NOTES.md](./requirements/IMPLEMENTATION_NOTES.md) ngay từ Ngày 36–42:
+**Lưu ý bắt buộc khi khởi động Sprint 1 (Ngày 26):**
+1. Đảm bảo đã chạy [supabase_schema_v1.0.sql](./database/supabase_schema_v1.0.sql) trên Supabase SQL Editor (hoặc PostgreSQL local) và nạp `.NET User Secrets` theo [SUPABASE_SETUP.md](./database/SUPABASE_SETUP.md).
+2. Đối chiếu đầy đủ **6 ghi chú bảo mật & trải nghiệm** tại [IMPLEMENTATION_NOTES.md](./requirements/IMPLEMENTATION_NOTES.md) ngay từ Ngày 26–32:
    - `NOTE-01`: Đăng nhập có **Ghi nhớ tài khoản** (`Remember Me`).
    - `NOTE-02`: Khóa tạm thời / Rate Limit khi **đăng nhập sai nhiều lần** (5 lần sai $\rightarrow$ khóa 15 phút).
    - `NOTE-03`: **Tự động đăng xuất khi không thao tác** (`Idle Session Timeout` + cảnh báo đếm ngược 60s).

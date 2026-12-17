@@ -35,11 +35,12 @@ In this workspace, we adhere to the **Daily Plan-Driven Development** methodolog
      - Các mốc phát hành (Milestone Release Points):
        - **Giai đoạn 1 (Cuối Ngày 10):** Hoàn thành chuẩn bị hạ tầng, cấu trúc Monorepo, Backend, Frontend, Docker & CI/CD.
        - **Giai đoạn 2 (Cuối Ngày 25):** Hoàn thành phân tích nghiệp vụ, tài liệu SRS, ERD, Use Cases, Wireframes/Figma.
-       - **Giai đoạn 3 (Cuối Ngày 45):** Hoàn thành Sprint 1 (Auth, Dãy trọ, Phòng & Hợp đồng).
-       - **Giai đoạn 4 (Cuối Ngày 55):** Hoàn thành Sprint 2 (Điện nước Offline-first, Hóa đơn & SePay VietQR).
-       - **Giai đoạn 5 (Cuối Ngày 65):** Hoàn thành Sprint 3 (Sự cố Tickets, Thông báo In-app/Email & Dashboard).
-       - **Giai đoạn 6 (Cuối Ngày 75):** Hoàn thành Tích hợp E2E, UAT & Tối ưu hiệu năng.
-       - **Giai đoạn 7 (Cuối Ngày 80):** Nghiệm thu toàn bộ sản phẩm và bàn giao dự án.
+       - **Giai đoạn 3 (Cuối Ngày 35):** Hoàn thành Sprint 1 (Auth, Dãy trọ, Phòng & Hợp đồng).
+       - **Giai đoạn 4 (Cuối Ngày 45):** Hoàn thành Sprint 2 (Điện nước Offline-first, Hóa đơn & SePay VietQR).
+       - **Giai đoạn 5 (Cuối Ngày 55):** Hoàn thành Sprint 3 (Sự cố Tickets, Thông báo In-app/Email & Dashboard).
+       - **Giai đoạn 6 (Cuối Ngày 65):** Hoàn thành Tích hợp E2E, UAT & Tối ưu hiệu năng.
+       - **Giai đoạn 7 (Cuối Ngày 70):** Nghiệm thu toàn bộ sản phẩm và bàn giao dự án.
+       - **Dự phòng / Buffer (Ngày 71 – 80):** Xử lý lỗi phát sinh, tối ưu hiệu năng, audit UI bằng `impeccable` và tổng duyệt trước khi bảo vệ.
      - **Quy trình nghiệm thu cuối mỗi Giai đoạn (Phase Review):**
        1. **Build Quality:** Biên dịch sạch toàn bộ Solution Backend (.NET 10) & Frontend (Next.js) đảm bảo 0 Errors, 0 Warnings.
        2. **Test Quality:** Chạy toàn bộ các bộ kiểm thử tự động (Unit / Integration Tests) đạt 100% PASS.
