@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
+import { RoleGuard } from "@/components/auth/RoleGuard";
+import { useAuth } from "@/providers/AuthProvider";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,7 @@ import {
 } from "lucide-react";
 
 export default function AdminDashboardPage() {
+  const { user } = useAuth();
   const [readingInput, setReadingInput] = React.useState({
     roomId: "p101",
     roomNumber: "P.101",
@@ -59,18 +62,19 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <AppShell title="Bảng điều khiển Quản trị">
-      <div className="space-y-6">
-        {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Tổng quan Vận hành Nhà trọ
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Theo dõi doanh thu, tỷ lệ lấp đầy và quản lý điện nước ngoại tuyến
-            </p>
-          </div>
+    <RoleGuard allowedRoles={["OWNER", "MANAGER"]}>
+      <AppShell title="Bảng điều khiển Quản trị">
+        <div className="space-y-6">
+          {/* Top Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Tổng quan Vận hành Nhà trọ
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                Xin chào {user?.fullName ?? "Quản trị viên"} — theo dõi doanh thu, tỷ lệ lấp đầy và ghi điện nước ngoại tuyến
+              </p>
+            </div>
           <div className="flex items-center gap-2">
             <Link href="/">
               <Button variant="outline" size="sm" className="gap-2">
@@ -238,7 +242,8 @@ export default function AdminDashboardPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
-    </AppShell>
+        </div>
+      </AppShell>
+    </RoleGuard>
   );
 }

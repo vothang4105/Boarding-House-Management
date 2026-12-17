@@ -37,14 +37,30 @@ public class GlobalExceptionHandler : IExceptionHandler
                 notFoundEx.Message,
                 null
             ),
+            ConflictException conflictEx => (
+                StatusCodes.Status409Conflict,
+                conflictEx.Message,
+                !string.IsNullOrEmpty(conflictEx.RuleCode) ? (object)new { ruleCode = conflictEx.RuleCode } : null
+            ),
+            AccountLockedException lockedEx => (
+                StatusCodes.Status423Locked,
+                lockedEx.Message,
+                (object)new
+                {
+                    lockoutEndAt = lockedEx.LockoutEndAt,
+                    remainingMinutes = lockedEx.RemainingMinutes
+                }
+            ),
             ForbiddenAccessException forbiddenEx => (
                 StatusCodes.Status403Forbidden,
                 forbiddenEx.Message,
                 null
             ),
-            UnauthorizedAccessException => (
+            UnauthorizedAccessException unauthEx => (
                 StatusCodes.Status401Unauthorized,
-                "Yêu cầu xác thực tài khoản để thực hiện thao tác này.",
+                string.IsNullOrWhiteSpace(unauthEx.Message)
+                    ? "Yêu cầu xác thực tài khoản để thực hiện thao tác này."
+                    : unauthEx.Message,
                 null
             ),
             _ => (

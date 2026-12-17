@@ -1,7 +1,9 @@
 using MBHMS.Application.Common.Interfaces;
+using MBHMS.Application.Features.Auth.Interfaces;
 using MBHMS.Domain.Common;
 using MBHMS.Infrastructure.Persistence;
 using MBHMS.Infrastructure.Persistence.Interceptors;
+using MBHMS.Infrastructure.Security;
 using MBHMS.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -18,11 +20,16 @@ public static class DependencyInjection
         // 1. Khóa cứng múi giờ Việt Nam (UTC+7 theo NFR-13)
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 
-        // 2. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)
+        // 2. Bảo mật & Xác thực (FR-45, NFR-04, NOTE-01..04)
+        services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        // 3. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();
         services.AddScoped<AuditLogSaveChangesInterceptor>();
 
-        // 3. Cấu hình EF Core DbContext kết nối PostgreSQL
+        // 4. Cấu hình EF Core DbContext kết nối PostgreSQL
         var connectionString = configuration.GetConnectionString("DefaultConnection");
 
         services.AddDbContext<AppDbContext>((sp, options) =>

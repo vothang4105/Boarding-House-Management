@@ -41,7 +41,15 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .IsRequired();
 
         builder.Property(u => u.ActivationToken).HasMaxLength(255);
+        builder.Property(u => u.ActivationTokenExpiresAt);
         builder.Property(u => u.ResetPasswordToken).HasMaxLength(255);
+        builder.Property(u => u.ResetPasswordTokenExpiresAt);
+        builder.Property(u => u.FailedLoginAttempts)
+            .HasDefaultValue(0)
+            .IsRequired();
+        builder.Property(u => u.LockoutEndAt);
+        builder.Property(u => u.RefreshTokenHash).HasMaxLength(255);
+        builder.Property(u => u.RefreshTokenExpiresAt);
 
         builder.Property(u => u.IsActive)
             .HasDefaultValue(true)

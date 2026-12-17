@@ -1,10 +1,16 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using MBHMS.Application;
 using MBHMS.Application.Common.Interfaces;
+using MBHMS.Application.Common.Models;
+using MBHMS.Domain.Common;
 using MBHMS.Infrastructure;
+using MBHMS.Infrastructure.Persistence;
+using MBHMS.Infrastructure.Persistence.Seed;
 using MBHMS.WebApi.Middlewares;
 using MBHMS.WebApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
@@ -97,6 +103,7 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
+    options.MapInboundClaims = false;
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,
@@ -106,15 +113,60 @@ builder.Services.AddAuthentication(options =>
         ValidIssuer = jwtIssuer,
         ValidAudience = jwtAudience,
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+        RoleClaimType = "role",
+        NameClaimType = "sub",
         ClockSkew = TimeSpan.Zero
     };
 });
 
-builder.Services.AddAuthorization();
+// 7. Cấu hình Authorization Policies chuẩn RBAC (NFR-05, BR-14)
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("OwnerOnly", policy => policy.RequireRole("OWNER"))
+    .AddPolicy("OwnerOrManager", policy => policy.RequireRole("OWNER", "MANAGER"))
+    .AddPolicy("TenantOnly", policy => policy.RequireRole("TENANT"));
+
+// 8. Cấu hình Rate Limiting bảo vệ luồng đăng nhập theo IP (NOTE-02)
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        context.HttpContext.Response.ContentType = "application/json; charset=utf-8";
+        var payload = ApiResponse.FailureResult(
+            "Bạn thao tác đăng nhập quá nhanh. Vui lòng chờ 1 phút rồi thử lại.");
+        await context.HttpContext.Response.WriteAsJsonAsync(payload, cancellationToken);
+    };
+
+    options.AddPolicy("AuthLoginPolicy", httpContext =>
+    {
+        var remoteIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: remoteIp,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
+    });
+});
 
 var app = builder.Build();
 
-// 7. Pipeline xử lý HTTP Requests
+// 9. Khởi tạo tài khoản Owner mặc định trong môi trường Development (nếu DB sẵn sàng)
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+    var dateTimeProvider = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbInitializer");
+    await DbInitializer.SeedOwnerAsync(dbContext, passwordHasher, dateTimeProvider, app.Configuration, logger);
+}
+
+// 10. Pipeline xử lý HTTP Requests
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
@@ -128,6 +180,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 }
 
 app.UseCors(corsPolicyName);
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

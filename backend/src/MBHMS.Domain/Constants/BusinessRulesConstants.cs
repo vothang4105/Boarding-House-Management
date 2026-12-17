@@ -40,6 +40,19 @@ public static class BusinessRulesConstants
     // BR-13: Độ dài chuẩn của Căn cước công dân duy nhất (12 chữ số)
     public const int CitizenIdLength = 12;
 
-    // NFR-04: Bcrypt Work Factor (cost >= 10)
+    // NFR-04 / NOTE-04: Bcrypt Work Factor (cost >= 11)
     public const int BcryptWorkFactor = 11;
+
+    // NOTE-02: Ngưỡng khóa tài khoản tạm thời khi đăng nhập sai nhiều lần
+    public const int MaxFailedLoginAttempts = 5;
+    public const int AccountLockoutMinutes = 15;
+
+    // NOTE-01: Thời lượng Access Token & Refresh Token (Remember Me)
+    public const int DefaultAccessTokenMinutes = 60;
+    public const int SessionRefreshTokenHours = 12;
+    public const int RememberMeRefreshTokenDays = 14;
+
+    // FR-44 / FR-46: Hạn sử dụng Token kích hoạt tài khoản & đặt lại mật khẩu
+    public const int ActivationTokenExpiryHours = 24;
+    public const int ResetPasswordTokenExpiryMinutes = 15;
 }

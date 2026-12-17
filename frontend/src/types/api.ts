@@ -1,3 +1,5 @@
+import type { AuthUser } from "./domain";
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   message: string;
@@ -23,4 +25,17 @@ export interface HealthCheckData {
   version: string;
   timeZone: string;
   serverTime: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+  rememberMe: boolean;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: AuthUser;
 }

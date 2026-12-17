@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
+import { RoleGuard } from "@/components/auth/RoleGuard";
+import { useAuth } from "@/providers/AuthProvider";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,19 +21,22 @@ import {
 } from "lucide-react";
 
 export default function TenantPortalPage() {
+  const { user } = useAuth();
+
   return (
-    <AppShell title="Cổng thông tin Cư dân">
-      <div className="space-y-6">
-        {/* Top greeting */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Xin chào, Nguyễn Văn A!
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Khách thuê phòng <span className="font-semibold text-primary">P.203</span> - Dãy A Nhà trọ Lan Anh
-            </p>
-          </div>
+    <RoleGuard allowedRoles={["TENANT"]}>
+      <AppShell title="Cổng thông tin Cư dân">
+        <div className="space-y-6">
+          {/* Top greeting */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Xin chào, {user?.fullName ?? "Cư dân"}!
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                Khách thuê phòng <span className="font-semibold text-primary">P.203</span> - Dãy A Nhà trọ Chị Lan
+              </p>
+            </div>
           <Link href="/">
             <Button variant="outline" size="sm" className="gap-2">
               <ArrowLeft className="w-4 h-4" /> Về trang kiểm tra
@@ -121,7 +126,8 @@ export default function TenantPortalPage() {
             </CardContent>
           </Card>
         </div>
-      </div>
-    </AppShell>
+        </div>
+      </AppShell>
+    </RoleGuard>
   );
 }

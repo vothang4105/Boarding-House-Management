@@ -1,3 +1,15 @@
+export type UserRoleCode = "OWNER" | "MANAGER" | "TENANT";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  phoneNumber: string;
+  role: UserRoleCode;
+  buildingIds: string[];
+  tenantId: string | null;
+}
+
 export enum UserRole {
   Owner = 1,
   Manager = 2,
