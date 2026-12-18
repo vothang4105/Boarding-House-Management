@@ -197,14 +197,9 @@ function LoginPageContent() {
           </div>
 
           <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm space-y-6">
-            <div className="space-y-1.5">
-              <h2 className="text-2xl font-bold tracking-tight text-foreground">
-                Đăng nhập hệ thống
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Nhập email và mật khẩu được cấp để truy cập không gian làm việc
-              </p>
-            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-foreground">
+              Đăng nhập
+            </h2>
 
             {/* Banner thông báo hết phiên do không thao tác (NOTE-03) */}
             {isIdleTimeout && !serverError && (
@@ -365,23 +360,9 @@ function LoginPageContent() {
                 className="w-full min-h-[44px] gap-2 border-teal-200 bg-teal-50/40 text-primary hover:bg-teal-50 hover:text-primary"
               >
                 <Search className="h-4 w-4" />
-                Xem danh sách phòng trống công khai
+                Xem danh sách phòng trống
               </Button>
             </Link>
-
-            {/* Ghi chú kích hoạt lần đầu gọn nhẹ trên Mobile */}
-            <div className="rounded-xl border border-teal-200/80 bg-accent/60 p-3.5 text-xs leading-relaxed text-muted-foreground lg:hidden">
-              <span className="font-semibold text-foreground">
-                Kích hoạt tài khoản lần đầu:
-              </span>{" "}
-              Khách thuê bấm liên kết trong email chào mừng để đặt mật khẩu mới.
-            </div>
-
-            {/* Footer Metadata */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/70 text-[11px] text-muted-foreground">
-              <span>Múi giờ: Asia/Ho_Chi_Minh (UTC+7)</span>
-              <span>Kết nối bảo mật HTTPS</span>
-            </div>
           </div>
         </div>
       </main>

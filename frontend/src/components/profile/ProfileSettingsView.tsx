@@ -140,14 +140,9 @@ export function ProfileSettingsView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Hồ sơ &amp; Bảo mật tài khoản
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Quản lý thông tin liên hệ cá nhân và thay đổi mật khẩu đăng nhập
-        </p>
-      </div>
+      <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        Hồ sơ cá nhân
+      </h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Thẻ 1: Thông tin cá nhân */}
@@ -158,12 +153,7 @@ export function ProfileSettingsView() {
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-primary">
                   <UserRound className="h-4 w-4" />
                 </div>
-                <div>
-                  <CardTitle className="text-base">Thông tin cá nhân</CardTitle>
-                  <CardDescription className="text-xs">
-                    Cập nhật họ tên và số điện thoại liên hệ của bạn
-                  </CardDescription>
-                </div>
+                <CardTitle className="text-base">Thông tin cá nhân</CardTitle>
               </div>
               <Badge variant="info">{getRoleBadgeText(user?.role)}</Badge>
             </div>
@@ -176,9 +166,7 @@ export function ProfileSettingsView() {
               noValidate
             >
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">
-                  Địa chỉ Email (không thể thay đổi)
-                </label>
+                <label className="text-xs font-medium text-foreground">Email</label>
                 <Input
                   value={user?.email ?? ""}
                   readOnly
@@ -244,12 +232,7 @@ export function ProfileSettingsView() {
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-primary">
                   <KeyRound className="h-4 w-4" />
                 </div>
-                <div>
-                  <CardTitle className="text-base">Đổi mật khẩu</CardTitle>
-                  <CardDescription className="text-xs">
-                    Xác thực mật khẩu hiện tại trước khi thiết lập mật khẩu mới
-                  </CardDescription>
-                </div>
+                <CardTitle className="text-base">Đổi mật khẩu</CardTitle>
               </div>
               <button
                 type="button"

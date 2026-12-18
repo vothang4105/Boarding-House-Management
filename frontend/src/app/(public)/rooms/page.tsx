@@ -33,17 +33,12 @@ export default function PublicRoomsPage() {
     <AppShell title="Danh sách phòng trống">
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Phòng đang trống sẵn sàng đón khách
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Xem chi tiết phòng trọ và liên hệ đặt lịch xem trực tiếp
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Phòng đang trống
+          </h1>
           <Link href="/">
             <Button variant="outline" size="sm" className="gap-2">
-              <ArrowLeft className="w-4 h-4" /> Về trang kiểm tra
+              <ArrowLeft className="w-4 h-4" /> Trang chủ
             </Button>
           </Link>
         </div>

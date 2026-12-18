@@ -298,14 +298,9 @@ function ManageRoomsContent() {
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Danh mục phòng trọ
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Thêm, chỉnh sửa, phân loại 3 loại phòng và theo dõi 4 trạng thái vận hành
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Danh mục phòng trọ
+          </h1>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -336,7 +331,7 @@ function ManageRoomsContent() {
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Tìm mã phòng (VD: A101)..."
+                  placeholder="Tìm mã phòng..."
                   value={searchKeyword}
                   onChange={(e) => {
                     setSearchKeyword(e.target.value);
@@ -373,9 +368,9 @@ function ManageRoomsContent() {
                 className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">Tất cả loại phòng</option>
-                <option value="SINGLE">Phòng Đơn (1 người)</option>
-                <option value="DOUBLE">Phòng Đôi (2 người)</option>
-                <option value="FAMILY">Phòng Gia đình (4 người)</option>
+                <option value="SINGLE">Phòng Đơn · 1 người</option>
+                <option value="DOUBLE">Phòng Đôi · 2 người</option>
+                <option value="FAMILY">Phòng Gia đình · 4 người</option>
               </select>
 
               <select
@@ -400,16 +395,9 @@ function ManageRoomsContent() {
         {/* Room List */}
         <Card className="border-border shadow-sm">
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <CardTitle className="text-base sm:text-lg">
-                  Danh sách phòng ({totalCount})
-                </CardTitle>
-                <CardDescription>
-                  Giá thuê hiển thị theo đơn vị VNĐ/tháng; phòng đang thuê tự động đồng bộ theo hợp đồng.
-                </CardDescription>
-              </div>
-            </div>
+            <CardTitle className="text-base sm:text-lg tabular-nums">
+              Danh sách phòng · {totalCount}
+            </CardTitle>
           </CardHeader>
 
           <CardContent>
@@ -640,11 +628,9 @@ function ManageRoomsContent() {
           <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
-                {editingRoom ? `Chỉnh sửa phòng ${editingRoom.roomNumber}` : "Thêm phòng trọ mới"}
+                {editingRoom ? `Chỉnh sửa phòng ${editingRoom.roomNumber}` : "Thêm phòng trọ"}
               </DialogTitle>
-              <DialogDescription>
-                Sức chứa tối đa tự động khóa theo loại phòng: Đơn (1), Đôi (2), Gia đình (4).
-              </DialogDescription>
+              <DialogDescription className="sr-only">Biểu mẫu phòng trọ</DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleSubmit(onSubmitRoom)} className="space-y-4 mt-2" noValidate>
@@ -687,16 +673,14 @@ function ManageRoomsContent() {
                     className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     {...register("roomType")}
                   >
-                    <option value="SINGLE">Phòng Đơn (1 người)</option>
-                    <option value="DOUBLE">Phòng Đôi (2 người)</option>
-                    <option value="FAMILY">Phòng Gia đình (4 người)</option>
+                    <option value="SINGLE">Phòng Đơn · 1 người</option>
+                    <option value="DOUBLE">Phòng Đôi · 2 người</option>
+                    <option value="FAMILY">Phòng Gia đình · 4 người</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    Sức chứa tối đa (tự động)
-                  </label>
+                  <label className="text-xs font-medium text-foreground">Sức chứa tối đa</label>
                   <Input
                     value={`${computedMaxOccupants} người`}
                     readOnly
@@ -708,9 +692,7 @@ function ManageRoomsContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    Diện tích (m&sup2;)
-                  </label>
+                  <label className="text-xs font-medium text-foreground">Diện tích · m&sup2;</label>
                   <Input
                     type="number"
                     step="0.5"
@@ -724,9 +706,7 @@ function ManageRoomsContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    Giá thuê cơ bản (VNĐ/tháng)
-                  </label>
+                  <label className="text-xs font-medium text-foreground">Giá thuê tháng</label>
                   <Input
                     type="number"
                     step="50000"
@@ -744,7 +724,7 @@ function ManageRoomsContent() {
                 <label className="text-xs font-medium text-foreground">Trạng thái phòng</label>
                 {editingRoom?.status === "OCCUPIED" ? (
                   <Input
-                    value="Đang thuê (khóa theo hợp đồng hiệu lực)"
+                    value="Đang thuê"
                     readOnly
                     disabled
                     className="h-11 bg-muted/60 text-muted-foreground"
@@ -784,17 +764,15 @@ function ManageRoomsContent() {
           <DialogContent className="max-w-sm">
             <DialogHeader>
               <DialogTitle>Đổi trạng thái phòng {statusRoom?.roomNumber}</DialogTitle>
-              <DialogDescription>
-                Chọn trạng thái vận hành mới cho phòng. Trạng thái &ldquo;Đang thuê&rdquo; được cập nhật tự động khi kích hoạt hợp đồng.
-              </DialogDescription>
+              <DialogDescription className="sr-only">Đổi trạng thái phòng</DialogDescription>
             </DialogHeader>
 
             <div className="my-3 space-y-2">
               {(
                 [
-                  { value: "EMPTY", label: "Trống — Sẵn sàng đón khách" },
-                  { value: "DEPOSITED", label: "Đặt cọc — Đã giữ chỗ" },
-                  { value: "MAINTENANCE", label: "Đang sửa — Tạm ngưng cho thuê" },
+                  { value: "EMPTY", label: "Trống" },
+                  { value: "DEPOSITED", label: "Đặt cọc" },
+                  { value: "MAINTENANCE", label: "Đang sửa" },
                 ] as const
               ).map((option) => (
                 <label
@@ -846,10 +824,8 @@ function ManageRoomsContent() {
         >
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Xác nhận xóa phòng {deletingRoom?.roomNumber}</DialogTitle>
-              <DialogDescription>
-                Bạn có chắc chắn muốn xóa phòng <strong>{deletingRoom?.roomNumber}</strong> thuộc <strong>{deletingRoom?.buildingName}</strong>? Phòng đang có khách thuê sẽ không thể xóa.
-              </DialogDescription>
+              <DialogTitle>Xóa phòng {deletingRoom?.roomNumber}?</DialogTitle>
+              <DialogDescription className="sr-only">Xác nhận xóa phòng</DialogDescription>
             </DialogHeader>
             <DialogFooter className="gap-2 mt-4">
               <Button

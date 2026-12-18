@@ -36,7 +36,7 @@ const adminNavItems: SidebarItem[] = [
   { label: "Khách thuê", href: "/tenants", icon: UserRound },
   { label: "Hợp đồng", href: "/contracts", icon: FileText },
   { label: "Quản lý tài khoản", href: "/managers", icon: Users, ownerOnly: true },
-  { label: "Ghi điện nước (Offline)", href: "/dashboard#utility", icon: Zap },
+  { label: "Ghi điện nước", href: "/dashboard#utility", icon: Zap },
   { label: "Hóa đơn & QR SePay", href: "/dashboard#invoices", icon: Receipt },
   { label: "Sự cố & Sửa chữa", href: "/dashboard#tickets", icon: Wrench },
 ];
@@ -145,10 +145,10 @@ export function Sidebar() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium text-white truncate">
-                {user ? `${user.fullName} (${getRoleLabel(user.role)})` : "Chưa đăng nhập"}
+                {user ? user.fullName : "Chưa đăng nhập"}
               </p>
-              <p className="text-[10px] text-teal-200/75 truncate">
-                {user?.email ?? "Khách vãng lai"}
+              <p className="text-[11px] text-teal-200/75 truncate">
+                {user ? getRoleLabel(user.role) : "Khách vãng lai"}
               </p>
             </div>
           </Link>

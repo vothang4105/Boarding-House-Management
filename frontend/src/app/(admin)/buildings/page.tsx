@@ -208,16 +208,9 @@ function BuildingsContent() {
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Dãy trọ &amp; Phân công quản lý
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              {isOwner
-                ? "Quản lý toàn bộ các dãy trọ, quy mô phòng và người phụ trách vận hành"
-                : "Danh sách các dãy trọ thuộc phạm vi quản lý của bạn"}
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Dãy trọ
+          </h1>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -242,42 +235,32 @@ function BuildingsContent() {
           </div>
         </div>
 
-        {/* Summary Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Card>
-            <CardHeader className="p-4 pb-1.5">
+            <CardHeader className="p-4">
               <CardDescription className="text-xs">Tổng số dãy trọ</CardDescription>
               <CardTitle className="text-2xl font-bold text-foreground tabular-nums">
                 {buildings.length} dãy
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 pt-0 text-xs text-muted-foreground tabular-nums">
-              Quy hoạch {totalPlannedRooms} phòng
-            </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="p-4 pb-1.5">
+            <CardHeader className="p-4">
               <CardDescription className="text-xs">Phòng đang thuê</CardDescription>
               <CardTitle className="text-2xl font-bold text-sky-700 tabular-nums">
                 {totalOccupiedRooms} phòng
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 pt-0 text-xs text-muted-foreground">
-              Đang có hợp đồng hiệu lực
-            </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="p-4 pb-1.5">
-              <CardDescription className="text-xs">Phòng trống sẵn sàng</CardDescription>
+            <CardHeader className="p-4">
+              <CardDescription className="text-xs">Phòng trống</CardDescription>
               <CardTitle className="text-2xl font-bold text-emerald-700 tabular-nums">
                 {totalEmptyRooms} phòng
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 pt-0 text-xs text-muted-foreground">
-              Có thể tiếp nhận khách thuê mới
-            </CardContent>
           </Card>
         </div>
 
@@ -432,11 +415,9 @@ function BuildingsContent() {
           <DialogContent className="max-w-lg">
             <DialogHeader>
               <DialogTitle>
-                {editingBuilding ? "Chỉnh sửa thông tin Dãy trọ" : "Thêm Dãy trọ mới"}
+                {editingBuilding ? "Chỉnh sửa dãy trọ" : "Thêm dãy trọ"}
               </DialogTitle>
-              <DialogDescription>
-                Nhập tên dãy, địa chỉ, số lượng phòng quy hoạch và người phụ trách quản lý.
-              </DialogDescription>
+              <DialogDescription className="sr-only">Biểu mẫu dãy trọ</DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mt-2" noValidate>
@@ -491,12 +472,12 @@ function BuildingsContent() {
                   >
                     {user && (
                       <option value={user.id}>
-                        {user.fullName} (Chủ trọ)
+                        {user.fullName} · Chủ trọ
                       </option>
                     )}
                     {managers.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.fullName} (Quản lý)
+                        {m.fullName} · Quản lý
                       </option>
                     ))}
                   </select>
@@ -528,10 +509,8 @@ function BuildingsContent() {
         >
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Xác nhận xóa dãy trọ</DialogTitle>
-              <DialogDescription>
-                Bạn có chắc muốn xóa <strong>{deletingBuilding?.name}</strong>? Hệ thống sẽ tự động chặn xóa nếu dãy vẫn đang có phòng đang thuê hoặc hợp đồng hiệu lực.
-              </DialogDescription>
+              <DialogTitle>Xóa {deletingBuilding?.name}?</DialogTitle>
+              <DialogDescription className="sr-only">Xác nhận xóa dãy trọ</DialogDescription>
             </DialogHeader>
             <DialogFooter className="gap-2 mt-4">
               <Button

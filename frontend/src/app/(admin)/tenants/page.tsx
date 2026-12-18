@@ -402,7 +402,7 @@ function TenantsContent() {
           items.push({
             id: `${tenant.id}-front`,
             url: resolveMediaUrl(res.data.frontSignedUrl),
-            title: `CCCD Mặt trước — ${tenant.fullName} (Liên kết bảo mật hiệu lực 15 phút)`,
+            title: `CCCD Mặt trước — ${tenant.fullName}`,
             type: "image",
           });
         }
@@ -410,7 +410,7 @@ function TenantsContent() {
           items.push({
             id: `${tenant.id}-back`,
             url: resolveMediaUrl(res.data.backSignedUrl),
-            title: `CCCD Mặt sau — ${tenant.fullName} (Liên kết bảo mật hiệu lực 15 phút)`,
+            title: `CCCD Mặt sau — ${tenant.fullName}`,
             type: "image",
           });
         }
@@ -486,14 +486,9 @@ function TenantsContent() {
       <div className="space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Hồ sơ Khách thuê
-            </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Lưu trữ thông tin cư dân, kiểm tra số CCCD 12 số duy nhất và xem ảnh CCCD bảo mật trực tiếp
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Hồ sơ Khách thuê
+          </h1>
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -520,7 +515,7 @@ function TenantsContent() {
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-xs text-muted-foreground">Tổng hồ sơ khớp bộ lọc</div>
+              <div className="text-xs text-muted-foreground">Tổng hồ sơ</div>
               <div className="text-xl font-bold tabular-nums">{totalCount}</div>
             </div>
           </div>
@@ -530,7 +525,7 @@ function TenantsContent() {
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-xs text-muted-foreground">Đủ ảnh CCCD 2 mặt (trang này)</div>
+              <div className="text-xs text-muted-foreground">Đủ ảnh CCCD 2 mặt</div>
               <div className="text-xl font-bold tabular-nums">
                 {fullIdCardCount}/{items.length}
               </div>
@@ -542,7 +537,7 @@ function TenantsContent() {
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-xs text-muted-foreground">Đã cấp tài khoản (trang này)</div>
+              <div className="text-xs text-muted-foreground">Đã cấp tài khoản</div>
               <div className="text-xl font-bold tabular-nums">
                 {accountCount}/{items.length}
               </div>
@@ -907,11 +902,9 @@ function TenantsContent() {
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingTenantId ? "Cập nhật hồ sơ khách thuê" : "Thêm hồ sơ khách thuê mới"}
+              {editingTenantId ? "Cập nhật hồ sơ khách thuê" : "Thêm khách thuê"}
             </DialogTitle>
-            <DialogDescription>
-              Số CCCD gồm đúng 12 chữ số và là duy nhất trên toàn hệ thống để tránh tạo trùng hồ sơ.
-            </DialogDescription>
+            <DialogDescription className="sr-only">Biểu mẫu hồ sơ khách thuê</DialogDescription>
           </DialogHeader>
 
           {conflictDuplicate && (
@@ -954,7 +947,7 @@ function TenantsContent() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="tenant-cccd" className="text-sm font-medium text-foreground">Số CCCD (12 số) *</label>
+                  <label htmlFor="tenant-cccd" className="text-sm font-medium text-foreground">Số CCCD *</label>
                   <span
                     className={`text-[11px] tabular-nums font-medium ${
                       CITIZEN_ID_REGEX.test(form.identityNumber.trim())
@@ -1051,10 +1044,8 @@ function TenantsContent() {
       <Dialog open={idCardModalOpen} onOpenChange={setIdCardModalOpen}>
         <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Tải ảnh CCCD 2 mặt — {idCardTarget?.fullName}</DialogTitle>
-            <DialogDescription>
-              Ảnh CCCD được lưu trữ riêng tư an toàn và chỉ xem qua liên kết bảo mật có thời hạn 15 phút. Chấp nhận JPG, PNG, WEBP tối đa 5MB mỗi ảnh.
-            </DialogDescription>
+            <DialogTitle>Ảnh CCCD — {idCardTarget?.fullName}</DialogTitle>
+            <DialogDescription className="sr-only">Tải ảnh CCCD 2 mặt</DialogDescription>
           </DialogHeader>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-1">
@@ -1096,7 +1087,6 @@ function TenantsContent() {
                   <div className="py-7 space-y-1.5">
                     <Upload className="h-6 w-6 mx-auto text-muted-foreground" />
                     <p className="text-xs font-medium text-foreground">Chọn ảnh mặt trước</p>
-                    <p className="text-[11px] text-muted-foreground">JPG, PNG, WEBP &le; 5MB</p>
                   </div>
                 )}
               </label>
@@ -1140,7 +1130,6 @@ function TenantsContent() {
                   <div className="py-7 space-y-1.5">
                     <Upload className="h-6 w-6 mx-auto text-muted-foreground" />
                     <p className="text-xs font-medium text-foreground">Chọn ảnh mặt sau</p>
-                    <p className="text-[11px] text-muted-foreground">JPG, PNG, WEBP &le; 5MB</p>
                   </div>
                 )}
               </label>
@@ -1173,10 +1162,8 @@ function TenantsContent() {
       <Dialog open={provisionOpen} onOpenChange={setProvisionOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Cấp tài khoản Cổng cư dân</DialogTitle>
-            <DialogDescription>
-              Hệ thống sẽ tạo tài khoản cho <strong>{provisionTarget?.fullName}</strong> và gửi liên kết kích hoạt (hiệu lực 24 giờ) tới địa chỉ email bên dưới.
-            </DialogDescription>
+            <DialogTitle>Cấp tài khoản — {provisionTarget?.fullName}</DialogTitle>
+            <DialogDescription className="sr-only">Cấp tài khoản khách thuê</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleProvisionAccount} className="space-y-4">

@@ -179,14 +179,9 @@ function ManagersContent() {
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Quản lý tài khoản nhân sự
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Tạo tài khoản quản lý và phân công phạm vi dãy trọ phụ trách độc lập
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Quản lý tài khoản
+          </h1>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -213,45 +208,32 @@ function ManagersContent() {
           </div>
         </div>
 
-        {/* Thống kê gọn */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Card>
-            <CardHeader className="p-4 pb-2">
-              <CardDescription className="text-xs">Tổng tài khoản Quản lý</CardDescription>
+            <CardHeader className="p-4">
+              <CardDescription className="text-xs">Tổng quản lý</CardDescription>
               <CardTitle className="text-2xl font-bold text-foreground tabular-nums">
                 {managers.length}
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 pt-0 text-xs text-muted-foreground flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-primary" />
-              Phân quyền cô lập theo từng dãy
-            </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="p-4 pb-2">
+            <CardHeader className="p-4">
               <CardDescription className="text-xs">Đang hoạt động</CardDescription>
               <CardTitle className="text-2xl font-bold text-emerald-700 tabular-nums">
                 {managers.filter((m) => m.isActive).length}
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 pt-0 text-xs text-muted-foreground flex items-center gap-1.5">
-              <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
-              Tài khoản đang kích hoạt
-            </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="p-4 pb-2">
-              <CardDescription className="text-xs">Số dãy trọ trong hệ thống</CardDescription>
+            <CardHeader className="p-4">
+              <CardDescription className="text-xs">Số dãy trọ</CardDescription>
               <CardTitle className="text-2xl font-bold text-primary tabular-nums">
                 {buildings.length}
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 pt-0 text-xs text-muted-foreground flex items-center gap-1.5">
-              <Building2 className="h-3.5 w-3.5 text-primary" />
-              Sẵn sàng phân công quản lý
-            </CardContent>
           </Card>
         </div>
 
@@ -259,9 +241,6 @@ function ManagersContent() {
         <Card className="border-border shadow-sm">
           <CardHeader>
             <CardTitle className="text-base sm:text-lg">Danh sách Quản lý dãy</CardTitle>
-            <CardDescription>
-              Mỗi quản lý chỉ nhìn thấy phòng, hợp đồng, điện nước và hóa đơn của dãy được phân công.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -410,10 +389,8 @@ function ManagersContent() {
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Thêm tài khoản Quản lý dãy</DialogTitle>
-              <DialogDescription>
-                Cấp tài khoản đăng nhập cho quản lý mới và chọn các dãy trọ được phép phụ trách.
-              </DialogDescription>
+              <DialogTitle>Thêm tài khoản Quản lý</DialogTitle>
+              <DialogDescription className="sr-only">Tạo tài khoản quản lý dãy</DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleSubmit(onCreateManager)} className="space-y-4 mt-2" noValidate>
@@ -536,10 +513,8 @@ function ManagersContent() {
         <Dialog open={Boolean(assignManager)} onOpenChange={(open) => !open && setAssignManager(null)}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Phân công dãy phụ trách</DialogTitle>
-              <DialogDescription>
-                Chọn các dãy trọ do <strong>{assignManager?.fullName}</strong> trực tiếp quản lý. Dãy bỏ chọn sẽ tự động chuyển về Chủ trọ phụ trách.
-              </DialogDescription>
+              <DialogTitle>Phân công dãy — {assignManager?.fullName}</DialogTitle>
+              <DialogDescription className="sr-only">Chọn dãy phụ trách</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-2 my-3 max-h-60 overflow-y-auto">

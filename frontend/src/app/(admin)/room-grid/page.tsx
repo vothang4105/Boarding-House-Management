@@ -111,11 +111,8 @@ function RoomInspectorBody({
 
   if (!room) {
     return (
-      <div className="py-16 text-center space-y-2 px-4">
+      <div className="py-16 text-center px-4">
         <p className="text-sm font-semibold text-foreground">Chọn một phòng để xem chi tiết</p>
-        <p className="text-xs text-muted-foreground">
-          Nhấn vào bất kỳ ô phòng nào trên sơ đồ để xem giá thuê, ảnh phòng và hợp đồng hiện tại.
-        </p>
       </div>
     );
   }
@@ -157,7 +154,7 @@ function RoomInspectorBody({
             <Badge variant={statusVisual.badgeVariant}>{room.statusLabel}</Badge>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            {room.buildingName} · {room.roomTypeLabel} (tối đa {room.maxOccupants} người)
+            {room.buildingName} · {room.roomTypeLabel} · {room.maxOccupants} người
           </p>
         </div>
         <Link href={`/manage-rooms?buildingId=${room.buildingId}`}>
@@ -242,10 +239,7 @@ function RoomInspectorBody({
             className="w-full rounded-xl border border-dashed border-border bg-muted/30 px-4 py-6 text-center hover:border-primary/50 hover:bg-accent/40 transition-colors"
           >
             <ImageIcon className="h-6 w-6 mx-auto text-muted-foreground mb-1.5" />
-            <p className="text-xs font-medium text-foreground">Chưa có ảnh phòng</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              Tải lên tối đa 5 ảnh (JPG, PNG, WEBP &le; 5MB/ảnh)
-            </p>
+            <p className="text-xs font-medium text-foreground">Tải ảnh phòng</p>
           </button>
         ) : (
           <div className="grid grid-cols-3 gap-2">
@@ -334,8 +328,8 @@ function RoomInspectorBody({
             <span className="font-semibold text-sky-900">Hợp đồng đang hiệu lực</span>
             <Badge variant="info">{room.activeContract.contractCode}</Badge>
           </div>
-          <div className="text-sky-900/90">
-            Đại diện: <strong>{room.activeContract.representativeName}</strong> ({room.activeContract.currentOccupants}/{room.maxOccupants} người)
+          <div className="text-sky-900/90 tabular-nums">
+            Đại diện: <strong>{room.activeContract.representativeName}</strong> · {room.activeContract.currentOccupants}/{room.maxOccupants} người
           </div>
           <div className="text-sky-800/80 tabular-nums">
             Hiệu lực: {room.activeContract.startDate} &rarr; {room.activeContract.endDate}
@@ -480,7 +474,7 @@ function RoomGridContent() {
     return selectedRoomDetail.images.map((img, idx) => ({
       id: img.id,
       url: resolveMediaUrl(img.imageUrl),
-      title: `Phòng ${selectedRoomDetail.roomNumber} — Ảnh ${idx + 1}${img.isPrimary ? " (Ảnh đại diện)" : ""}`,
+      title: `Phòng ${selectedRoomDetail.roomNumber} — Ảnh ${idx + 1}`,
       type: "image",
     }));
   }, [selectedRoomDetail]);
@@ -500,14 +494,9 @@ function RoomGridContent() {
       <div className="space-y-5">
         {/* Top Bar: Building Switcher + Actions */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Sơ đồ Phòng trọ
-            </h1>
-            <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
-              {summary.totalRooms} phòng · Quan sát trực quan 4 trạng thái &amp; quản lý ảnh phòng
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Sơ đồ Phòng trọ
+          </h1>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Building switcher pills */}

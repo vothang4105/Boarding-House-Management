@@ -47,7 +47,7 @@ export default function ForgotPasswordPage() {
       const response = await authApi.forgotPassword({ email: values.email.trim() });
       setSubmittedMessage(
         response.message ||
-          "Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu (hiệu lực 15 phút) đã được gửi."
+          "Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi."
       );
     } catch (error) {
       if (axios.isAxiosError<ApiResponse<null>>(error)) {
@@ -110,14 +110,9 @@ export default function ForgotPasswordPage() {
             </div>
           ) : (
             <>
-              <div className="space-y-1.5">
-                <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                  Quên mật khẩu
-                </h1>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Nhập địa chỉ email đã đăng ký, hệ thống sẽ gửi liên kết đặt lại mật khẩu có hiệu lực trong 15 phút.
-                </p>
-              </div>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Quên mật khẩu
+              </h1>
 
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
                 <div className="space-y-1.5">
