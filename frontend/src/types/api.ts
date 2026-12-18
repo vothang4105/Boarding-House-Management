@@ -535,3 +535,26 @@ export interface TerminateContractResponse {
   actualEndDate: string;
   roomNewStatus: RoomStatusCode;
 }
+
+export interface ExpiringContractSummary {
+  contractId: string;
+  contractCode: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  representativeName: string;
+  representativePhone: string;
+  endDate: string;
+  daysRemaining: number;
+  monthlyRent: number;
+}
+
+export interface ContractExpiryReminderRunResult {
+  scannedContracts: number;
+  notificationsCreated: number;
+  emailsSent: number;
+  skippedDuplicates: number;
+  processedAt: string;
+  expiringContracts: ExpiringContractSummary[];
+}

@@ -172,3 +172,28 @@ public class TerminateContractResponseDto
     public DateOnly ActualEndDate { get; set; }
     public string RoomNewStatus { get; set; } = string.Empty;
 }
+
+public class ExpiringContractSummaryDto
+{
+    public Guid ContractId { get; set; }
+    public string ContractCode { get; set; } = string.Empty;
+    public Guid RoomId { get; set; }
+    public string RoomNumber { get; set; } = string.Empty;
+    public Guid BuildingId { get; set; }
+    public string BuildingName { get; set; } = string.Empty;
+    public string RepresentativeName { get; set; } = string.Empty;
+    public string RepresentativePhone { get; set; } = string.Empty;
+    public DateOnly EndDate { get; set; }
+    public int DaysRemaining { get; set; }
+    public decimal MonthlyRent { get; set; }
+}
+
+public class ContractExpiryReminderRunResultDto
+{
+    public int ScannedContracts { get; set; }
+    public int NotificationsCreated { get; set; }
+    public int EmailsSent { get; set; }
+    public int SkippedDuplicates { get; set; }
+    public DateTimeOffset ProcessedAt { get; set; }
+    public IReadOnlyList<ExpiringContractSummaryDto> ExpiringContracts { get; set; } = Array.Empty<ExpiringContractSummaryDto>();
+}

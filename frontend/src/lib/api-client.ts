@@ -6,6 +6,7 @@ import type {
   BuildingItem,
   ChangePasswordRequest,
   ContractDetail,
+  ContractExpiryReminderRunResult,
   ContractListItem,
   ContractListQueryParams,
   ContractPdfSignedUrlResponse,
@@ -15,6 +16,7 @@ import type {
   CreateManagerRequest,
   CreateRoomRequest,
   CreateTenantRequest,
+  ExpiringContractSummary,
   ForgotPasswordRequest,
   HealthCheckData,
   LoginRequest,
@@ -498,6 +500,24 @@ export const contractsApi = {
     const response = await apiClient.post<ApiResponse<TerminateContractResponse>>(
       `/contracts/${contractId}/terminate`,
       payload
+    );
+    return response.data;
+  },
+
+  async getExpiringSoon(withinDays = 30): Promise<ApiResponse<ExpiringContractSummary[]>> {
+    const response = await apiClient.get<ApiResponse<ExpiringContractSummary[]>>(
+      "/contracts/expiring-soon",
+      {
+        params: { withinDays },
+      }
+    );
+    return response.data;
+  },
+
+  async runExpiryReminders(): Promise<ApiResponse<ContractExpiryReminderRunResult>> {
+    const response = await apiClient.post<ApiResponse<ContractExpiryReminderRunResult>>(
+      "/contracts/run-expiry-reminders",
+      {}
     );
     return response.data;
   },

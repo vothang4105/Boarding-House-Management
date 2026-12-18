@@ -7,6 +7,7 @@ using MBHMS.Domain.Common;
 using MBHMS.Infrastructure;
 using MBHMS.Infrastructure.Persistence;
 using MBHMS.Infrastructure.Persistence.Seed;
+using MBHMS.WebApi.BackgroundServices;
 using MBHMS.WebApi.Middlewares;
 using MBHMS.WebApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -21,6 +22,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
+builder.Services.AddHostedService<ContractExpiryReminderBackgroundService>();
 
 // 2. Cấu hình Global Exception Handling (.NET 10 IExceptionHandler)
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

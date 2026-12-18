@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
 import {
   FilePreviewModal,
   type PreviewFileItem,
@@ -32,7 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { contractsApi, resolveMediaUrl } from "@/lib/api-client";
 import { formatVND } from "@/lib/formatters";
-import type { ContractListItem } from "@/types/api";
+import type { ContractListItem, ExpiringContractSummary } from "@/types/api";
 
 function formatDateVN(isoDate?: string | null): string {
   if (!isoDate) return "—";
@@ -44,6 +45,7 @@ function formatDateVN(isoDate?: string | null): string {
 export default function TenantPortalPage() {
   const { user } = useAuth();
   const [contracts, setContracts] = React.useState<ContractListItem[]>([]);
+  const [expiringContracts, setExpiringContracts] = React.useState<ExpiringContractSummary[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [inlinePdfUrl, setInlinePdfUrl] = React.useState<string | null>(null);
   const [inlinePdfLoading, setInlinePdfLoading] = React.useState(false);
@@ -52,10 +54,16 @@ export default function TenantPortalPage() {
 
   React.useEffect(() => {
     let active = true;
-    void contractsApi
-      .list({ page: 1, pageSize: 10 })
-      .then((res) => {
-        if (!active || !res.success || !res.data) return;
+    void Promise.all([
+      contractsApi.list({ page: 1, pageSize: 10 }),
+      contractsApi.getExpiringSoon(30).catch(() => null),
+    ])
+      .then(([res, expiringRes]) => {
+        if (!active) return;
+        if (expiringRes?.success && expiringRes.data) {
+          setExpiringContracts(expiringRes.data);
+        }
+        if (!res.success || !res.data) return;
         const list = res.data.items;
         setContracts(list);
         const primary = list.find((c) => c.status === "ACTIVE") ?? list[0] ?? null;
@@ -127,6 +135,8 @@ export default function TenantPortalPage() {
               </Button>
             </Link>
           </div>
+
+          <ExpiringContractsBanner items={expiringContracts} mode="tenant" />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Hợp đồng hiện tại */}

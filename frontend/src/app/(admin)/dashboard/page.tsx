@@ -4,7 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
 import { useAuth } from "@/providers/AuthProvider";
+import { contractsApi } from "@/lib/api-client";
+import type { ExpiringContractSummary } from "@/types/api";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +28,7 @@ import {
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
+  const [expiringContracts, setExpiringContracts] = React.useState<ExpiringContractSummary[]>([]);
   const [readingInput, setReadingInput] = React.useState({
     roomId: "p101",
     roomNumber: "P.101",
@@ -32,6 +36,23 @@ export default function AdminDashboardPage() {
     oldIndex: 1250,
     newIndex: 1325,
   });
+
+  React.useEffect(() => {
+    let active = true;
+    void contractsApi
+      .getExpiringSoon(30)
+      .then((res) => {
+        if (active && res.success && res.data) {
+          setExpiringContracts(res.data);
+        }
+      })
+      .catch(() => {
+        // Bỏ qua lỗi phụ khi tải danh sách nhắc hợp đồng
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const offlineReadings = useLiveQuery(() => db.pendingElectricityReadings.toArray(), []);
 
@@ -75,6 +96,8 @@ export default function AdminDashboardPage() {
               </Button>
             </Link>
           </div>
+
+          <ExpiringContractsBanner items={expiringContracts} mode="staff" />
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <Card>

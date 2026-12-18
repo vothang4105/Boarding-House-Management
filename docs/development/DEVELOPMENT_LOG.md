@@ -1965,3 +1965,36 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: `0` mã kỹ thuật nội bộ / chữ giải thích thừa trên UI `/contracts`.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-033.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 34:** Hoàn thiện trọn vẹn vòng đời Hợp đồng (`FR-08` đến `FR-12`, `FR-14`, `BR-10` đến `BR-12`), sẵn sàng bước sang **Ngày 34 (Background Job tự động quét & nhắc Hợp đồng sắp hết hạn trước 30 ngày + Cổng Khách vãng lai Xem phòng trống `FR-13`, `UC-02`, `NOTE-05`)**.
+
+
+
+---
+
+## [DAY-034] - 2026-12-23: Background Job Tự động Nhắc Hợp đồng Sắp Hết Hạn trước 30 Ngày & Nhắc Nhở Trực Tiếp Trên Màn Hình (FR-13, NOTE-05, NFR-13)
+
+- **Daily Plan:** [DAY-034.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-034.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 34)*
+- **Thực hiện:**
+  1. **Mở rộng Hằng số & Tầng Application (`FR-13`, `NFR-13`):**
+     - Bổ sung `ContractExpiryReminderDays = 30` và `ContractExpiryReminderRunHour = 8` trong [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Mở rộng [ContractDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/DTOs/ContractDtos.cs) (`ExpiringContractSummaryDto`, `ContractExpiryReminderRunResultDto`) và tạo [IContractExpiryReminderService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Interfaces/IContractExpiryReminderService.cs).
+  2. **Backend Service, Mẫu Email & Hosted Background Job (`FR-13`, `BR-14`, `NFR-13`):**
+     - Bổ sung mẫu Email HTML tiếng Việt `BuildContractExpiringReminderEmail` trong [EmailTemplateBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailTemplateBuilder.cs).
+     - Triển khai [ContractExpiryReminderService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ContractExpiryReminderService.cs) & đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - Quét hợp đồng `ACTIVE` (`!IsDeleted`) chưa gia hạn nối tiếp có `EndDate` trong `[Today, Today + 30 ngày]` theo `IDateTimeProvider` (`UTC+7`).
+       - Tạo thông báo In-app (`Notifications`, `Type = Contract`) + gửi Email HTML qua Resend tới `Owner`, `Manager` phụ trách dãy và `Tenant` đã kích hoạt (`IsActive`).
+       - Đảm bảo **Idempotency** chống spam trong cửa sổ 30 ngày và **Fault Tolerance** (lỗi gửi email không làm hỏng lưu `Notification` In-app).
+     - Triển khai [ContractExpiryReminderBackgroundService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/BackgroundServices/ContractExpiryReminderBackgroundService.cs) tự động chạy lúc `08:00` hàng ngày (`UTC+7`), đăng ký trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs) & cấu hình trong [appsettings.json](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/appsettings.json).
+     - Bổ sung 2 API trên [ContractsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ContractsController.cs): `GET /api/contracts/expiring-soon` (`Owner`/`Manager`/`Tenant` theo `BR-14`/`FR-14`) và `POST /api/contracts/run-expiry-reminders` (`OwnerOnly`).
+  3. **Frontend Nhắc Nhở Trực Tiếp Trên Màn Hình (`NOTE-05` + `.agent/rules/clean-ui-copy.md`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`getExpiringSoon`, `runExpiryReminders`).
+     - Xây dựng [ExpiringContractsBanner.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/contracts/ExpiringContractsBanner.tsx) và tích hợp lên 4 màn hình: [contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/contracts/page.tsx) (bấm 1 chạm mở Chi tiết/Gia hạn + nút **Quét nhắc hết hạn** cho `OWNER`), [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx), [my-contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-contracts/page.tsx) và [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx).
+  4. **Bộ Kiểm thử Tự động [ContractExpiryReminderTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractExpiryReminderTests.cs) (`11` test cases):**
+     - Kiểm chứng quét đúng biên `0/10/15/30` ngày, loại trừ `31` ngày / quá hạn / đã gia hạn / `DRAFT` / `TERMINATED` / Tenant chưa kích hoạt, Idempotency cùng ngày + cửa sổ trượt ngày kế tiếp, chịu lỗi Email vẫn lưu `Notifications`, phân quyền `Owner`/`Manager (BR-14)`/`Tenant (FR-14)`/`Unauthenticated (403)`, tính lịch chạy `08:00 UTC+7` (`3` mốc Theory) và nội dung Email HTML tiếng Việt.
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 136, Passed: 136, Failed: 0` — gồm `125` test cũ + `11` test cases Ngày 34).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 2.2s`, `Finished TypeScript in 3.1s`, `19/19` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` mã nội bộ / chữ giải thích thừa trên UI mới.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-034.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 35 (Mốc kết thúc Sprint 1):** Toàn bộ `100%` tính năng nghiệp vụ Sprint 1 (`FR-01` đến `FR-14`, `FR-44` đến `FR-48`, `BR-06`, `BR-10`–`BR-14`, `NOTE-01`–`NOTE-04`, `NOTE-05` giai đoạn 1, `NOTE-06` giai đoạn 1) đã hoàn thiện và kiểm thử xanh `136/136`, sẵn sàng bước sang **Ngày 35 (Kiểm thử tích hợp, Phase 3 Review toàn diện & Release mốc `v0.3-phase3` lên `main`)**.

@@ -10,10 +10,14 @@ namespace MBHMS.WebApi.Controllers;
 public class ContractsController : BaseApiController
 {
     private readonly IContractService _contractService;
+    private readonly IContractExpiryReminderService _expiryReminderService;
 
-    public ContractsController(IContractService contractService)
+    public ContractsController(
+        IContractService contractService,
+        IContractExpiryReminderService expiryReminderService)
     {
         _contractService = contractService;
+        _expiryReminderService = expiryReminderService;
     }
 
     /// <summary>
@@ -197,5 +201,38 @@ public class ContractsController : BaseApiController
             : $"Đã chấm dứt hợp đồng {result.ContractCode}. Hoàn đủ 100% tiền cọc ({result.RefundedDepositAmount:N0} VNĐ).";
 
         return Ok(ApiResponse<TerminateContractResponseDto>.SuccessResult(result, message));
+    }
+
+    /// <summary>
+    /// Lấy danh sách hợp đồng đang hiệu lực sắp hết hạn trong vòng N ngày (mặc định 30 ngày) phục vụ hiển thị nhắc nhở trực tiếp trên màn hình (FR-13, NOTE-05, BR-14).
+    /// </summary>
+    [HttpGet("expiring-soon")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ExpiringContractSummaryDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetExpiringSoonContracts(
+        [FromQuery] int withinDays = 30,
+        CancellationToken cancellationToken = default)
+    {
+        var items = await _expiryReminderService.GetExpiringContractsAsync(withinDays, cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<ExpiringContractSummaryDto>>.SuccessResult(
+            items,
+            "Lấy danh sách hợp đồng sắp hết hạn thành công."));
+    }
+
+    /// <summary>
+    /// Kích hoạt kiểm tra và gửi nhắc nhở hợp đồng sắp hết hạn trước 30 ngày ngay lập tức (dành cho Owner kiểm thử/vận hành, FR-13).
+    /// </summary>
+    [HttpPost("run-expiry-reminders")]
+    [Authorize(Policy = "OwnerOnly")]
+    [ProducesResponseType(typeof(ApiResponse<ContractExpiryReminderRunResultDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> RunExpiryReminders(CancellationToken cancellationToken = default)
+    {
+        var result = await _expiryReminderService.ProcessExpiringContractsAsync(cancellationToken);
+        var message = result.ScannedContracts == 0
+            ? "Không có hợp đồng nào sắp hết hạn trong vòng 30 ngày tới."
+            : $"Đã quét {result.ScannedContracts} hợp đồng sắp hết hạn: tạo {result.NotificationsCreated} thông báo, gửi {result.EmailsSent} email.";
+
+        return Ok(ApiResponse<ContractExpiryReminderRunResultDto>.SuccessResult(result, message));
     }
 }

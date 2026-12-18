@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
 import {
   FilePreviewModal,
   type PreviewFileItem,
@@ -32,6 +33,7 @@ import type {
   ContractDetail,
   ContractListItem,
   ContractStatusCode,
+  ExpiringContractSummary,
 } from "@/types/api";
 
 function formatDateVN(isoDate?: string | null): string {
@@ -56,6 +58,7 @@ function getStatusBadgeVariant(status: ContractStatusCode) {
 
 function TenantContractsContent() {
   const [contracts, setContracts] = React.useState<ContractListItem[]>([]);
+  const [expiringContracts, setExpiringContracts] = React.useState<ExpiringContractSummary[]>([]);
   const [selectedDetail, setSelectedDetail] = React.useState<ContractDetail | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [detailLoading, setDetailLoading] = React.useState(false);
@@ -108,7 +111,13 @@ function TenantContractsContent() {
   const loadContracts = React.useCallback(async () => {
     setLoading(true);
     try {
-      const res = await contractsApi.list({ page: 1, pageSize: 50 });
+      const [res, expiringRes] = await Promise.all([
+        contractsApi.list({ page: 1, pageSize: 50 }),
+        contractsApi.getExpiringSoon(30).catch(() => null),
+      ]);
+      if (expiringRes?.success && expiringRes.data) {
+        setExpiringContracts(expiringRes.data);
+      }
       if (res.success && res.data) {
         const list = res.data.items;
         setContracts(list);
@@ -174,6 +183,12 @@ function TenantContractsContent() {
             </Link>
           </div>
         </div>
+
+        <ExpiringContractsBanner
+          items={expiringContracts}
+          mode="tenant"
+          onSelectContract={(contractId) => void loadDetail(contractId)}
+        />
 
         {loading ? (
           <div className="rounded-xl border border-border bg-card py-16 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">

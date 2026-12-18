@@ -142,4 +142,92 @@ public static class EmailTemplateBuilder
 
         return (subject, html);
     }
+
+    public static (string Subject, string HtmlBody) BuildContractExpiringReminderEmail(
+        string recipientName,
+        string contractCode,
+        string roomNumber,
+        string buildingName,
+        DateOnly endDate,
+        int daysRemaining,
+        bool isStaff,
+        string actionUrl)
+    {
+        var safeName = WebUtility.HtmlEncode(recipientName);
+        var safeCode = WebUtility.HtmlEncode(contractCode);
+        var safeRoom = WebUtility.HtmlEncode(roomNumber);
+        var safeBuilding = WebUtility.HtmlEncode(buildingName);
+        var safeUrl = WebUtility.HtmlEncode(actionUrl);
+        var endDateText = endDate.ToString("dd/MM/yyyy");
+        var remainingText = daysRemaining == 0
+            ? "hết hạn hôm nay"
+            : $"còn {daysRemaining} ngày nữa sẽ hết hạn";
+
+        var subject = $"[MBHMS] Nhắc nhở hợp đồng {contractCode} (Phòng {roomNumber}) sắp hết hạn";
+        var introParagraph = isStaff
+            ? $"Hợp đồng <strong>{safeCode}</strong> của <strong>Phòng {safeRoom}</strong> ({safeBuilding}) {remainingText} vào ngày <strong>{endDateText}</strong>. Vui lòng liên hệ khách thuê để xác nhận gia hạn nối tiếp hoặc lên kế hoạch trả phòng."
+            : $"Hợp đồng thuê phòng <strong>{safeCode}</strong> tại <strong>Phòng {safeRoom}</strong> ({safeBuilding}) của bạn {remainingText} vào ngày <strong>{endDateText}</strong>. Vui lòng liên hệ quản lý nếu bạn có nhu cầu gia hạn hợp đồng cho kỳ tiếp theo.";
+        var ctaLabel = isStaff ? "Xem & gia hạn hợp đồng" : "Xem chi tiết hợp đồng";
+
+        var html = $"""
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>{WebUtility.HtmlEncode(subject)}</title>
+        </head>
+        <body style="margin:0;padding:0;background-color:#F4F7F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0D2422;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+            <tr>
+              <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #D9E4E2;border-radius:14px;overflow:hidden;">
+                  <tr>
+                    <td style="background-color:#0B2524;padding:24px 28px;">
+                      <div style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:-0.01em;">Nhà Trọ Chị Lan · MBHMS</div>
+                      <div style="font-size:12px;color:#99F6E4;margin-top:4px;">Nhắc nhở tự động hợp đồng thuê phòng</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:28px;">
+                      <h1 style="margin:0 0 12px 0;font-size:20px;line-height:1.35;color:#0D2422;">Hợp đồng {safeCode} sắp hết hạn</h1>
+                      <p style="margin:0 0 16px 0;font-size:14px;line-height:1.65;color:#334E4C;">
+                        Xin chào <strong>{safeName}</strong>,
+                      </p>
+                      <p style="margin:0 0 20px 0;font-size:14px;line-height:1.65;color:#334E4C;">
+                        {introParagraph}
+                      </p>
+                      <div style="background-color:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:14px 16px;margin-bottom:22px;">
+                        <p style="margin:0 0 6px 0;font-size:13px;color:#92400E;">
+                          <strong>Mã hợp đồng:</strong> {safeCode}
+                        </p>
+                        <p style="margin:0 0 6px 0;font-size:13px;color:#92400E;">
+                          <strong>Phòng &amp; Dãy:</strong> Phòng {safeRoom} · {safeBuilding}
+                        </p>
+                        <p style="margin:0;font-size:13px;color:#92400E;">
+                          <strong>Ngày hết hạn:</strong> {endDateText} ({(daysRemaining == 0 ? "Hôm nay" : $"còn {daysRemaining} ngày")})
+                        </p>
+                      </div>
+                      <div style="text-align:center;margin:24px 0;">
+                        <a href="{safeUrl}" style="display:inline-block;background-color:#0F766E;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:13px 28px;border-radius:8px;">
+                          {ctaLabel}
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:16px 28px;border-top:1px solid #EBF1F0;font-size:11px;color:#647F7D;text-align:center;">
+                      Email nhắc nhở tự động từ Hệ thống Quản lý Nhà Trọ Chị Lan (MBHMS).
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+        return (subject, html);
+    }
 }

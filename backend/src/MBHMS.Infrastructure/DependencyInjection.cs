@@ -40,6 +40,7 @@ public static class DependencyInjection
         // 4. Module 2: Quản lý Hồ sơ Khách thuê & Hợp đồng (FR-07..14, BR-13, BR-14, NFR-06)
         services.AddScoped<ITenantService, TenantService>();
         services.AddScoped<IContractService, ContractService>();
+        services.AddScoped<IContractExpiryReminderService, ContractExpiryReminderService>();
 
         // 3. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();

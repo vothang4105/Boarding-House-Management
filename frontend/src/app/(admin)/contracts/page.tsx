@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Ban,
+  BellRing,
   Bike,
   Calendar,
   CheckCircle2,
@@ -34,6 +35,8 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
+import { useAuth } from "@/providers/AuthProvider";
 import {
   FilePreviewModal,
   type PreviewFileItem,
@@ -64,6 +67,7 @@ import type {
   ContractListItem,
   ContractStatusCode,
   CreateContractMemberInput,
+  ExpiringContractSummary,
   PagedResponse,
   RoomItem,
   TenantListItem,
@@ -139,7 +143,10 @@ function getStatusBadgeVariant(status: ContractStatusCode) {
 }
 
 function ContractsContent() {
+  const { user } = useAuth();
   const [pagedData, setPagedData] = React.useState<PagedResponse<ContractListItem> | null>(null);
+  const [expiringContracts, setExpiringContracts] = React.useState<ExpiringContractSummary[]>([]);
+  const [runningReminders, setRunningReminders] = React.useState(false);
   const [buildings, setBuildings] = React.useState<BuildingItem[]>([]);
   const [loading, setLoading] = React.useState(true);
 
@@ -205,12 +212,6 @@ function ContractsContent() {
   const pdfInputRef = React.useRef<HTMLInputElement | null>(null);
   const pdfUploadTargetIdRef = React.useRef<string | null>(null);
 
-  // Mốc ngày hiện tại tính trên client cho badge sắp hết hạn
-  const [todayIso, setTodayIso] = React.useState("");
-  React.useEffect(() => {
-    setTodayIso(getTodayIsoLocal());
-  }, []);
-
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(searchInput);
@@ -236,16 +237,30 @@ function ContractsContent() {
     };
   }, []);
 
+  const loadExpiringContracts = React.useCallback(async () => {
+    try {
+      const res = await contractsApi.getExpiringSoon(30);
+      if (res.success && res.data) {
+        setExpiringContracts(res.data);
+      }
+    } catch {
+      // Bỏ qua lỗi phụ khi tải danh sách hợp đồng sắp hết hạn
+    }
+  }, []);
+
   const loadContracts = React.useCallback(async () => {
     setLoading(true);
     try {
-      const res = await contractsApi.list({
-        buildingId: selectedBuildingId || undefined,
-        status: selectedStatus,
-        search: debouncedSearch,
-        page,
-        pageSize,
-      });
+      const [res] = await Promise.all([
+        contractsApi.list({
+          buildingId: selectedBuildingId || undefined,
+          status: selectedStatus,
+          search: debouncedSearch,
+          page,
+          pageSize,
+        }),
+        loadExpiringContracts(),
+      ]);
 
       if (res.success && res.data) {
         setPagedData(res.data);
@@ -259,7 +274,26 @@ function ContractsContent() {
     } finally {
       setLoading(false);
     }
-  }, [selectedBuildingId, selectedStatus, debouncedSearch, page]);
+  }, [selectedBuildingId, selectedStatus, debouncedSearch, page, loadExpiringContracts]);
+
+  const handleRunExpiryReminders = async () => {
+    setRunningReminders(true);
+    try {
+      const res = await contractsApi.runExpiryReminders();
+      if (res.success && res.data) {
+        toast.success(res.message || "Đã hoàn tất quét nhắc hợp đồng sắp hết hạn.");
+        setExpiringContracts(res.data.expiringContracts);
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể chạy quét nhắc hết hạn.");
+      } else {
+        toast.error("Không thể chạy quét nhắc hết hạn.");
+      }
+    } finally {
+      setRunningReminders(false);
+    }
+  };
 
   React.useEffect(() => {
     void loadContracts();
@@ -731,17 +765,6 @@ function ContractsContent() {
   const activeCount = items.filter((c) => c.status === "ACTIVE").length;
   const draftCount = items.filter((c) => c.status === "DRAFT").length;
 
-  const expiringSoonCount = React.useMemo(() => {
-    if (!todayIso) return 0;
-    const todayMs = new Date(todayIso).getTime();
-    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
-    return items.filter((c) => {
-      if (c.status !== "ACTIVE") return false;
-      const endMs = new Date(c.endDate).getTime();
-      return endMs >= todayMs && endMs - todayMs <= thirtyDaysMs;
-    }).length;
-  }, [items, todayIso]);
-
   const totalOccupantsPreview = 1 + memberRows.length;
   const maxOccupantsAllowed = selectedRoom?.maxOccupants ?? 4;
 
@@ -753,7 +776,23 @@ function ContractsContent() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Hợp đồng Thuê phòng
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {user?.role === "OWNER" && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={runningReminders}
+                onClick={() => void handleRunExpiryReminders()}
+                className="min-h-[44px] gap-1.5 text-xs"
+              >
+                {runningReminders ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <BellRing className="h-4 w-4" />
+                )}
+                Quét nhắc hết hạn
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -775,6 +814,13 @@ function ContractsContent() {
             </Button>
           </div>
         </div>
+
+        {/* Nhắc nhở trực tiếp hợp đồng sắp hết hạn */}
+        <ExpiringContractsBanner
+          items={expiringContracts}
+          mode="staff"
+          onSelectContract={(contractId) => void handleOpenDetail(contractId)}
+        />
 
         {/* KPI Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -814,7 +860,7 @@ function ContractsContent() {
             </div>
             <div>
               <div className="text-xs text-muted-foreground">Sắp hết hạn</div>
-              <div className="text-xl font-bold tabular-nums">{expiringSoonCount}</div>
+              <div className="text-xl font-bold tabular-nums">{expiringContracts.length}</div>
             </div>
           </div>
         </div>

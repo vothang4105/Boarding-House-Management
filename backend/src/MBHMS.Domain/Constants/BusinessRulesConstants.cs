@@ -31,6 +31,10 @@ public static class BusinessRulesConstants
     public const int DoubleRoomCapacity = 2;
     public const int FamilyRoomCapacity = 4;
 
+    // FR-13: Nhắc hợp đồng sắp hết hạn trước 30 ngày lúc 08:00 hàng ngày (UTC+7)
+    public const int ContractExpiryReminderDays = 30;
+    public const int ContractExpiryReminderRunHour = 8;
+
     // BR-11: Số ngày báo trước tối thiểu khi chấm dứt hợp đồng để hoàn đủ 100% cọc
     public const int MinimumTerminationNoticeDays = 30;
 
