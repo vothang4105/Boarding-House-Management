@@ -11,7 +11,13 @@ public class User : AuditableEntity
     public string PhoneNumber { get; set; } = string.Empty;
     public UserRole Role { get; set; } = UserRole.Tenant;
     public string? ActivationToken { get; set; }
+    public DateTimeOffset? ActivationTokenExpiresAt { get; set; }
     public string? ResetPasswordToken { get; set; }
+    public DateTimeOffset? ResetPasswordTokenExpiresAt { get; set; }
+    public int FailedLoginAttempts { get; set; }
+    public DateTimeOffset? LockoutEndAt { get; set; }
+    public string? RefreshTokenHash { get; set; }
+    public DateTimeOffset? RefreshTokenExpiresAt { get; set; }
     public bool IsActive { get; set; } = true;
 
     // Navigation Properties

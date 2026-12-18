@@ -1,3 +1,5 @@
+import type { AuthUser } from "./domain";
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   message: string;
@@ -23,4 +25,536 @@ export interface HealthCheckData {
   version: string;
   timeZone: string;
   serverTime: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+  rememberMe: boolean;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: AuthUser;
+}
+
+export interface ActivateAccountRequest {
+  activationToken: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface ActivateAccountResponse {
+  email: string;
+  activatedAt: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  resetToken: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface ResetPasswordResponse {
+  resetAt: string;
+}
+
+export interface BuildingSummary {
+  id: string;
+  name: string;
+  address: string;
+  totalRooms: number;
+  managerId: string;
+  managerName: string;
+}
+
+export interface ManagerAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  role: string;
+  isActive: boolean;
+  assignedBuildings: BuildingSummary[];
+}
+
+export interface ManagerListResponse {
+  managers: ManagerAccount[];
+  availableBuildings: BuildingSummary[];
+}
+
+export interface CreateManagerRequest {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  initialPassword: string;
+  buildingIds: string[];
+}
+
+export interface UpdateManagerRequest {
+  fullName: string;
+  phoneNumber: string;
+  isActive: boolean;
+  buildingIds: string[];
+}
+
+export interface UpdateManagerBuildingsRequest {
+  buildingIds: string[];
+}
+
+export interface ProvisionTenantAccountRequest {
+  tenantId: string;
+  email: string;
+}
+
+export interface ProvisionTenantAccountResponse {
+  userId: string;
+  tenantId: string;
+  email: string;
+  activationEmailSent: boolean;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  phoneNumber: string;
+  role: string;
+  updatedAt: string;
+}
+
+export interface UpdateProfileRequest {
+  fullName: string;
+  phoneNumber: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export type RoomTypeCode = "SINGLE" | "DOUBLE" | "FAMILY";
+export type RoomStatusCode = "EMPTY" | "OCCUPIED" | "DEPOSITED" | "MAINTENANCE";
+
+export interface BuildingItem {
+  id: string;
+  name: string;
+  address: string;
+  totalRooms: number;
+  activeRoomsCount: number;
+  occupiedRoomsCount: number;
+  emptyRoomsCount: number;
+  depositedRoomsCount: number;
+  maintenanceRoomsCount: number;
+  managerId: string;
+  managerName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateBuildingRequest {
+  name: string;
+  address: string;
+  totalRooms: number;
+  managerId?: string | null;
+}
+
+export interface UpdateBuildingRequest {
+  name: string;
+  address: string;
+  totalRooms: number;
+  managerId?: string | null;
+}
+
+export interface RoomImageItem {
+  id: string;
+  imageUrl: string;
+  isPrimary: boolean;
+  displayOrder: number;
+}
+
+export interface RoomActiveContractSummary {
+  contractId: string;
+  contractCode: string;
+  representativeName: string;
+  currentOccupants: number;
+  startDate: string;
+  endDate: string;
+}
+
+export interface RoomItem {
+  id: string;
+  buildingId: string;
+  buildingName: string;
+  roomNumber: string;
+  roomType: RoomTypeCode;
+  roomTypeLabel: string;
+  areaSquareMeters: number;
+  basePrice: number;
+  maxOccupants: number;
+  status: RoomStatusCode;
+  statusLabel: string;
+  imagesCount: number;
+  activeRepresentativeName: string | null;
+  updatedAt: string;
+}
+
+export interface RoomDetailItem {
+  id: string;
+  buildingId: string;
+  buildingName: string;
+  roomNumber: string;
+  roomType: RoomTypeCode;
+  roomTypeLabel: string;
+  areaSquareMeters: number;
+  basePrice: number;
+  maxOccupants: number;
+  status: RoomStatusCode;
+  statusLabel: string;
+  images: RoomImageItem[];
+  activeContract: RoomActiveContractSummary | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateRoomRequest {
+  buildingId: string;
+  roomNumber: string;
+  roomType: RoomTypeCode;
+  areaSquareMeters: number;
+  basePrice: number;
+  maxOccupants: number;
+  status: RoomStatusCode;
+}
+
+export interface UpdateRoomRequest {
+  buildingId: string;
+  roomNumber: string;
+  roomType: RoomTypeCode;
+  areaSquareMeters: number;
+  basePrice: number;
+  maxOccupants: number;
+  status: RoomStatusCode;
+}
+
+export interface RoomQueryParams {
+  buildingId?: string;
+  roomType?: RoomTypeCode | "";
+  status?: RoomStatusCode | "";
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface RoomGridSummary {
+  totalRooms: number;
+  emptyCount: number;
+  occupiedCount: number;
+  depositedCount: number;
+  maintenanceCount: number;
+}
+
+export interface RoomGridCell {
+  id: string;
+  roomNumber: string;
+  roomType: RoomTypeCode;
+  roomTypeLabel: string;
+  areaSquareMeters: number;
+  basePrice: number;
+  status: RoomStatusCode;
+  statusLabel: string;
+  currentOccupants: number;
+  maxOccupants: number;
+  representativeName: string | null;
+  contractEndDate: string | null;
+  primaryImageUrl: string | null;
+  imagesCount: number;
+}
+
+export interface RoomGridBuildingGroup {
+  buildingId: string;
+  buildingName: string;
+  managerName: string;
+  roomsCount: number;
+  rooms: RoomGridCell[];
+}
+
+export interface RoomGridResponse {
+  summary: RoomGridSummary;
+  buildings: RoomGridBuildingGroup[];
+}
+
+export interface RoomGridQueryParams {
+  buildingId?: string;
+  status?: RoomStatusCode | "";
+  search?: string;
+}
+
+// ==========================================
+// Module 2: Hồ sơ Khách thuê & Ảnh CCCD (FR-07, BR-13, NFR-06)
+// ==========================================
+
+export interface TenantContractSummary {
+  contractId: string;
+  contractCode: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  status: string;
+  statusLabel: string;
+  startDate: string;
+  endDate: string;
+  isRepresentative: boolean;
+}
+
+export interface TenantListItem {
+  id: string;
+  fullName: string;
+  identityNumber: string;
+  phoneNumber: string;
+  email: string | null;
+  dateOfBirth: string | null;
+  permanentAddress: string | null;
+  hasIdCardFront: boolean;
+  hasIdCardBack: boolean;
+  hasUserAccount: boolean;
+  isUserActive: boolean;
+  userId: string | null;
+  activeRoomNumber: string | null;
+  activeBuildingName: string | null;
+  activeContractCode: string | null;
+  createdAt: string;
+}
+
+export interface TenantDetail extends TenantListItem {
+  updatedAt: string;
+  contracts: TenantContractSummary[];
+}
+
+export interface TenantListQueryParams {
+  search?: string;
+  buildingId?: string;
+  hasUserAccount?: boolean | null;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CreateTenantRequest {
+  fullName: string;
+  identityNumber: string;
+  phoneNumber: string;
+  email?: string | null;
+  dateOfBirth?: string | null;
+  permanentAddress?: string | null;
+}
+
+export type UpdateTenantRequest = CreateTenantRequest;
+
+export interface TenantIdCardStatus {
+  tenantId: string;
+  hasIdCardFront: boolean;
+  hasIdCardBack: boolean;
+}
+
+export interface TenantIdCardSignedUrlResponse {
+  tenantId: string;
+  frontSignedUrl: string | null;
+  backSignedUrl: string | null;
+  expiresInSeconds: number;
+}
+
+export interface TenantConflictErrorData {
+  ruleCode?: string;
+  existingTenantId?: string;
+  existingTenantName?: string;
+}
+
+// ==========================================
+// Module 2: Hợp đồng Thuê phòng (FR-08..FR-14, BR-06, BR-10, BR-12)
+// ==========================================
+
+export type ContractStatusCode = "DRAFT" | "ACTIVE" | "EXPIRED" | "TERMINATED";
+
+export interface ContractRoomSummary {
+  id: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  roomType: RoomTypeCode;
+  roomTypeLabel: string;
+  maxOccupants: number;
+  roomStatus: RoomStatusCode;
+}
+
+export interface ContractTenantSummary {
+  id: string;
+  fullName: string;
+  phoneNumber: string;
+  identityNumber: string;
+  email: string | null;
+}
+
+export interface ContractMemberItem {
+  id: string;
+  tenantId: string | null;
+  fullName: string;
+  identityNumber: string | null;
+  phoneNumber: string | null;
+  relationship: string | null;
+  joinedAt: string;
+}
+
+export interface ContractListItem {
+  id: string;
+  contractCode: string;
+  status: ContractStatusCode;
+  statusLabel: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  representativeTenantId: string;
+  representativeName: string;
+  representativePhone: string;
+  currentOccupants: number;
+  maxOccupants: number;
+  startDate: string;
+  endDate: string;
+  monthlyRent: number;
+  depositAmount: number;
+  vehicleCount: number;
+  hasSignedPdf: boolean;
+  createdAt: string;
+}
+
+export interface ContractDetail {
+  id: string;
+  contractCode: string;
+  status: ContractStatusCode;
+  statusLabel: string;
+  room: ContractRoomSummary;
+  representativeTenant: ContractTenantSummary;
+  currentOccupants: number;
+  maxOccupants: number;
+  startDate: string;
+  endDate: string;
+  actualEndDate: string | null;
+  monthlyRent: number;
+  depositAmount: number;
+  vehicleCount: number;
+  hasSignedPdf: boolean;
+  previousContractId: string | null;
+  previousContractCode: string | null;
+  renewedContractId: string | null;
+  renewedContractCode: string | null;
+  terminationReason: string | null;
+  refundedDepositAmount: number | null;
+  members: ContractMemberItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContractListQueryParams {
+  buildingId?: string;
+  roomId?: string;
+  status?: ContractStatusCode | "";
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CreateContractMemberInput {
+  tenantId?: string | null;
+  fullName: string;
+  identityNumber?: string | null;
+  phoneNumber?: string | null;
+  relationship?: string | null;
+  joinedAt?: string | null;
+}
+
+export interface CreateContractRequest {
+  roomId: string;
+  representativeTenantId: string;
+  startDate: string;
+  endDate: string;
+  monthlyRent: number;
+  depositAmount: number;
+  vehicleCount: number;
+  activateImmediately: boolean;
+  members: CreateContractMemberInput[];
+}
+
+export interface ContractPdfStatus {
+  contractId: string;
+  contractCode: string;
+  hasSignedPdf: boolean;
+}
+
+export interface ContractPdfSignedUrlResponse {
+  contractId: string;
+  contractCode: string;
+  signedPdfUrl: string;
+  expiresInSeconds: number;
+}
+
+export interface RenewContractRequest {
+  newStartDate: string;
+  newEndDate: string;
+  newMonthlyRent: number;
+  newDepositAmount: number;
+  vehicleCount: number;
+  copyMembers: boolean;
+}
+
+export interface TerminateContractRequest {
+  noticeDate: string;
+  actualEndDate: string;
+  terminationReason: string;
+  nextRoomStatus: "EMPTY" | "MAINTENANCE";
+}
+
+export interface TerminateContractResponse {
+  contractId: string;
+  contractCode: string;
+  status: ContractStatusCode;
+  noticeDays: number;
+  depositAmount: number;
+  penaltyApplied: boolean;
+  penaltyRate: number;
+  forfeitedAmount: number;
+  refundedDepositAmount: number;
+  actualEndDate: string;
+  roomNewStatus: RoomStatusCode;
+}
+
+export interface ExpiringContractSummary {
+  contractId: string;
+  contractCode: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  representativeName: string;
+  representativePhone: string;
+  endDate: string;
+  daysRemaining: number;
+  monthlyRent: number;
+}
+
+export interface ContractExpiryReminderRunResult {
+  scannedContracts: number;
+  notificationsCreated: number;
+  emailsSent: number;
+  skippedDuplicates: number;
+  processedAt: string;
+  expiringContracts: ExpiringContractSummary[];
 }

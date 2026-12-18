@@ -37,14 +37,30 @@ public class GlobalExceptionHandler : IExceptionHandler
                 notFoundEx.Message,
                 null
             ),
+            ConflictException conflictEx => (
+                StatusCodes.Status409Conflict,
+                conflictEx.Message,
+                BuildConflictErrors(conflictEx)
+            ),
+            AccountLockedException lockedEx => (
+                StatusCodes.Status423Locked,
+                lockedEx.Message,
+                (object)new
+                {
+                    lockoutEndAt = lockedEx.LockoutEndAt,
+                    remainingMinutes = lockedEx.RemainingMinutes
+                }
+            ),
             ForbiddenAccessException forbiddenEx => (
                 StatusCodes.Status403Forbidden,
                 forbiddenEx.Message,
                 null
             ),
-            UnauthorizedAccessException => (
+            UnauthorizedAccessException unauthEx => (
                 StatusCodes.Status401Unauthorized,
-                "Yêu cầu xác thực tài khoản để thực hiện thao tác này.",
+                string.IsNullOrWhiteSpace(unauthEx.Message)
+                    ? "Yêu cầu xác thực tài khoản để thực hiện thao tác này."
+                    : unauthEx.Message,
                 null
             ),
             _ => (
@@ -62,5 +78,32 @@ public class GlobalExceptionHandler : IExceptionHandler
         await httpContext.Response.WriteAsJsonAsync(response, cancellationToken);
 
         return true;
+    }
+
+    private static object? BuildConflictErrors(ConflictException conflictEx)
+    {
+        var hasRuleCode = !string.IsNullOrEmpty(conflictEx.RuleCode);
+        var hasDetails = conflictEx.Details is { Count: > 0 };
+
+        if (!hasRuleCode && !hasDetails)
+        {
+            return null;
+        }
+
+        var payload = new Dictionary<string, object?>();
+        if (hasRuleCode)
+        {
+            payload["ruleCode"] = conflictEx.RuleCode;
+        }
+
+        if (hasDetails)
+        {
+            foreach (var kv in conflictEx.Details!)
+            {
+                payload[kv.Key] = kv.Value;
+            }
+        }
+
+        return payload;
     }
 }

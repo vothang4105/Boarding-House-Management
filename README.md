@@ -5,8 +5,8 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.0-38B2AC?logo=tailwind-css)
-![Milestone](https://img.shields.io/badge/Milestone-cp--04--analysis--baseline-0F766E)
-![Phase](https://img.shields.io/badge/Phase_2-Completed_(36%2F36_Tests_PASS)-success)
+![Milestone](https://img.shields.io/badge/Milestone-v0.3--phase3_(Sprint_1)-0F766E)
+![Phase](https://img.shields.io/badge/Phase_3_Sprint_1-Completed_(141%2F141_Tests_PASS)-success)
 
 Hệ thống Quản lý Nhà trọ Mini (MBHMS) được thiết kế và phát triển nhằm tối ưu hóa toàn bộ quy trình vận hành, quản lý doanh thu, nhân sự và tương tác với khách thuê cho mô hình nhà trọ quy mô vừa và nhỏ. Dự án được cấu hình thực tế dựa trên yêu cầu cụ thể của khách hàng (quy mô 3 dãy - 64 phòng tại Làng Đại học Thủ Đức, TP.HCM).
 
@@ -66,7 +66,7 @@ Hệ thống cung cấp giải pháp tập trung trên nền tảng Cloud, đồ
 ### 3.3. Database & DevOps
 * **Cơ sở dữ liệu:** **PostgreSQL 16** (Docker Compose cho Local Dev, **Supabase Cloud** cho môi trường Production).
 * **Đóng gói:** Dockerfile đa tầng (Multi-stage build) và `docker-compose.yml`.
-* **CI/CD:** **GitHub Actions** tự động hóa kiểm tra biên dịch (.NET 10 + Next.js 16) và chạy **36 Unit Tests** song song.
+* **CI/CD:** **GitHub Actions** tự động hóa kiểm tra biên dịch (.NET 10 + Next.js 16) và chạy **141 Unit & Integration Tests** song song.
 
 ---
 
@@ -84,7 +84,7 @@ Boarding-House-Management/
 │   │   ├── MBHMS.Infrastructure/   # EF Core DbContext, PostgreSQL, Interceptors, Migrations
 │   │   └── MBHMS.WebApi/           # REST Controllers, Middlewares, Program.cs
 │   ├── tests/
-│   │   └── MBHMS.UnitTests/        # Bộ kiểm thử tự động xUnit (36 Tests PASS)
+│   │   └── MBHMS.UnitTests/        # Bộ kiểm thử tự động xUnit (141 Tests PASS)
 │   ├── Dockerfile                  # Dockerfile đa tầng khóa múi giờ UTC+7
 │   └── MBHMS.sln                   # Solution file .NET 10
 ├── frontend/               # Next.js App Router (TypeScript + Tailwind CSS + shadcn/ui)
@@ -107,7 +107,7 @@ Boarding-House-Management/
 │   ├── use-cases/          # Đặc tả chi tiết 10 Use Cases cốt lõi (UC-01 -> UC-10)
 │   ├── design/             # Low-fi Wireframes SVG & 13 màn hình Mockup Hi-Fi v2.0 (PNG 2x)
 │   ├── requirements/       # Ma trận truy vết (RTM.md), SRS gốc & 6 Ghi chú triển khai
-│   ├── planning/           # Master Plan (80 ngày) & Daily Plans (DAY-001 -> DAY-025)
+│   ├── planning/           # Master Plan (70 ngày + 10 ngày Buffer) & Daily Plans (DAY-001 -> DAY-035)
 │   └── development/        # DEVELOPMENT_LOG.md (Nhật ký phát triển Append-Only)
 ├── scripts/                # Scripts kiểm toán phạm vi (verify-scope.ps1)
 ├── docker-compose.yml      # Khởi chạy Postgres 16 & Backend .NET 10
@@ -231,6 +231,18 @@ npm run dev
 | **DAY-019 → 020** | `cp-04-ba-docs-approved` | Từ điển Dữ liệu 16 bảng (`03_data_dictionary.md`) & Tài liệu `MBHMS_SRS_v1.0.md` | ✅ COMPLETED |
 | **DAY-021 → 024** | `CP-04 Gate 2` | `04_api_contract.md`, 16 Entities + Fluent API, Global Query Filters (`BR-14`), `AuditLogSaveChangesInterceptor` (`NFR-11`), `36/36` xUnit Tests PASS | ✅ COMPLETED |
 | **DAY-025** | **`cp-04-analysis-baseline`** | Đối chiếu chéo 3 lớp, xuất `supabase_schema_v1.0.sql` + `SUPABASE_SETUP.md`, chốt `PROJECT_STATE.md`, đóng Giai đoạn 2 | ✅ COMPLETED |
+
+---
+
+## 9. Tổng kết Mốc Giai đoạn 3 — Sprint 1 (Phase 3 Baseline: `v0.3-phase3`)
+
+| Cụm Ngày | Yêu Cầu Bao Phủ | Nội dung hoàn thành | Trạng thái |
+| :---: | :---: | :--- | :---: |
+| **DAY-026 → 027** | `FR-44`–`FR-48`, `NOTE-01..04` | Auth JWT + BCrypt (`cost=11`), Remember Me, Lockout 5 lần/15 phút, Idle Timeout, Resend Email, Quản lý Manager phân dãy (`BR-14`) & Hồ sơ cá nhân | ✅ COMPLETED |
+| **DAY-028 → 029** | `FR-01`–`FR-06`, `BR-10`, `NOTE-06` | CRUD Dãy trọ & Phòng (`1/2/4` người, 4 trạng thái), Sơ đồ phòng Grid 4 màu `/room-grid`, Supabase Storage upload tối đa 5 ảnh & `FilePreviewModal` | ✅ COMPLETED |
+| **DAY-030 → 031** | `FR-07`, `FR-08`, `FR-12`, `BR-13` | Hồ sơ Khách thuê CCCD 12 số duy nhất (`409`), ảnh CCCD Signed URL 15 phút (`NFR-06`), Lập & kích hoạt Hợp đồng đồng bộ phòng `OCCUPIED` + `AuditLogs` | ✅ COMPLETED |
+| **DAY-032 → 033** | `FR-09`–`FR-11`, `FR-14`, `BR-11` | Upload PDF `<= 10MB` Private Bucket, nhúng trực tiếp PDF `<iframe>`, Cổng Tenant chỉ đọc `/my-contracts`, Gia hạn nối tiếp & Chấm dứt phạt cọc `50%` (`< 30` ngày) | ✅ COMPLETED |
+| **DAY-034 → 035** | `FR-13`, `NOTE-05`, **`v0.3-phase3`** | Background Job nhắc HĐ sắp hết hạn trước 30 ngày (`08:00 UTC+7`), `ExpiringContractsBanner` trên 4 màn hình, 5 kịch bản E2E Sprint 1 (`141/141` Tests PASS) & Tổng duyệt Phase 3 | ✅ COMPLETED |
 
 ---
 

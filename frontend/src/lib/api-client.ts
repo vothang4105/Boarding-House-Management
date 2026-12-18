@@ -1,44 +1,540 @@
-import axios, { type AxiosInstance, type AxiosRequestConfig } from "axios";
-import type { ApiResponse, HealthCheckData } from "@/types/api";
+import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
+import type {
+  ActivateAccountRequest,
+  ActivateAccountResponse,
+  ApiResponse,
+  BuildingItem,
+  ChangePasswordRequest,
+  ContractDetail,
+  ContractExpiryReminderRunResult,
+  ContractListItem,
+  ContractListQueryParams,
+  ContractPdfSignedUrlResponse,
+  ContractPdfStatus,
+  CreateBuildingRequest,
+  CreateContractRequest,
+  CreateManagerRequest,
+  CreateRoomRequest,
+  CreateTenantRequest,
+  ExpiringContractSummary,
+  ForgotPasswordRequest,
+  HealthCheckData,
+  LoginRequest,
+  LoginResponse,
+  ManagerAccount,
+  ManagerListResponse,
+  PagedResponse,
+  ProvisionTenantAccountRequest,
+  ProvisionTenantAccountResponse,
+  RenewContractRequest,
+  ResetPasswordRequest,
+  ResetPasswordResponse,
+  RoomDetailItem,
+  RoomGridQueryParams,
+  RoomGridResponse,
+  RoomImageItem,
+  RoomItem,
+  RoomQueryParams,
+  RoomStatusCode,
+  TenantDetail,
+  TenantIdCardSignedUrlResponse,
+  TenantIdCardStatus,
+  TenantListItem,
+  TenantListQueryParams,
+  TerminateContractRequest,
+  TerminateContractResponse,
+  UpdateBuildingRequest,
+  UpdateManagerBuildingsRequest,
+  UpdateManagerRequest,
+  UpdateProfileRequest,
+  UpdateRoomRequest,
+  UpdateTenantRequest,
+  UserProfile,
+} from "@/types/api";
+import type { AuthUser } from "@/types/domain";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5143/api";
 
+let inMemoryAccessToken: string | null = null;
+let refreshPromise: Promise<LoginResponse | null> | null = null;
+let onUnauthorizedCallback: (() => void) | null = null;
+
+export function setAccessToken(token: string | null): void {
+  inMemoryAccessToken = token;
+}
+
+export function getAccessToken(): string | null {
+  return inMemoryAccessToken;
+}
+
+export function registerUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorizedCallback = handler;
+}
+
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
+
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 15000,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Request Interceptor: Gắn JWT Token vào header Authorization (NFR-05)
+// Request Interceptor: Gắn Access Token vào header Authorization (NFR-05)
 apiClient.interceptors.request.use(
   (config) => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("mbhms_access_token");
-      if (token && config.headers) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+    if (inMemoryAccessToken && config.headers) {
+      config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Response Interceptor: Trích xuất response hoặc bắt lỗi chuẩn
+async function performSilentRefresh(): Promise<LoginResponse | null> {
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post<ApiResponse<LoginResponse>>(
+        `${API_BASE_URL}/auth/refresh`,
+        {},
+        {
+          withCredentials: true,
+          headers: { "Content-Type": "application/json" },
+          timeout: 10000,
+        }
+      )
+      .then((res) => {
+        const session = res.data?.data ?? null;
+        if (session?.accessToken) {
+          setAccessToken(session.accessToken);
+          return session;
+        }
+        setAccessToken(null);
+        return null;
+      })
+      .catch(() => {
+        setAccessToken(null);
+        return null;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+}
+
+// Response Interceptor: Tự động làm mới Access Token 1 lần khi gặp 401
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      if (typeof window !== "undefined") {
-        // Token hết hạn hoặc không hợp lệ -> chuyển về trang đăng nhập
-        localStorage.removeItem("mbhms_access_token");
+  async (error) => {
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
+    const status = error.response?.status;
+    const requestUrl = originalRequest?.url ?? "";
+
+    const isAuthEndpoint =
+      requestUrl.includes("/auth/login") ||
+      requestUrl.includes("/auth/refresh") ||
+      requestUrl.includes("/auth/logout") ||
+      requestUrl.includes("/auth/activate") ||
+      requestUrl.includes("/auth/forgot-password") ||
+      requestUrl.includes("/auth/reset-password");
+
+    if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
+      originalRequest._retry = true;
+      const refreshed = await performSilentRefresh();
+      if (refreshed?.accessToken) {
+        originalRequest.headers.Authorization = `Bearer ${refreshed.accessToken}`;
+        return apiClient(originalRequest);
       }
+      onUnauthorizedCallback?.();
     }
+
     return Promise.reject(error);
   }
 );
+
+export const authApi = {
+  async login(payload: LoginRequest): Promise<ApiResponse<LoginResponse>> {
+    const response = await apiClient.post<ApiResponse<LoginResponse>>("/auth/login", payload);
+    return response.data;
+  },
+
+  async refresh(): Promise<ApiResponse<LoginResponse>> {
+    const response = await apiClient.post<ApiResponse<LoginResponse>>("/auth/refresh", {});
+    return response.data;
+  },
+
+  async logout(): Promise<ApiResponse<null>> {
+    const response = await apiClient.post<ApiResponse<null>>("/auth/logout", {});
+    return response.data;
+  },
+
+  async getMe(): Promise<ApiResponse<AuthUser>> {
+    const response = await apiClient.get<ApiResponse<AuthUser>>("/auth/me");
+    return response.data;
+  },
+
+  async activate(payload: ActivateAccountRequest): Promise<ApiResponse<ActivateAccountResponse>> {
+    const response = await apiClient.post<ApiResponse<ActivateAccountResponse>>("/auth/activate", payload);
+    return response.data;
+  },
+
+  async forgotPassword(payload: ForgotPasswordRequest): Promise<ApiResponse<null>> {
+    const response = await apiClient.post<ApiResponse<null>>("/auth/forgot-password", payload);
+    return response.data;
+  },
+
+  async resetPassword(payload: ResetPasswordRequest): Promise<ApiResponse<ResetPasswordResponse>> {
+    const response = await apiClient.post<ApiResponse<ResetPasswordResponse>>("/auth/reset-password", payload);
+    return response.data;
+  },
+};
+
+export const usersApi = {
+  async getManagers(): Promise<ApiResponse<ManagerListResponse>> {
+    const response = await apiClient.get<ApiResponse<ManagerListResponse>>("/users/managers");
+    return response.data;
+  },
+
+  async createManager(payload: CreateManagerRequest): Promise<ApiResponse<ManagerAccount>> {
+    const response = await apiClient.post<ApiResponse<ManagerAccount>>("/users/managers", payload);
+    return response.data;
+  },
+
+  async updateManager(id: string, payload: UpdateManagerRequest): Promise<ApiResponse<ManagerAccount>> {
+    const response = await apiClient.put<ApiResponse<ManagerAccount>>(`/users/managers/${id}`, payload);
+    return response.data;
+  },
+
+  async updateManagerBuildings(
+    id: string,
+    payload: UpdateManagerBuildingsRequest
+  ): Promise<ApiResponse<ManagerAccount>> {
+    const response = await apiClient.patch<ApiResponse<ManagerAccount>>(
+      `/users/managers/${id}/buildings`,
+      payload
+    );
+    return response.data;
+  },
+
+  async provisionTenantAccount(
+    payload: ProvisionTenantAccountRequest
+  ): Promise<ApiResponse<ProvisionTenantAccountResponse>> {
+    const response = await apiClient.post<ApiResponse<ProvisionTenantAccountResponse>>(
+      "/users/tenants",
+      payload
+    );
+    return response.data;
+  },
+
+  async getProfile(): Promise<ApiResponse<UserProfile>> {
+    const response = await apiClient.get<ApiResponse<UserProfile>>("/users/me");
+    return response.data;
+  },
+
+  async updateProfile(payload: UpdateProfileRequest): Promise<ApiResponse<UserProfile>> {
+    const response = await apiClient.put<ApiResponse<UserProfile>>("/users/me", payload);
+    return response.data;
+  },
+
+  async changePassword(payload: ChangePasswordRequest): Promise<ApiResponse<null>> {
+    const response = await apiClient.put<ApiResponse<null>>("/users/me/password", payload);
+    return response.data;
+  },
+};
+
+export const buildingsApi = {
+  async list(): Promise<ApiResponse<BuildingItem[]>> {
+    const response = await apiClient.get<ApiResponse<BuildingItem[]>>("/buildings");
+    return response.data;
+  },
+
+  async getById(id: string): Promise<ApiResponse<BuildingItem>> {
+    const response = await apiClient.get<ApiResponse<BuildingItem>>(`/buildings/${id}`);
+    return response.data;
+  },
+
+  async create(payload: CreateBuildingRequest): Promise<ApiResponse<BuildingItem>> {
+    const response = await apiClient.post<ApiResponse<BuildingItem>>("/buildings", payload);
+    return response.data;
+  },
+
+  async update(id: string, payload: UpdateBuildingRequest): Promise<ApiResponse<BuildingItem>> {
+    const response = await apiClient.put<ApiResponse<BuildingItem>>(`/buildings/${id}`, payload);
+    return response.data;
+  },
+
+  async remove(id: string): Promise<ApiResponse<null>> {
+    const response = await apiClient.delete<ApiResponse<null>>(`/buildings/${id}`);
+    return response.data;
+  },
+};
+
+export const roomsApi = {
+  async list(params: RoomQueryParams = {}): Promise<ApiResponse<PagedResponse<RoomItem>>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params.roomType) cleanParams.roomType = params.roomType;
+    if (params.status) cleanParams.status = params.status;
+    if (params.search?.trim()) cleanParams.search = params.search.trim();
+    if (params.page) cleanParams.page = params.page;
+    if (params.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<PagedResponse<RoomItem>>>("/rooms", {
+      params: cleanParams,
+    });
+    return response.data;
+  },
+
+  async getById(id: string): Promise<ApiResponse<RoomDetailItem>> {
+    const response = await apiClient.get<ApiResponse<RoomDetailItem>>(`/rooms/${id}`);
+    return response.data;
+  },
+
+  async create(payload: CreateRoomRequest): Promise<ApiResponse<RoomDetailItem>> {
+    const response = await apiClient.post<ApiResponse<RoomDetailItem>>("/rooms", payload);
+    return response.data;
+  },
+
+  async update(id: string, payload: UpdateRoomRequest): Promise<ApiResponse<RoomDetailItem>> {
+    const response = await apiClient.put<ApiResponse<RoomDetailItem>>(`/rooms/${id}`, payload);
+    return response.data;
+  },
+
+  async updateStatus(id: string, status: RoomStatusCode): Promise<ApiResponse<RoomDetailItem>> {
+    const response = await apiClient.patch<ApiResponse<RoomDetailItem>>(`/rooms/${id}/status`, {
+      status,
+    });
+    return response.data;
+  },
+
+  async remove(id: string): Promise<ApiResponse<null>> {
+    const response = await apiClient.delete<ApiResponse<null>>(`/rooms/${id}`);
+    return response.data;
+  },
+
+  async getGrid(params: RoomGridQueryParams = {}): Promise<ApiResponse<RoomGridResponse>> {
+    const cleanParams: Record<string, string> = {};
+    if (params.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params.status) cleanParams.status = params.status;
+    if (params.search?.trim()) cleanParams.search = params.search.trim();
+
+    const response = await apiClient.get<ApiResponse<RoomGridResponse>>("/rooms/grid", {
+      params: cleanParams,
+    });
+    return response.data;
+  },
+
+  async uploadImages(
+    roomId: string,
+    files: File[],
+    primaryIndex?: number
+  ): Promise<ApiResponse<RoomImageItem[]>> {
+    const formData = new FormData();
+    files.forEach((file) => formData.append("files", file));
+    if (typeof primaryIndex === "number") {
+      formData.append("primaryIndex", String(primaryIndex));
+    }
+
+    const response = await apiClient.post<ApiResponse<RoomImageItem[]>>(
+      `/rooms/${roomId}/images`,
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 30000,
+      }
+    );
+    return response.data;
+  },
+
+  async setPrimaryImage(roomId: string, imageId: string): Promise<ApiResponse<RoomImageItem[]>> {
+    const response = await apiClient.patch<ApiResponse<RoomImageItem[]>>(
+      `/rooms/${roomId}/images/${imageId}/primary`,
+      {}
+    );
+    return response.data;
+  },
+
+  async deleteImage(roomId: string, imageId: string): Promise<ApiResponse<RoomImageItem[]>> {
+    const response = await apiClient.delete<ApiResponse<RoomImageItem[]>>(
+      `/rooms/${roomId}/images/${imageId}`
+    );
+    return response.data;
+  },
+};
+
+export const tenantsApi = {
+  async list(params?: TenantListQueryParams): Promise<ApiResponse<PagedResponse<TenantListItem>>> {
+    const cleanParams: Record<string, string | number | boolean> = {};
+    if (params?.search?.trim()) cleanParams.search = params.search.trim();
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (typeof params?.hasUserAccount === "boolean") {
+      cleanParams.hasUserAccount = params.hasUserAccount;
+    }
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<PagedResponse<TenantListItem>>>("/tenants", {
+      params: cleanParams,
+    });
+    return response.data;
+  },
+
+  async getById(id: string): Promise<ApiResponse<TenantDetail>> {
+    const response = await apiClient.get<ApiResponse<TenantDetail>>(`/tenants/${id}`);
+    return response.data;
+  },
+
+  async create(payload: CreateTenantRequest): Promise<ApiResponse<TenantDetail>> {
+    const response = await apiClient.post<ApiResponse<TenantDetail>>("/tenants", payload);
+    return response.data;
+  },
+
+  async update(id: string, payload: UpdateTenantRequest): Promise<ApiResponse<TenantDetail>> {
+    const response = await apiClient.put<ApiResponse<TenantDetail>>(`/tenants/${id}`, payload);
+    return response.data;
+  },
+
+  async uploadIdCard(
+    tenantId: string,
+    frontImage?: File | null,
+    backImage?: File | null
+  ): Promise<ApiResponse<TenantIdCardStatus>> {
+    const formData = new FormData();
+    if (frontImage) formData.append("frontImage", frontImage);
+    if (backImage) formData.append("backImage", backImage);
+
+    const response = await apiClient.post<ApiResponse<TenantIdCardStatus>>(
+      `/tenants/${tenantId}/id-card`,
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 30000,
+      }
+    );
+    return response.data;
+  },
+
+  async getIdCardUrls(tenantId: string): Promise<ApiResponse<TenantIdCardSignedUrlResponse>> {
+    const response = await apiClient.get<ApiResponse<TenantIdCardSignedUrlResponse>>(
+      `/tenants/${tenantId}/id-card-url`
+    );
+    return response.data;
+  },
+};
+
+export const contractsApi = {
+  async list(params?: ContractListQueryParams): Promise<ApiResponse<PagedResponse<ContractListItem>>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params?.roomId) cleanParams.roomId = params.roomId;
+    if (params?.status) cleanParams.status = params.status;
+    if (params?.search?.trim()) cleanParams.search = params.search.trim();
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<PagedResponse<ContractListItem>>>("/contracts", {
+      params: cleanParams,
+    });
+    return response.data;
+  },
+
+  async getById(id: string): Promise<ApiResponse<ContractDetail>> {
+    const response = await apiClient.get<ApiResponse<ContractDetail>>(`/contracts/${id}`);
+    return response.data;
+  },
+
+  async create(payload: CreateContractRequest): Promise<ApiResponse<ContractDetail>> {
+    const response = await apiClient.post<ApiResponse<ContractDetail>>("/contracts", payload);
+    return response.data;
+  },
+
+  async activate(id: string): Promise<ApiResponse<ContractDetail>> {
+    const response = await apiClient.post<ApiResponse<ContractDetail>>(`/contracts/${id}/activate`, {});
+    return response.data;
+  },
+
+  async uploadPdf(contractId: string, file: File): Promise<ApiResponse<ContractPdfStatus>> {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await apiClient.post<ApiResponse<ContractPdfStatus>>(
+      `/contracts/${contractId}/upload-pdf`,
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 30000,
+      }
+    );
+    return response.data;
+  },
+
+  async getPdfUrl(contractId: string): Promise<ApiResponse<ContractPdfSignedUrlResponse>> {
+    const response = await apiClient.get<ApiResponse<ContractPdfSignedUrlResponse>>(
+      `/contracts/${contractId}/pdf-url`
+    );
+    return response.data;
+  },
+
+  async renew(
+    contractId: string,
+    payload: RenewContractRequest
+  ): Promise<ApiResponse<ContractDetail>> {
+    const response = await apiClient.post<ApiResponse<ContractDetail>>(
+      `/contracts/${contractId}/renew`,
+      payload
+    );
+    return response.data;
+  },
+
+  async terminate(
+    contractId: string,
+    payload: TerminateContractRequest
+  ): Promise<ApiResponse<TerminateContractResponse>> {
+    const response = await apiClient.post<ApiResponse<TerminateContractResponse>>(
+      `/contracts/${contractId}/terminate`,
+      payload
+    );
+    return response.data;
+  },
+
+  async getExpiringSoon(withinDays = 30): Promise<ApiResponse<ExpiringContractSummary[]>> {
+    const response = await apiClient.get<ApiResponse<ExpiringContractSummary[]>>(
+      "/contracts/expiring-soon",
+      {
+        params: { withinDays },
+      }
+    );
+    return response.data;
+  },
+
+  async runExpiryReminders(): Promise<ApiResponse<ContractExpiryReminderRunResult>> {
+    const response = await apiClient.post<ApiResponse<ContractExpiryReminderRunResult>>(
+      "/contracts/run-expiry-reminders",
+      {}
+    );
+    return response.data;
+  },
+};
+
+/**
+ * Chuẩn hóa đường dẫn ảnh/tệp: giữ nguyên URL đầy đủ (Supabase/Signed URL) hoặc ghép origin Backend khi dùng dev fallback cục bộ.
+ */
+export function resolveMediaUrl(rawUrl?: string | null): string {
+  if (!rawUrl) return "";
+  if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://") || rawUrl.startsWith("blob:") || rawUrl.startsWith("data:")) {
+    return rawUrl;
+  }
+  const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, "");
+  const normalizedPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`;
+  return `${apiOrigin}${normalizedPath}`;
+}
 
 /**
  * Gọi API kiểm tra trạng thái sức khỏe của Backend .NET 10 (NFR-13)

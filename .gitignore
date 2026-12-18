@@ -39,6 +39,9 @@ postgres_data/
 *.sqlite
 *.db
 
+# Local dev uploaded media (Supabase Storage fallback)
+backend/src/MBHMS.WebApi/wwwroot/uploads/
+
 # OS & IDE Files
 .DS_Store
 Thumbs.db

@@ -2,14 +2,23 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Bell, Wifi, WifiOff } from "lucide-react";
+import { Bell, LogOut, Wifi, WifiOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/providers/AuthProvider";
 
 interface HeaderProps {
   title?: string;
 }
 
+function getInitials(fullName?: string): string {
+  if (!fullName) return "MB";
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function Header({ title = "Hệ thống Quản lý Nhà trọ" }: HeaderProps) {
+  const { user, isAuthenticated, logout } = useAuth();
   const [isOnline, setIsOnline] = React.useState(true);
 
   React.useEffect(() => {
@@ -26,12 +35,12 @@ export function Header({ title = "Hệ thống Quản lý Nhà trọ" }: HeaderP
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur-md sm:px-6">
       {/* Left: Mobile Title or Desktop Breadcrumb */}
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2 md:hidden">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary font-bold text-primary-foreground text-sm">
-            M
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary font-bold text-primary-foreground text-xs">
+            MB
           </div>
           <span className="font-bold text-sm tracking-tight text-foreground truncate max-w-[140px] sm:max-w-none">
             MBHMS
@@ -46,7 +55,7 @@ export function Header({ title = "Hệ thống Quản lý Nhà trọ" }: HeaderP
 
       {/* Right: Network Status, Notifications & Quick Actions */}
       <div className="flex items-center gap-2">
-        {/* Network Connectivity Badge (NFR-09 Offline indicator) */}
+        {/* Network Connectivity Badge */}
         <div className="flex items-center">
           {isOnline ? (
             <Badge
@@ -62,12 +71,12 @@ export function Header({ title = "Hệ thống Quản lý Nhà trọ" }: HeaderP
               className="gap-1 text-[11px] py-0.5 px-2 animate-pulse"
             >
               <WifiOff className="h-3 w-3" />
-              <span>Ngoại tuyến (Offline)</span>
+              <span>Ngoại tuyến</span>
             </Badge>
           )}
         </div>
 
-        {/* Notifications Button (FR-36 In-app alerts) */}
+        {/* Notifications Button */}
         <button
           type="button"
           aria-label="Thông báo hệ thống"
@@ -80,16 +89,35 @@ export function Header({ title = "Hệ thống Quản lý Nhà trọ" }: HeaderP
           </span>
         </button>
 
-        {/* Quick User Avatar on Mobile */}
-        <Link
-          href="/portal"
-          className="flex h-11 w-11 items-center justify-center rounded-lg md:hidden"
-          aria-label="Tài khoản cá nhân"
-        >
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-semibold">
-            CL
+        {/* Mobile User Avatar & Logout */}
+        {isAuthenticated ? (
+          <div className="flex items-center gap-1 md:hidden">
+            <Link
+              href="/profile"
+              className="flex h-11 w-11 items-center justify-center rounded-lg"
+              aria-label="Hồ sơ cá nhân"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-semibold">
+                {getInitials(user?.fullName)}
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={() => void logout("manual")}
+              aria-label="Đăng xuất"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
           </div>
-        </Link>
+        ) : (
+          <Link
+            href="/login"
+            className="inline-flex md:hidden items-center justify-center rounded-lg border border-border px-3 min-h-[40px] text-xs font-medium text-foreground hover:bg-muted"
+          >
+            Đăng nhập
+          </Link>
+        )}
       </div>
     </header>
   );
