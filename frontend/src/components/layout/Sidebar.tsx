@@ -5,49 +5,95 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  LayoutGrid,
   Building2,
   BedDouble,
+  FileText,
   Receipt,
   Zap,
   Wrench,
   BarChart3,
   LogOut,
   ShieldCheck,
+  UserRound,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/providers/AuthProvider";
 
 interface SidebarItem {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
+  ownerOnly?: boolean;
 }
 
-const mainNavItems: SidebarItem[] = [
-  { label: "Trang chủ & Kiểm tra", href: "/", icon: LayoutDashboard },
-  { label: "Bảng điều khiển", href: "/admin/dashboard", icon: BarChart3 },
-  { label: "Danh sách phòng", href: "/rooms", icon: BedDouble },
-  { label: "Dãy trọ", href: "/admin/dashboard#buildings", icon: Building2 },
-  { label: "Ghi điện nước (Offline)", href: "/admin/dashboard#utility", icon: Zap },
-  { label: "Hóa đơn & QR SePay", href: "/admin/dashboard#invoices", icon: Receipt },
-  { label: "Sự cố & Sửa chữa", href: "/admin/dashboard#tickets", icon: Wrench },
-  { label: "Cổng cư dân", href: "/portal", icon: ShieldCheck },
+const adminNavItems: SidebarItem[] = [
+  { label: "Bảng điều khiển", href: "/dashboard", icon: BarChart3 },
+  { label: "Sơ đồ phòng", href: "/room-grid", icon: LayoutGrid },
+  { label: "Dãy trọ", href: "/buildings", icon: Building2 },
+  { label: "Quản lý phòng", href: "/manage-rooms", icon: BedDouble },
+  { label: "Khách thuê", href: "/tenants", icon: UserRound },
+  { label: "Hợp đồng", href: "/contracts", icon: FileText },
+  { label: "Quản lý tài khoản", href: "/managers", icon: Users, ownerOnly: true },
+  { label: "Ghi điện nước", href: "/dashboard#utility", icon: Zap },
+  { label: "Hóa đơn & QR SePay", href: "/dashboard#invoices", icon: Receipt },
+  { label: "Sự cố & Sửa chữa", href: "/dashboard#tickets", icon: Wrench },
 ];
+
+const tenantNavItems: SidebarItem[] = [
+  { label: "Cổng cư dân", href: "/portal", icon: ShieldCheck },
+  { label: "Hợp đồng của tôi", href: "/my-contracts", icon: FileText },
+  { label: "Danh sách phòng trống", href: "/rooms", icon: BedDouble },
+  { label: "Trang chủ", href: "/", icon: LayoutDashboard },
+];
+
+function getInitials(fullName?: string): string {
+  if (!fullName) return "MB";
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function getRoleLabel(role?: string): string {
+  switch (role) {
+    case "OWNER":
+      return "Chủ trọ";
+    case "MANAGER":
+      return "Quản lý dãy";
+    case "TENANT":
+      return "Khách thuê";
+    default:
+      return "Khách";
+  }
+}
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { user, isAuthenticated, logout } = useAuth();
+
+  const navItems = React.useMemo(() => {
+    if (user?.role === "TENANT") {
+      return tenantNavItems;
+    }
+    return adminNavItems.filter((item) => !item.ownerOnly || user?.role === "OWNER");
+  }, [user?.role]);
 
   return (
-    <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 z-30 border-r border-border bg-card">
+    <aside
+      className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 z-30 border-r border-teal-950/60 text-teal-50"
+      style={{ backgroundColor: "var(--sidebar)" }}
+    >
       {/* Brand Header */}
-      <div className="flex items-center h-16 px-6 border-b border-border gap-3">
-        <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary text-primary-foreground font-bold text-lg shadow-sm">
-          M
+      <div className="flex items-center h-16 px-6 border-b border-white/10 gap-3">
+        <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary text-primary-foreground font-bold text-sm shadow-sm">
+          MB
         </div>
         <div className="flex flex-col">
-          <span className="font-bold text-sm tracking-tight text-foreground">
-            MBHMS
+          <span className="font-bold text-sm tracking-tight text-white">
+            Nhà Trọ Chị Lan
           </span>
-          <span className="text-[11px] text-muted-foreground leading-none">
+          <span className="text-[11px] text-teal-200/75 leading-none">
             Quản lý nhà trọ mini
           </span>
         </div>
@@ -56,10 +102,10 @@ export function Sidebar() {
       {/* Nav Menu */}
       <div className="flex-1 flex flex-col justify-between overflow-y-auto px-3 py-4">
         <nav className="space-y-1">
-          <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Menu Quản trị
+          <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-teal-200/60">
+            {user?.role === "TENANT" ? "Cổng Cư Dân" : "Menu Vận Hành"}
           </div>
-          {mainNavItems.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
 
@@ -71,7 +117,7 @@ export function Sidebar() {
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group",
                   isActive
                     ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    : "text-teal-100/80 hover:bg-white/10 hover:text-white"
                 )}
               >
                 <Icon
@@ -79,7 +125,7 @@ export function Sidebar() {
                     "w-4 h-4 transition-colors",
                     isActive
                       ? "text-primary-foreground"
-                      : "text-muted-foreground group-hover:text-foreground"
+                      : "text-teal-300/75 group-hover:text-white"
                   )}
                 />
                 <span>{item.label}</span>
@@ -89,27 +135,42 @@ export function Sidebar() {
         </nav>
 
         {/* Footer Profile / Logout */}
-        <div className="pt-4 border-t border-border mt-4">
-          <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-muted/50 mb-2">
-            <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-xs">
-              CL
+        <div className="pt-4 border-t border-white/10 mt-4">
+          <Link
+            href={isAuthenticated ? "/profile" : "/login"}
+            className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] transition-colors mb-2"
+          >
+            <div className="w-8 h-8 rounded-full bg-primary/30 text-teal-100 flex items-center justify-center font-semibold text-xs">
+              {getInitials(user?.fullName)}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-foreground truncate">
-                Chị Lan (Chủ trọ)
+              <p className="text-xs font-medium text-white truncate">
+                {user ? user.fullName : "Chưa đăng nhập"}
               </p>
-              <p className="text-[10px] text-muted-foreground truncate">
-                admin@mbhms.vn
+              <p className="text-[11px] text-teal-200/75 truncate">
+                {user ? getRoleLabel(user.role) : "Khách vãng lai"}
               </p>
             </div>
-          </div>
-          <Link
-            href="/login"
-            className="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Đăng xuất</span>
           </Link>
+
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => void logout("manual")}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-teal-100/80 hover:text-rose-200 hover:bg-rose-500/20 transition-colors min-h-[40px]"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Đăng xuất</span>
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-teal-100/80 hover:text-white hover:bg-white/10 transition-colors min-h-[40px]"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Đăng nhập</span>
+            </Link>
+          )}
         </div>
       </div>
     </aside>

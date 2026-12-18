@@ -1733,3 +1733,306 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully`, `Finished TypeScript`, `8/8` static pages, `0 Errors`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-025.md`): **PASS** (`[SCOPE AUDIT PASSED]`).
 - **Nghiệm thu & Phát hành Mốc Giai đoạn 2 (2026-12-16):** Người dùng xác nhận duyệt toàn diện kết quả CP-04 Gate 2; hoàn tất DoD `DAY-025.md`, hợp nhất `feat/cp4-efcore-foundation` $\rightarrow$ `develop` $\rightarrow$ `main`, gắn tag `cp-04-analysis-baseline` & `v0.2-phase2` và đẩy lên GitHub `origin`, chính thức khép lại Giai đoạn 2 và sẵn sàng khởi động Giai đoạn 3 (Sprint 1 — Ngày 36).
+
+
+---
+
+## [DAY-026] - 2026-12-18: Mở màn Sprint 1 — Đăng nhập JWT, Mã hóa BCrypt (NFR-04), Remember Me, Khóa đăng nhập sai & Idle Timeout (FR-45, NOTE-01..04)
+
+- **Daily Plan:** [DAY-026.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-026.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(sau khi đôn lịch Sprint 1–3 sang Ngày 26–70 + Buffer Ngày 71–80; chờ người dùng kiểm duyệt để commit)*
+- **Thực hiện:**
+  1. **Mở rộng Schema Xác thực & Seed Owner (`MBHMS.Domain`, `MBHMS.Infrastructure`):**
+     - Cập nhật [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs) bổ sung các hằng số bảo mật (`MaxFailedLoginAttempts = 5`, `AccountLockoutMinutes = 15`, `DefaultAccessTokenMinutes = 60`, `SessionRefreshTokenHours = 12`, `RememberMeRefreshTokenDays = 14`, `ActivationTokenExpiryHours = 24`, `ResetPasswordTokenExpiryMinutes = 15`).
+     - Thêm [AccountLockedException.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Exceptions/AccountLockedException.cs) (`423 Locked`) và [ConflictException.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Exceptions/ConflictException.cs) (`409 Conflict`), ánh xạ đầy đủ vào [GlobalExceptionHandler.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Middlewares/GlobalExceptionHandler.cs).
+     - Mở rộng [User.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Entities/User.cs) & [UserConfiguration.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/Configurations/UserConfiguration.cs) thêm 6 cột bảo mật (`FailedLoginAttempts`, `LockoutEndAt`, `RefreshTokenHash`, `RefreshTokenExpiresAt`, `ActivationTokenExpiresAt`, `ResetPasswordTokenExpiresAt`), sinh sạch EF Core Migration `20261217172610_AddUserAuthSecurityColumns` (`0` cảnh báo) và tạo [DbInitializer.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/Seed/DbInitializer.cs) tự động khởi tạo tài khoản Owner mặc định trong Development.
+  2. **Backend Auth Services, JWT HS256, Lockout & RBAC Policies (`FR-45`, `NFR-04`, `NFR-05`, `BR-14`, `NOTE-01..04`):**
+     - Triển khai [IPasswordHasher.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Common/Interfaces/IPasswordHasher.cs) / [BcryptPasswordHasher.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Security/BcryptPasswordHasher.cs) (`WorkFactor = 11`), [IJwtTokenService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Common/Interfaces/IJwtTokenService.cs) / [JwtTokenService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/JwtTokenService.cs) (ký `HS256` kèm claims `sub`, `email`, `role`, `building_ids`), và [AuthService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/AuthService.cs) (`LoginAsync`, `RefreshAsync` xoay vòng token, `LogoutAsync` thu hồi token, `GetCurrentUserAsync`, khóa tạm 15 phút sau 5 lần nhập sai liên tiếp).
+     - Xây dựng [AuthController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/AuthController.cs) (`POST /api/auth/login`, `/refresh`, `/logout`, `GET /api/auth/me`) với `HttpOnly` Refresh Token Cookie (`RememberMe = true` $\rightarrow$ `14` ngày; `false` $\rightarrow$ Session Cookie), cấu hình `AuthLoginPolicy` Rate Limiter (`10` req/phút/IP trả `429`) và 3 Authorization Policies (`OwnerOnly`, `OwnerOrManager`, `TenantOnly`) trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs).
+  3. **Frontend AuthProvider, Idle Session Timeout (`NOTE-03`), RoleGuard & Màn hình `/login` (`DESIGN.md` v2.0 Trust Teal):**
+     - Cập nhật [domain.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/domain.ts), [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`withCredentials: true`, in-memory Access Token + silent refresh 1 lần khi `401`).
+     - Xây dựng [AuthProvider.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/providers/AuthProvider.tsx), [IdleTimeoutDialog.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/auth/IdleTimeoutDialog.tsx) (cảnh báo đếm ngược `60` giây cuối, hết giờ tự logout về `/login?reason=idle_timeout`), và [RoleGuard.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/auth/RoleGuard.tsx).
+     - Hoàn thiện [login/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(auth)/login/page.tsx) khớp mockup `01_login.png` (`react-hook-form` + `zod`, checkbox **"Ghi nhớ tài khoản"** chỉ lưu email, cảnh báo `401`/`423`/`429` & `idle_timeout`, responsive `360px`, 100% tiếng Việt), đồng bộ [layout.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/layout.tsx), [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx), [Header.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Header.tsx), [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx) và [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx).
+  4. **Bộ Kiểm thử Tự động [AuthServiceTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Auth/AuthServiceTests.cs) (`10` kịch bản):**
+     - Kiểm chứng `BCrypt` unique salt + `WorkFactor = 11`, xác thực chữ ký JWT qua `JwtSecurityTokenHandler.ValidateToken`, kiểm tra `building_ids` (`BR-14`) qua `CurrentUserService`, `TenantId`, `RememberMe` (`14` ngày vs `12` giờ), sai 5 lần khóa 15 phút & mở khóa sau hết hạn, tài khoản `IsActive = false`, Refresh Token rotation, Logout revocation, và xác minh không lọt `PasswordHash` trong JSON DTO.
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 46, Passed: 46, Failed: 0` — gồm `36` test Giai đoạn 1–2 + `10` test Auth Ngày 26).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 5.5s`, `Finished TypeScript in 4.3s`, `8/8` static pages, `0 Errors`).
+  - EF Core Migration (`AddUserAuthSecurityColumns`): **PASS** (`0` cảnh báo mô hình).
+- **Đánh giá sẵn sàng cho Ngày 27:** Nền tảng JWT, BCrypt, Authorization Policies (`OwnerOnly`, `OwnerOrManager`, `TenantOnly`), `AuthProvider`, và 6 cột bảo mật trên `Users` (đã gồm sẵn `ActivationTokenExpiresAt` & `ResetPasswordTokenExpiresAt`) đã hoàn chỉnh 100%, sẵn sàng triển khai **Ngày 27 (Quản lý Tài khoản Manager/Tenant, Phân quyền Dãy `BR-14` & Email Tự động Resend — `FR-44`, `FR-46`, `FR-47`, `FR-48`)**.
+
+
+---
+
+## [DAY-027] - 2026-12-18: Quản lý Tài khoản, Phân quyền Manager theo Dãy (BR-14) & Email Tự động (Resend) (FR-44, FR-46, FR-47, FR-48)
+
+- **Daily Plan:** [DAY-027.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-027.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 27 và chỉ hợp nhất vào `develop` tại mốc Checkpoint được duyệt)*
+- **Thực hiện:**
+  1. **Dịch vụ Email Tự động Resend (`MBHMS.Infrastructure`):**
+     - Triển khai [EmailService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailService.cs) thực thi `IEmailService` gọi trực tiếp `POST https://api.resend.com/emails` qua `HttpClient` chuẩn .NET (không thêm NuGet ngoài), đọc API Key từ `.NET User Secrets` (`Email:Resend:ApiKey` / `Email:ResendApiKey`), tuần tự hóa UTF-8 tiếng Việt sạch bằng `JavaScriptEncoder.UnsafeRelaxedJsonEscaping`, hỗ trợ cả đính kèm tệp Base64.
+     - Tạo [EmailTemplateBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailTemplateBuilder.cs) sinh 2 mẫu email HTML tiếng Việt chuẩn Trust Teal (`#0F766E` – `NFR-12`): **Kích hoạt tài khoản Cổng Cư Dân** (hạn `24` giờ `Asia/Ho_Chi_Minh`) và **Đặt lại mật khẩu** (hạn `15` phút).
+  2. **Backend APIs Quản trị Tài khoản & Auth Phụ (`FR-44`, `FR-46`, `FR-47`, `FR-48`, `BR-14`, `NFR-05`):**
+     - Mở rộng [AuthDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Auth/DTOs/AuthDtos.cs), [IAuthService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Auth/Interfaces/IAuthService.cs), [AuthExtraValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Auth/Validators/AuthExtraValidators.cs), [AuthService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/AuthService.cs) và [AuthController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/AuthController.cs) thêm 3 endpoint: `POST /api/auth/activate` (hạn `24` giờ, dùng 1 lần, hash `BCrypt` `11`), `POST /api/auth/forgot-password` (thông báo trung tính chống lộ email, hạn `15` phút), `POST /api/auth/reset-password` (đặt lại mật khẩu + thu hồi Refresh Token cũ).
+     - Xây dựng [UserDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Users/DTOs/UserDtos.cs), [IUserService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Users/Interfaces/IUserService.cs), [UserValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Users/Validators/UserValidators.cs), [UserService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/UserService.cs) và [UsersController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/UsersController.cs):
+       - `GET / POST / PUT /api/users/managers` & `PATCH /api/users/managers/{id}/buildings` (`[Authorize(Policy = "OwnerOnly")]`): kiểm tra trùng email (`409`), hash `BCrypt` `11`, cập nhật `Buildings.ManagerId` nguyên tử trong cùng giao dịch (gỡ dãy tự trả về `Owner` bảo toàn FK).
+       - `POST /api/users/tenants` (`[Authorize(Policy = "OwnerOrManager")]`): kiểm tra chặt phạm vi dãy `BR-14` nếu Manager gọi (`403 Forbidden`), tạo tài khoản `IsActive = false`, gắn `Tenant.UserId` và gửi email kích hoạt qua Resend.
+       - `GET / PUT /api/users/me` & `PUT /api/users/me/password` (`[Authorize]`): cập nhật họ tên/SĐT (đồng bộ `TenantProfile` nếu là khách thuê) và đổi mật khẩu có kiểm chứng mật khẩu cũ bằng `BCrypt.Verify`.
+  3. **Frontend Next.js 16 — 5 Màn hình Auth Phụ, Quản lý Manager & Hồ sơ Cá nhân (`DESIGN.md` v2.0 Trust Teal):**
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`usersApi` + mở rộng `authApi`), [AuthProvider.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/providers/AuthProvider.tsx) (`updateLocalUser`), [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) & [Header.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Header.tsx) gắn liên kết `/profile`.
+     - Xây dựng cụm Auth phụ: [activate/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(auth)/activate/page.tsx), [forgot-password/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(auth)/forgot-password/page.tsx), [reset-password/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(auth)/reset-password/page.tsx).
+     - Xây dựng [managers/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/managers/page.tsx) (bọc `<RoleGuard allowedRoles={["OWNER"]}>`, bảng Desktop + thẻ Mobile `360px`, Dialog **Thêm Quản lý** & Dialog **Phân dãy**).
+     - Xây dựng [ProfileSettingsView.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/profile/ProfileSettingsView.tsx) & [profile/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/profile/page.tsx) (2 thẻ tách biệt Thông tin cá nhân & Đổi mật khẩu dùng chung cho `OWNER`, `MANAGER`, `TENANT`).
+  4. **Bộ Kiểm thử Tự động [UserManagementTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Users/UserManagementTests.cs) (`11` kịch bản):**
+     - Kiểm chứng chặn `Manager`/`Tenant` gọi `OwnerOnly` (`403 Forbidden`), tạo Manager + gán dãy `BR-14`, trùng email `409`, gỡ dãy trả về `Owner`, chặn Manager dãy A cấp tài khoản Tenant dãy B (`403`), kích hoạt thành công + chặn tái sử dụng/hết hạn `24h`, quên mật khẩu trung tính + reset mật khẩu trong `15` phút + hết hạn `15` phút, cập nhật hồ sơ & đổi mật khẩu sai mật khẩu cũ (`400`), và xác minh HTTP Request gửi tới `https://api.resend.com/emails`.
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 57, Passed: 57, Failed: 0` — gồm `36` test Giai đoạn 1–2 + `10` test Ngày 26 + `11` test Ngày 27).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 6.2s`, `Finished TypeScript in 2.3s`, `13/13` static pages, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-027.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 28:** Toàn bộ Module 8 (Auth, Users, RBAC `BR-14`, Resend Email, `FR-44`–`FR-48` & `NOTE-01`–`NOTE-04`) đã hoàn thiện 100%, sẵn sàng chuyển sang **Ngày 28 (Quản lý Dãy trọ & Phòng — `FR-01`–`FR-04`, `BR-10`)**.
+
+
+---
+
+## [DAY-028] - 2026-12-18: Quản lý Dãy trọ & Phòng trọ — CRUD, 3 Loại phòng, 4 Trạng thái & Phân quyền Dãy (FR-01..FR-04, BR-06, BR-10, BR-14)
+
+- **Daily Plan:** [DAY-028.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-028.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 28)*
+- **Thực hiện:**
+  1. **Backend APIs Quản trị Dãy trọ (`/api/buildings` — `FR-01`, `BR-14`, `NFR-05`):**
+     - Xây dựng [BuildingDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Buildings/DTOs/BuildingDtos.cs), [IBuildingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Buildings/Interfaces/IBuildingService.cs), [BuildingValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Buildings/Validators/BuildingValidators.cs), [BuildingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/BuildingService.cs) và [BuildingsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/BuildingsController.cs).
+     - `GET /api/buildings` & `GET /api/buildings/{id}` (`OwnerOrManager`): tận dụng EF Core Global Query Filter tự động cô lập Manager theo `BR-14`, trả kèm thống kê 4 trạng thái phòng.
+     - `POST`, `PUT`, `DELETE /api/buildings` (`OwnerOnly`): kiểm tra trùng tên dãy (`409 Conflict`), chặn xóa dãy đang có phòng `OCCUPIED` hoặc hợp đồng `ACTIVE` (`400 Bad Request`), xóa mềm qua `AuditableEntitySaveChangesInterceptor`.
+  2. **Backend APIs Quản lý Phòng trọ (`/api/rooms` — `FR-02`–`FR-04`, `BR-06`, `BR-10`, `BR-14`):**
+     - Xây dựng [RoomDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Rooms/DTOs/RoomDtos.cs), [IRoomService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Rooms/Interfaces/IRoomService.cs), [RoomValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Rooms/Validators/RoomValidators.cs), [RoomService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/RoomService.cs) và [RoomsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/RoomsController.cs).
+     - Ràng buộc 3 loại phòng & sức chứa (`SINGLE -> 1`, `DOUBLE -> 2`, `FAMILY -> 4` – `BR-10`), trùng `RoomNumber` theo từng `BuildingId` (`409 Conflict`), bảo vệ chuyển đổi 4 trạng thái (`EMPTY`/`DEPOSITED`/`MAINTENANCE`, khóa chuyển thủ công sang/rời khỏi `OCCUPIED`), chặn xóa phòng `OCCUPIED` (`400`) và chặn Manager thao tác/lọc dãy ngoài phạm vi (`403 Forbidden`).
+  3. **Frontend Quản lý Dãy trọ & Danh mục Phòng (`DESIGN.md` v2.0 Trust Teal):**
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`buildingsApi`, `roomsApi`) và [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx).
+     - Xây dựng [buildings/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/buildings/page.tsx) (lưới thẻ dãy trọ chuẩn `12_owner_reports_buildings.png`, CRUD đầy đủ cho Owner, chỉ xem & truy cập danh sách phòng cho Manager).
+     - Xây dựng [manage-rooms/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/manage-rooms/page.tsx) (tránh trùng URL `/rooms` công khai của Guest; lọc theo Dãy/Loại/Trạng thái/Tìm mã phòng, tự động đồng bộ sức chứa `1/2/4` theo loại phòng, bảng Desktop + thẻ Mobile `360px`, đổi trạng thái nhanh & xóa phòng).
+  4. **Bộ Kiểm thử Tự động [BuildingAndRoomTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/BuildingsRooms/BuildingAndRoomTests.cs) (`12` test cases):**
+     - Kiểm chứng `OwnerOnly` trên `BuildingsController`, CRUD & trùng tên dãy (`409`), chặn xóa dãy có phòng `OCCUPIED`, Global Query Filter `BR-14` cho Manager, 3 loại phòng `1/2/4` & sai sức chứa `400`, trùng mã phòng cùng dãy `409` vs khác dãy hợp lệ, state transition 4 trạng thái, chặn xóa phòng `OCCUPIED` và chặn Manager thao tác phòng dãy khác (`403 Forbidden`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 69, Passed: 69, Failed: 0` — gồm `57` test cũ + `12` test Ngày 28).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 1.9s`, `Finished TypeScript in 1.3s`, `15/15` static pages, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-028.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 29:** Toàn bộ nền tảng CRUD Dãy trọ & Phòng trọ (`FR-01`–`FR-04`, `BR-10`, `BR-14`) đã hoàn chỉnh, sẵn sàng triển khai **Ngày 29 (Sơ đồ phòng dạng Grid 4 màu & Upload tối đa 5 ảnh phòng + Xem ảnh trực tiếp `NOTE-06` — `FR-05`, `FR-06`)**.
+
+
+---
+
+## [DAY-029] - 2026-12-18: Sơ đồ Phòng dạng Grid 4 màu, Upload tối đa 5 Ảnh phòng (Supabase Storage) & FilePreviewModal (FR-05, FR-06, NOTE-06)
+
+- **Daily Plan:** [DAY-029.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-029.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; hoàn tất 100% Module 8 Auth/Users + 100% Module 1 Nhà/Phòng; chờ duyệt commit & quyết định mốc Checkpoint)*
+- **Thực hiện:**
+  1. **Hạ tầng Lưu trữ Supabase Storage (`IStorageService`, `NFR-06`, `FR-06`):**
+     - Bổ sung hằng số `MaxRoomImagesCount = 5`, `MaxRoomImageSizeBytes = 5MB`, `DefaultSignedUrlExpirySeconds = 900` vào [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Triển khai [SupabaseStorageService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/SupabaseStorageService.cs) thực thi trọn bộ `IStorageService` (`UploadPublicFileAsync`, `UploadPrivateFileAsync`, `GetSignedUrlAsync`, `DeleteFileAsync`) qua `HttpClient` chuẩn .NET (không thêm NuGet ngoài), kèm fallback lưu tệp cục bộ `wwwroot/uploads/` khi dev chưa cấu hình `Supabase:ServiceRoleKey` (đã bật `UseStaticFiles()` trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs) và loại trừ khỏi [.gitignore](file:///d:/TaDuss/Boarding-House-Management/.gitignore)).
+  2. **Backend APIs Sơ đồ Phòng Grid & Thư viện Ảnh (`FR-05`, `FR-06`, `NFR-01`, `BR-14`):**
+     - Mở rộng [RoomDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Rooms/DTOs/RoomDtos.cs), [IRoomService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Rooms/Interfaces/IRoomService.cs), [RoomService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/RoomService.cs) và [RoomsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/RoomsController.cs):
+       - `GET /api/rooms/grid`: tổng hợp nhanh `Summary` 4 trạng thái & gom nhóm phòng theo từng dãy trên Composite Index `IX_Rooms_BuildingId_Status`, tự cô lập `Manager` theo `BR-14` (`403 Forbidden` khi lọc dãy ngoài phạm vi).
+       - `POST /api/rooms/{id}/images`, `PATCH /api/rooms/{id}/images/{imageId}/primary`, `DELETE /api/rooms/{id}/images/{imageId}`: chặn sai định dạng (chỉ nhận `JPG/JPEG/PNG/WEBP`), chặn `> 5MB`, chặn vượt quá **tối đa `5` ảnh/phòng**, tự gán/chuyển ảnh đại diện khi xóa ảnh chính, và chặn `Manager` thao tác chéo dãy (`403`).
+  3. **Frontend Component `FilePreviewModal` (`NOTE-06`) & Màn hình Sơ đồ Phòng (`/room-grid`):**
+     - Tạo [FilePreviewModal.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/common/FilePreviewModal.tsx) hỗ trợ xem trực tiếp **Ảnh** (zoom `50%`–`250%`, xoay `90°`, chuyển trái/phải + phím mũi tên, dải thumbnail) và **PDF inline** (`<iframe>`), luôn kèm nút **Tải xuống** & **Mở tab mới** (`NOTE-06`).
+     - Xây dựng [room-grid/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/room-grid/page.tsx) khớp mockup `03_room_grid.png`: chuyển dãy pill tabs, 5 pill lọc trạng thái có số đếm thực, lưới phòng 4 màu `color-not-only`, Inspector Detail Panel bên phải (Mobile `360px` dùng Drawer `Sheet`) tích hợp thư viện 5 ảnh phòng, bảng đơn giá dịch vụ cố định và xem ảnh trực tiếp bằng `FilePreviewModal`.
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`getGrid`, `uploadImages`, `setPrimaryImage`, `deleteImage`, `resolveMediaUrl`) và [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) thêm mục **Sơ đồ phòng**.
+  4. **Bộ Kiểm thử Tự động [RoomGridAndImagesTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/BuildingsRooms/RoomGridAndImagesTests.cs) (`10` kịch bản):**
+     - Kiểm chứng tính `Summary` 4 trạng thái & lọc `status`/`search`, cô lập `Manager` `BR-14` (`403`), upload ảnh hợp lệ, chặn `> 5` ảnh, chặn `> 5MB`, chặn sai định dạng, chặn `Manager` chéo dãy (`403`), đổi/xóa ảnh chính tự động gán lại `IsPrimary`, và xác minh `SupabaseStorageService` gọi đúng REST API (`UploadPublicFileAsync`, `GetSignedUrlAsync`, `DeleteFileAsync`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 79, Passed: 79, Failed: 0` — gồm `69` test cũ + `10` test Ngày 29).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 7.0s`, `Finished TypeScript in 5.1s`, `16/16` static pages, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-029.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 30 & Mốc Checkpoint 1 Sprint 1:** Hoàn tất trọn vẹn **Module 8 (`FR-44`–`FR-48`)** và **Module 1 (`FR-01`–`FR-06`)** cùng `NOTE-01`–`NOTE-04` + lõi `NOTE-06`; sẵn sàng bước sang **Ngày 30 (Hồ sơ Khách thuê, CCCD duy nhất `BR-13` & Ảnh CCCD Signed URL `NFR-06` — `FR-07`)**.
+
+
+---
+
+## [DAY-030] - 2026-12-19: Quản lý Hồ sơ Khách thuê, Ràng buộc CCCD 12 số Duy nhất (BR-13) & Ảnh CCCD Signed URL (FR-07, NFR-06, NOTE-06)
+
+- **Daily Plan:** [DAY-030.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-030.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 30)*
+- **Thực hiện:**
+  1. **Mở rộng Ngoại lệ Xung đột & Hợp đồng Application (`FR-07`, `BR-13`, `NFR-06`):**
+     - Bổ sung `MaxIdCardImageSizeBytes = 5MB` vào [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Nâng cấp [ConflictException.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Exceptions/ConflictException.cs) và [GlobalExceptionHandler.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Middlewares/GlobalExceptionHandler.cs) hỗ trợ `Details` đính kèm `existingTenantId` & `existingTenantName` cùng `ruleCode: "BR-13"` khi trả HTTP `409 Conflict`.
+     - Xây dựng [TenantDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tenants/DTOs/TenantDtos.cs), [ITenantService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tenants/Interfaces/ITenantService.cs) và [TenantValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tenants/Validators/TenantValidators.cs) (ràng buộc chặt CCCD đúng 12 chữ số `^\d{12}$`, SĐT chuẩn Việt Nam, Email & Ngày sinh hợp lệ).
+  2. **Backend APIs Hồ sơ Khách thuê & Private CCCD Signed URL (`/api/tenants`):**
+     - Triển khai [TenantService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/TenantService.cs), đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs) và xây dựng [TenantsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/TenantsController.cs):
+       - `GET /api/tenants` (phân trang, tìm kiếm, lọc theo dãy & trạng thái tài khoản; cô lập Manager theo `BR-14` dựa trên tập dãy thực bằng `IgnoreQueryFilters()` tránh rò rỉ scope).
+       - `GET /api/tenants/{id}`, `POST /api/tenants`, `PUT /api/tenants/{id}`: kiểm tra trùng CCCD toàn hệ thống bằng `IgnoreQueryFilters()` (`409 Conflict` kèm `existingTenantId`), chặn Manager thao tác khách thuộc dãy khác (`403 Forbidden`).
+       - `POST /api/tenants/{id}/id-card`: kiểm tra `JPG/PNG/WEBP <= 5MB`, lưu vào private bucket `private-documents` qua `IStorageService.UploadPrivateFileAsync`, chỉ lưu object key nội bộ và xóa ảnh cũ khi cập nhật đè.
+       - `GET /api/tenants/{id}/id-card-url`: kiểm tra `BR-14` (`403`), trả `404` nếu chưa có ảnh, cấp Signed URL hạn `900` giây (`15` phút – `NFR-06`).
+  3. **Frontend Màn hình Quản lý Khách thuê (`/tenants`) & Tích hợp `FilePreviewModal` (`NOTE-06`):**
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`tenantsApi`) và [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) thêm mục **Khách thuê**.
+     - Xây dựng [tenants/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/tenants/page.tsx): giao diện Trust Teal `DESIGN.md` v2.0, 100% tiếng Việt sạch (`NFR-12`), bảng Desktop + thẻ Mobile `360px` (`NFR-08`), Dialog thêm/sửa hồ sơ xử lý lỗi `409` trùng CCCD kèm nút **Mở hồ sơ sẵn có**, Dialog tải ảnh CCCD 2 mặt có preview local, **Xem ảnh CCCD trực tiếp qua Signed URL 15 phút trên `FilePreviewModal` (`NOTE-06`)**, và Dialog **Cấp tài khoản** nối thẳng `usersApi.provisionTenantAccount` (`FR-44`).
+  4. **Bộ Kiểm thử Tự động [TenantManagementTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Tenants/TenantManagementTests.cs) (`13` test cases):**
+     - Kiểm chứng tạo hồ sơ hợp lệ, chặn CCCD sai độ dài/chứa chữ (`3` trường hợp Theory), chặn trùng CCCD xuyên dãy (`409` kèm `existingTenantId`), cập nhật giữ nguyên CCCD vs trùng người khác, cô lập danh sách & thao tác `BR-14` (`403`), upload ảnh CCCD vào `private-documents` + xóa ảnh cũ, chặn thiếu file / sai MIME / `> 5MB`, cấp Signed URL `900s`, `404` khi chưa có ảnh và chặn vai trò `Tenant` (`403`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 92, Passed: 92, Failed: 0` — gồm `79` test cũ + `13` test cases Ngày 30).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 8.7s`, `Finished TypeScript in 10.5s`, `17/17` static pages bao gồm `/tenants`, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-030.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 31:** Hồ sơ khách thuê, CCCD 12 số duy nhất (`BR-13`) và ảnh CCCD bảo mật Signed URL (`NFR-06`, `NOTE-06`) đã hoàn chỉnh 100%, sẵn sàng bước sang **Ngày 31 (Lập Hợp đồng Thuê phòng, Kiểm tra Sức chứa `BR-10` & Tự động chuyển trạng thái Phòng `OCCUPIED` — `FR-08`, `FR-12`, `BR-06`, `BR-12`)**.
+
+
+---
+
+## [DAY-031] - 2026-12-20: Lập Hợp đồng Thuê phòng, Ràng buộc Sức chứa Phòng (BR-10) & Tự động chuyển Trạng thái Phòng Đang thuê (FR-08, FR-12, BR-06, BR-12)
+
+- **Daily Plan:** [DAY-031.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-031.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 31)*
+- **Thực hiện:**
+  1. **Tầng Application Hợp đồng (`FR-08`, `FR-12`, `BR-10`, `BR-12`):**
+     - Xây dựng [ContractDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/DTOs/ContractDtos.cs), [IContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Interfaces/IContractService.cs) và [ContractValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Validators/ContractValidators.cs) kiểm tra phòng, đại diện (`BR-12`), `EndDate > StartDate`, giá thuê `> 0`, tiền cọc/số xe `>= 0` và thông tin thành viên ở cùng.
+  2. **Backend APIs Quản lý & Lập Hợp đồng (`/api/contracts`):**
+     - Triển khai [ContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ContractService.cs), đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs) và xây dựng [ContractsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ContractsController.cs):
+       - `GET /api/contracts` & `GET /api/contracts/{id}`: lọc theo Dãy, Phòng, Trạng thái, từ khóa và phân trang, cô lập nghiêm ngặt Manager theo `BR-14` (`403 Forbidden` khi truy cập dãy khác).
+       - `POST /api/contracts`: kiểm tra phòng khả dụng (`EMPTY`/`DEPOSITED`, chặn `409` nếu `OCCUPIED`/`MAINTENANCE`/đã có HĐ `ACTIVE`), cưỡng chế giới hạn sức chứa `1/2/4` (`400` với `ruleCode: "BR-10"`), chống trùng thành viên với đại diện (`BR-12`), tự sinh mã hợp đồng duy nhất `HD-{Room}-{YYYYMM}` (thêm hậu tố `-02`, `-03` nếu trùng), đồng bộ nguyên tử `Room.Status = OCCUPIED` khi `activateImmediately = true` (`FR-12`) và tự ghi `AuditLogs` bất biến (`NFR-11`).
+       - `POST /api/contracts/{id}/activate`: kích hoạt bản nháp `DRAFT` $\rightarrow$ `ACTIVE`, kiểm tra lại khả dụng phòng và đổi `Room.Status = OCCUPIED` trong cùng transaction.
+  3. **Frontend Màn hình Hợp đồng (`/contracts`):**
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`contractsApi`) và [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) thêm mục **Hợp đồng**.
+     - Xây dựng [contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/contracts/page.tsx): KPI tóm tắt 4 chỉ số, bộ lọc Dãy/Trạng thái/Tìm kiếm, bảng Desktop + thẻ Mobile `360px` (`NFR-08`), Dialog lập hợp đồng tự điền giá thuê + cọc 1 tháng (`BR-06`), gợi ý kỳ hạn `6`/`12` tháng, thêm/xóa thành viên có bộ đếm sĩ số `X / Y` tự khóa khi đủ sức chứa (`BR-10`), và Dialog xem chi tiết + kích hoạt bản nháp.
+  4. **Bộ Kiểm thử Tự động [ContractCreationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractCreationTests.cs) (`11` test cases):**
+     - Kiểm chứng lập hợp đồng kích hoạt ngay đổi phòng sang `OCCUPIED` & ghi `AuditLog INSERT` (`FR-08`, `FR-12`, `NFR-11`), lập `DRAFT` rồi kích hoạt sau, lập hợp đồng phòng `DEPOSITED`, cưỡng chế sức chứa `1/2/4` (`BR-10`), chặn phòng `OCCUPIED`/`MAINTENANCE` (`409`), chặn ngày/giá không hợp lệ (`400`), chặn thành viên trùng đại diện (`BR-12`), sinh mã HĐ có hậu tố `-02`, cô lập Manager chéo dãy (`403` – `BR-14`), kích hoạt trùng/phòng đã bị chiếm (`400`/`409`) và chặn vai trò `Tenant` (`403`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 103, Passed: 103, Failed: 0` — gồm `92` test cũ + `11` test cases Ngày 31).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 3.3s`, `Finished TypeScript in 2.3s`, `18/18` static pages bao gồm `/contracts`, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-031.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 32:** Lập hợp đồng thuê phòng, ràng buộc sức chứa `BR-10` và đồng bộ tự động `Room -> OCCUPIED` (`FR-08`, `FR-12`) đã hoàn chỉnh, sẵn sàng triển khai **Ngày 32 (Upload PDF Hợp đồng `<= 10MB` lên Private Storage & Cổng Tenant xem trực tiếp PDF Hợp đồng bằng `FilePreviewModal` — `FR-09`, `FR-14`, `NFR-06`, `NOTE-06`)**.
+
+
+---
+
+## [DAY-032] - 2026-12-21: Upload File PDF Hợp đồng (<= 10MB) Private Storage & Cổng Khách thuê Xem Hợp đồng Chỉ đọc + Xem PDF Trực tiếp (FR-09, FR-14, NFR-06, NOTE-06)
+
+- **Daily Plan:** [DAY-032.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-032.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 32)*
+- **Thực hiện:**
+  1. **Mở rộng Hằng số & Backend APIs PDF Hợp đồng + Quyền Đọc Tenant (`FR-09`, `FR-14`, `NFR-05`, `NFR-06`, `NFR-11`):**
+     - Bổ sung `MaxContractPdfSizeBytes = 10MB` vào [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Mở rộng [ContractDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/DTOs/ContractDtos.cs), [IContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Interfaces/IContractService.cs), [ContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ContractService.cs) và [ContractsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ContractsController.cs):
+       - `POST /api/contracts/{id}/upload-pdf` (`OwnerOrManager`): kiểm tra `.pdf`, MIME `application/pdf`, dung lượng `<= 10MB`, lưu vào Private Bucket `private-documents` (`contracts/{ContractCode}/{guid}.pdf`), chỉ lưu object key nội bộ `SignedPdfKey`, tự sinh `AuditLog UPDATE` (`NFR-11`) và xóa tệp cũ khi cập nhật đè.
+       - `GET /api/contracts/{id}/pdf-url` (`Owner`, `Manager` đúng dãy, `Tenant` chính chủ): cấp Signed URL hiệu lực `900` giây (`15` phút – `NFR-06`), chặn `403` nếu sai phạm vi/khách khác và `404` nếu chưa tải PDF.
+       - Mở quyền chỉ đọc (`FR-14`) cho `Tenant` trên `GET /api/contracts` & `GET /api/contracts/{id}` (khóa cứng theo `RepresentativeTenant.UserId == CurrentUserId`, chặn `403` toàn bộ thao tác ghi).
+  2. **Frontend Tích hợp PDF Inline Viewer (`NOTE-06`) & Cổng Khách thuê:**
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`uploadPdf`, `getPdfUrl`) và [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) thêm mục **Hợp đồng của tôi** (`/my-contracts`).
+     - Nâng cấp [contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/contracts/page.tsx) bổ sung trạng thái PDF, tải tệp `.pdf <= 10MB` và xem trực tiếp PDF qua **`FilePreviewModal`** (`type: "pdf"`).
+     - Xây dựng [my-contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-contracts/page.tsx) (chỉ đọc cho `TENANT`: danh sách + chi tiết hợp đồng, thành viên ở cùng, 1 chạm xem trực tiếp PDF qua Signed URL 15 phút) và nâng cấp [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx) sử dụng dữ liệu hợp đồng thật (gỡ sạch dữ liệu mock & mã nội bộ).
+  3. **Bộ Kiểm thử Tự động [ContractPdfAndTenantReadTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractPdfAndTenantReadTests.cs) (`10` test cases) & cập nhật [ContractCreationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractCreationTests.cs):**
+     - Kiểm chứng upload `.pdf` vào `private-documents` + ghi `AuditLog UPDATE` + xóa key cũ, chặn sai MIME/đuôi & `> 10MB`, chặn Manager chéo dãy & Tenant upload (`403`), cấp Signed URL `900s` cho Owner/Manager/Tenant chính chủ, `404` khi chưa có PDF, chặn Tenant đọc hợp đồng/PDF người khác (`403`) và chặn Tenant kích hoạt hợp đồng (`403`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 113, Passed: 113, Failed: 0` — gồm `103` test cũ + `10` test cases Ngày 32).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 9.2s`, `Finished TypeScript in 13.2s`, `19/19` static pages bao gồm `/my-contracts`, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-032.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 33:** Hoàn tất lưu trữ/xem trực tiếp PDF Hợp đồng (`FR-09`, `FR-14`, `NFR-06`, `NOTE-06` toàn bộ mốc Sprint 1), sẵn sàng bước sang **Ngày 33 (Gia hạn Hợp đồng nối tiếp & Chấm dứt Hợp đồng trước hạn phạt 50% cọc khi báo `< 30` ngày — `FR-10`, `FR-11`, `BR-11`)**.
+
+
+
+---
+
+## [DAY-033] - 2026-12-22: Gia hạn Hợp đồng Nối tiếp (FR-10) & Chấm dứt Hợp đồng Trước hạn Quyết toán Phạt Cọc 50% (FR-11, BR-11, NFR-11)
+
+- **Daily Plan:** [DAY-033.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-033.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 33)*
+- **Thực hiện:**
+  1. **Mở rộng Tầng Application Hợp đồng (`FR-10`, `FR-11`, `BR-11`):**
+     - Mở rộng [ContractDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/DTOs/ContractDtos.cs): bổ sung `PreviousContractCode`, `RenewedContractId`, `RenewedContractCode` vào `ContractDetailDto` và thêm `RenewContractRequestDto`, `TerminateContractRequestDto`, `TerminateContractResponseDto`.
+     - Mở rộng [IContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Interfaces/IContractService.cs) (`RenewContractAsync`, `TerminateContractAsync`) và [ContractValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Validators/ContractValidators.cs) (`RenewContractRequestValidator`, `TerminateContractRequestValidator`).
+  2. **Backend APIs Gia hạn Nối tiếp & Chấm dứt Hợp đồng Quyết toán Cọc (`/api/contracts/{id}/renew`, `/terminate`):**
+     - Nâng cấp [ContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ContractService.cs) & [ContractsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ContractsController.cs):
+       - `POST /api/contracts/{id}/renew` (`OwnerOrManager`, `201 Created`): kiểm tra phạm vi dãy `BR-14` (`403`), chỉ cho phép gia hạn `ACTIVE`/`EXPIRED`, chặn gia hạn lặp (`409`), chặn ngày chồng lấn `NewStartDate <= oldContract.EndDate` (`400`), sinh hợp đồng kỳ mới `ACTIVE` trỏ `PreviousContractId`, sao chép `Members` khi `CopyMembers = true`, chuyển hợp đồng cũ sang `EXPIRED`, giữ `Room.Status = OCCUPIED` và tự động ghi `AuditLogs` (`INSERT` + `UPDATE` – `NFR-11`).
+       - `POST /api/contracts/{id}/terminate` (`OwnerOrManager`, `200 OK`): kiểm tra phạm vi dãy `BR-14` (`403`), chỉ chấm dứt hợp đồng `ACTIVE`, tính số ngày báo trước `ActualEndDate - NoticeDate` theo đúng `BR-11` (`>= 30` ngày hoàn `100%` tiền cọc; `< 30` ngày khấu trừ `50%` tiền cọc `MidpointRounding.AwayFromZero`), đồng bộ nguyên tử `Contract.Status = TERMINATED`, `RefundedDepositAmount`, `TerminationReason`, `ActualEndDate` và `Room.Status = EMPTY/MAINTENANCE` kèm tự ghi `AuditLog UPDATE` (`NFR-11`).
+  3. **Frontend Tích hợp Gia hạn, Chấm dứt & Quyết toán Cọc Thời gian thực (`/contracts`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`contractsApi.renew`, `contractsApi.terminate`).
+     - Nâng cấp [contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/contracts/page.tsx) tuân thủ nghiêm `.agent/rules/clean-ui-copy.md` (`0` chữ giải thích thừa trong ngoặc / `0` mã kỹ thuật nội bộ):
+       - Chi tiết hợp đồng hiển thị **Chuỗi lịch sử hợp đồng** (`Kỳ trước` / `Kỳ kế tiếp` bấm chuyển nhanh), thẻ **Quyết toán chấm dứt hợp đồng** cho hợp đồng `TERMINATED`, nút **Gia hạn** và **Chấm dứt**.
+       - **Dialog Gia hạn hợp đồng:** tự điền `Ngày bắt đầu kỳ mới = EndDate + 1 ngày`, nút chọn nhanh `6 tháng` / `12 tháng`, kế thừa giá thuê/cọc/số xe, tùy chọn `Giữ danh sách người ở cùng`.
+       - **Dialog Chấm dứt hợp đồng:** bảng quyết toán tiền cọc trực quan theo thời gian thực (`Số ngày báo trước`, badge `Hoàn 100% cọc` / `Khấu trừ 50% cọc`, `Tiền đặt cọc`, `Tiền khấu trừ`, `Tiền hoàn trả khách`).
+  4. **Bộ Kiểm thử Tự động [ContractRenewAndTerminateTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractRenewAndTerminateTests.cs) (`12` test cases) & cập nhật helper test cũ:**
+     - Cập nhật `CreateService` trong [ContractCreationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractCreationTests.cs) và [ContractPdfAndTenantReadTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractPdfAndTenantReadTests.cs).
+     - Kiểm chứng đầy đủ gia hạn `ACTIVE`/`EXPIRED`, chuỗi `PreviousContractId`/`RenewedContractId`, sao chép thành viên, ghi `AuditLogs` (`INSERT` + `UPDATE`), chặn `DRAFT`/`TERMINATED`/chồng lấn ngày (`400`) & gia hạn lặp (`409`), chấm dứt báo trước đúng `30` ngày / `45` ngày hoàn `100%` cọc (`EMPTY`/`MAINTENANCE`), báo trước `29` ngày / `16` ngày phạt `50%` cọc (`BR-11`) & ghi `AuditLog UPDATE`, chặn input sai (`400`), chặn `Manager` chéo dãy (`403` – `BR-14`) và chặn `Tenant` (`403` – `NFR-05`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 125, Passed: 125, Failed: 0` — gồm `113` test cũ + `12` test cases Ngày 33).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 3.6s`, `Finished TypeScript in 6.3s`, `19/19` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` mã kỹ thuật nội bộ / chữ giải thích thừa trên UI `/contracts`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-033.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 34:** Hoàn thiện trọn vẹn vòng đời Hợp đồng (`FR-08` đến `FR-12`, `FR-14`, `BR-10` đến `BR-12`), sẵn sàng bước sang **Ngày 34 (Background Job tự động quét & nhắc Hợp đồng sắp hết hạn trước 30 ngày + Cổng Khách vãng lai Xem phòng trống `FR-13`, `UC-02`, `NOTE-05`)**.
+
+
+
+---
+
+## [DAY-034] - 2026-12-23: Background Job Tự động Nhắc Hợp đồng Sắp Hết Hạn trước 30 Ngày & Nhắc Nhở Trực Tiếp Trên Màn Hình (FR-13, NOTE-05, NFR-13)
+
+- **Daily Plan:** [DAY-034.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-034.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 34)*
+- **Thực hiện:**
+  1. **Mở rộng Hằng số & Tầng Application (`FR-13`, `NFR-13`):**
+     - Bổ sung `ContractExpiryReminderDays = 30` và `ContractExpiryReminderRunHour = 8` trong [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Mở rộng [ContractDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/DTOs/ContractDtos.cs) (`ExpiringContractSummaryDto`, `ContractExpiryReminderRunResultDto`) và tạo [IContractExpiryReminderService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Interfaces/IContractExpiryReminderService.cs).
+  2. **Backend Service, Mẫu Email & Hosted Background Job (`FR-13`, `BR-14`, `NFR-13`):**
+     - Bổ sung mẫu Email HTML tiếng Việt `BuildContractExpiringReminderEmail` trong [EmailTemplateBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailTemplateBuilder.cs).
+     - Triển khai [ContractExpiryReminderService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ContractExpiryReminderService.cs) & đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - Quét hợp đồng `ACTIVE` (`!IsDeleted`) chưa gia hạn nối tiếp có `EndDate` trong `[Today, Today + 30 ngày]` theo `IDateTimeProvider` (`UTC+7`).
+       - Tạo thông báo In-app (`Notifications`, `Type = Contract`) + gửi Email HTML qua Resend tới `Owner`, `Manager` phụ trách dãy và `Tenant` đã kích hoạt (`IsActive`).
+       - Đảm bảo **Idempotency** chống spam trong cửa sổ 30 ngày và **Fault Tolerance** (lỗi gửi email không làm hỏng lưu `Notification` In-app).
+     - Triển khai [ContractExpiryReminderBackgroundService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/BackgroundServices/ContractExpiryReminderBackgroundService.cs) tự động chạy lúc `08:00` hàng ngày (`UTC+7`), đăng ký trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs) & cấu hình trong [appsettings.json](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/appsettings.json).
+     - Bổ sung 2 API trên [ContractsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ContractsController.cs): `GET /api/contracts/expiring-soon` (`Owner`/`Manager`/`Tenant` theo `BR-14`/`FR-14`) và `POST /api/contracts/run-expiry-reminders` (`OwnerOnly`).
+  3. **Frontend Nhắc Nhở Trực Tiếp Trên Màn Hình (`NOTE-05` + `.agent/rules/clean-ui-copy.md`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`getExpiringSoon`, `runExpiryReminders`).
+     - Xây dựng [ExpiringContractsBanner.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/contracts/ExpiringContractsBanner.tsx) và tích hợp lên 4 màn hình: [contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/contracts/page.tsx) (bấm 1 chạm mở Chi tiết/Gia hạn + nút **Quét nhắc hết hạn** cho `OWNER`), [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx), [my-contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-contracts/page.tsx) và [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx).
+  4. **Bộ Kiểm thử Tự động [ContractExpiryReminderTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractExpiryReminderTests.cs) (`11` test cases):**
+     - Kiểm chứng quét đúng biên `0/10/15/30` ngày, loại trừ `31` ngày / quá hạn / đã gia hạn / `DRAFT` / `TERMINATED` / Tenant chưa kích hoạt, Idempotency cùng ngày + cửa sổ trượt ngày kế tiếp, chịu lỗi Email vẫn lưu `Notifications`, phân quyền `Owner`/`Manager (BR-14)`/`Tenant (FR-14)`/`Unauthenticated (403)`, tính lịch chạy `08:00 UTC+7` (`3` mốc Theory) và nội dung Email HTML tiếng Việt.
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 136, Passed: 136, Failed: 0` — gồm `125` test cũ + `11` test cases Ngày 34).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 2.2s`, `Finished TypeScript in 3.1s`, `19/19` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` mã nội bộ / chữ giải thích thừa trên UI mới.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-034.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 35 (Mốc kết thúc Sprint 1):** Toàn bộ `100%` tính năng nghiệp vụ Sprint 1 (`FR-01` đến `FR-14`, `FR-44` đến `FR-48`, `BR-06`, `BR-10`–`BR-14`, `NOTE-01`–`NOTE-04`, `NOTE-05` giai đoạn 1, `NOTE-06` giai đoạn 1) đã hoàn thiện và kiểm thử xanh `136/136`, sẵn sàng bước sang **Ngày 35 (Kiểm thử tích hợp, Phase 3 Review toàn diện & Release mốc `v0.3-phase3` lên `main`)**.
+
+
+
+---
+
+## [DAY-035] - 2026-12-24: Kiểm thử Tích hợp Xuyên Luồng Sprint 1 & Tổng duyệt Cuối Giai đoạn 3 (Phase 3 Review — Sẵn sàng Release `v0.3-phase3`)
+
+- **Daily Plan:** [DAY-035.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-035.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(chờ người dùng phê duyệt để Commit, Merge `feat/sprint1-auth-jwt` $\rightarrow$ `develop` $\rightarrow$ `main` và gắn Git Tag `v0.3-phase3`)*
+- **Thực hiện:**
+  1. **Bộ Kiểm thử Tích hợp Xuyên Luồng Sprint 1 [Sprint1EndToEndLifecycleTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Integration/Sprint1EndToEndLifecycleTests.cs) (`5` kịch bản E2E tích hợp toàn bộ 7 dịch vụ + Global Query Filters + Interceptors):**
+     - `OnboardingToTenantPdfRead_FullLifecycle_SucceedsAndWritesAuditLogs`: Owner tạo Dãy & Phòng (`BR-10`) $\rightarrow$ tạo Manager gán dãy (`BR-14`) $\rightarrow$ Manager đăng nhập tạo Khách thuê (`BR-13`), lập & kích hoạt HĐ (`FR-08`, `FR-12` tự đổi `Room -> OCCUPIED`), cấp tài khoản gửi link kích hoạt (`FR-44`, xác minh token hash trong DB khác raw token trong Email), tải PDF `private-documents` (`FR-09`) $\rightarrow$ Tenant kích hoạt, đăng nhập đọc HĐ & mở Signed URL `900s` (`FR-14`, `NFR-06`) $\rightarrow$ xác minh Global Query Filter chặn Tenant đọc `AuditLogs`, còn Owner thấy đủ `Insert` + `Update` (`NFR-05`, `NFR-11`).
+     - `ExpiryReminderToRenewalChain_FullLifecycle_StopsRemindingAfterRenewal`: quét nhắc hết hạn 30 ngày (`FR-13`, Idempotent) $\rightarrow$ gia hạn nối tiếp (`FR-10`, sao chép thành viên) $\rightarrow$ xác nhận HĐ đã gia hạn không còn bị nhắc.
+     - `EarlyTerminationPenaltyToRoomReRent_FullLifecycle_Deducts50PercentAndFreesRoom`: chấm dứt sớm báo trước `15` ngày khấu trừ `50%` cọc (`BR-11`), trả phòng `EMPTY` $\rightarrow$ lập ngay hợp đồng mới cho khách kế tiếp thành công.
+     - `CrossBuildingAndRoleSecurityMatrix_EnforcesBR14AndNFR05AcrossAllSprint1Services`: xác minh `Manager A` bị chặn `403` / cô lập dữ liệu trên toàn bộ dịch vụ ở Dãy B và `Tenant` bị chặn `403` trên mọi thao tác ghi/đọc chéo.
+     - `AuthSecurityLifecycle_RememberMeLockoutAndBcrypt_EnforcesNotes01To04`: xác minh `BCrypt`, Remember Me xoay vòng Refresh Token `14` ngày, và khóa tạm thời `15` phút sau `5` lần đăng nhập sai (`423 Locked`).
+  2. **Tổng Duyệt 4 Trụ Cột Cuối Giai đoạn 3 (`AGENTS.md` Quy tắc #6):**
+     - **Build Quality:** Backend `.NET 10` (`0 Warning(s), 0 Error(s)`); Frontend `Next.js 16` (`19/19` static pages, `0 Errors`).
+     - **Test Quality:** `dotnet test` đạt **`141/141 PASS` (0 Failed, 0 Skipped)**.
+     - **Security, Clean UI & Scope Audit:** Quét bảo mật `0` secret leaks trong `backend/src` & `frontend/src`; quét `.agent/rules/clean-ui-copy.md` đạt `0` mã nội bộ hiển thị lên UI; `scripts/verify-scope.ps1` đạt `[SCOPE AUDIT PASSED]`.
+     - **Documentation & RTM Sync:** Cập nhật [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) (`19/19` Sprint 1 FRs hoàn tất 100%), [PROJECT_STATE.md](file:///d:/TaDuss/Boarding-House-Management/docs/PROJECT_STATE.md) và [README.md](file:///d:/TaDuss/Boarding-House-Management/README.md) sang mốc `v0.3-phase3`.
+
+### Bảng Tổng Kết Giai Đoạn 3 — Sprint 1 (Ngày 26 – Ngày 35)
+
+| Ngày | Hạng mục công việc cốt lõi | Yêu Cầu Bao Phủ | Kiểm thử Tự động |
+| :---: | :--- | :--- | :---: |
+| **DAY-026** | Đăng nhập JWT, BCrypt, Remember Me, Khóa 5 lần & Idle Timeout | `FR-45`, `NFR-04`, `NFR-05`, `NOTE-01..04` | `46/46 PASS` |
+| **DAY-027** | Quản lý Tài khoản Manager/Tenant, Phân quyền `BR-14` & Resend Email | `FR-44`, `FR-46`, `FR-47`, `FR-48` | `57/57 PASS` |
+| **DAY-028** | Quản lý Dãy trọ & Phòng trọ (`1/2/4` người, 4 trạng thái) | `FR-01`–`FR-04`, `BR-06`, `BR-10`, `BR-14` | `69/69 PASS` |
+| **DAY-029** | Sơ đồ Phòng Grid 4 màu, Supabase Storage 5 ảnh & `FilePreviewModal` | `FR-05`, `FR-06`, `NFR-01`, `NOTE-06` | `79/79 PASS` |
+| **DAY-030** | Hồ sơ Khách thuê CCCD 12 số duy nhất & Ảnh CCCD Signed URL 15 phút | `FR-07`, `BR-13`, `NFR-06`, `NOTE-06` | `92/92 PASS` |
+| **DAY-031** | Lập & Kích hoạt Hợp đồng, Kiểm tra Sức chứa & Đồng bộ `Room -> OCCUPIED` | `FR-08`, `FR-12`, `BR-10`, `BR-12`, `NFR-11` | `103/103 PASS` |
+| **DAY-032** | Upload PDF `<= 10MB` Private Storage, Nhúng PDF trực tiếp & Cổng Tenant chỉ đọc | `FR-09`, `FR-14`, `NFR-06`, `NOTE-06`, Clean UI Rule | `113/113 PASS` |
+| **DAY-033** | Gia hạn Hợp đồng nối tiếp & Chấm dứt sớm quyết toán phạt cọc `50%` | `FR-10`, `FR-11`, `BR-11`, `NFR-11` | `125/125 PASS` |
+| **DAY-034** | Background Job nhắc HĐ sắp hết hạn trước 30 ngày & Nhắc trực tiếp trên màn hình | `FR-13`, `NOTE-05`, `NFR-13` | `136/136 PASS` |
+| **DAY-035** | Kiểm thử Tích hợp E2E toàn Sprint 1 & Tổng duyệt Cuối Giai đoạn 3 (`v0.3-phase3`) | Toàn bộ `19/19` FRs Sprint 1 | **`141/141 PASS`** |
+
+- **Đánh giá sẵn sàng cho Giai đoạn 4 (Sprint 2 — Ngày 36):** Toàn bộ Sprint 1 đã vượt qua Definition of Done 100%, sẵn sàng Release **`v0.3-phase3`** lên `main` và bước sang **Ngày 36 (Nhập chỉ số điện hàng tháng, tính kWh & cảnh báo vượt 200% TB 3 tháng — `FR-15`, `FR-16`, `FR-17`, `BR-01`)**.

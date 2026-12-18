@@ -4,17 +4,20 @@ Tài liệu này tổng hợp toàn bộ lộ trình 16 tuần (80 ngày làm vi
 
 ---
 
-## TỔNG QUAN LỘ TRÌNH 16 TUẦN (80 NGÀY)
+## TỔNG QUAN LỘ TRÌNH 16 TUẦN (70 NGÀY TRIỂN KHAI + 10 NGÀY DỰ PHÒNG)
+
+> *Cập nhật lịch trình (2026-12-18): Đôn lịch liên tục từ Ngày 26 ngay sau Giai đoạn 2 (đồng bộ SePay theo CR-01), đưa trọn vẹn 10 ngày đệm (Tuần 15–16, Ngày 71–80) về cuối dự án cho kiểm thử chuyên sâu, xử lý bug phát sinh và đánh bóng giao diện bằng `impeccable`.*
 
 | Giai đoạn | Tuần | Số ngày | Trọng tâm chính |
 | :--- | :--- | :--- | :--- |
-| **Giai đoạn 1** | Tuần 1 - 2 | Ngày 1 – 10 | Khởi động, thiết lập môi trường & cấu trúc dự án |
-| **Giai đoạn 2** | Tuần 3 - 5 | Ngày 11 – 25 | Phân tích nghiệp vụ, thiết kế Database & Tài liệu BA |
-| **Giai đoạn 3** | Tuần 8 - 9 | Ngày 36 – 45 | Sprint 1: Core Authentication, Dãy phòng & Hợp đồng |
-| **Giai đoạn 4** | Tuần 10 - 11 | Ngày 46 – 55 | Sprint 2: Điện nước (Offline Sync), Hóa đơn & SePay VietQR |
-| **Giai đoạn 5** | Tuần 12 - 13 | Ngày 56 – 65 | Sprint 3: Sự cố (Tickets), Thông báo & Dashboard |
-| **Giai đoạn 6** | Tuần 14 - 15 | Ngày 66 – 75 | Tích hợp toàn diện, E2E Testing & UAT |
-| **Giai đoạn 7** | Tuần 16 | Ngày 76 – 80 | Đóng gói, viết README, quay Video Demo & Bàn giao |
+| **Giai đoạn 1** | Tuần 1 – 2 | Ngày 1 – 10 | Khởi động, thiết lập môi trường & cấu trúc dự án |
+| **Giai đoạn 2** | Tuần 3 – 5 | Ngày 11 – 25 | Phân tích nghiệp vụ, ERD, BPMN, Figma, SRS & EF Core |
+| **Giai đoạn 3 (Sprint 1)** | Tuần 6 – 7 | Ngày 26 – 35 | Core Auth, Dãy phòng, Khách thuê & Hợp đồng |
+| **Giai đoạn 4 (Sprint 2)** | Tuần 8 – 9 | Ngày 36 – 45 | Điện nước (Offline Sync), Hóa đơn & SePay VietQR/Webhook |
+| **Giai đoạn 5 (Sprint 3)** | Tuần 10 – 11 | Ngày 46 – 55 | Sự cố (Tickets), Thông báo & Dashboard |
+| **Giai đoạn 6** | Tuần 12 – 13 | Ngày 56 – 65 | Tích hợp toàn diện, E2E Testing, Bảo mật BR-14 & UAT |
+| **Giai đoạn 7** | Tuần 14 | Ngày 66 – 70 | Đóng gói, README, Swagger/Postman, Video Demo & Bàn giao |
+| **Dự phòng (Buffer)** | Tuần 15 – 16 | Ngày 71 – 80 | Xử lý phát sinh, kiểm thử hồi quy, audit UI bằng `impeccable` trước khi bảo vệ |
 
 ---
 
@@ -49,61 +52,65 @@ Tài liệu này tổng hợp toàn bộ lộ trình 16 tuần (80 ngày làm vi
 * **Ngày 24:** Cấu hình **SaveChangesInterceptor** trong EF Core để tự động ghi nhận **Audit Log** cho Hợp đồng và Hóa đơn (NFR-11).
 * **Ngày 25:** Kiểm tra lại toàn bộ tài liệu thiết kế và Database, sẵn sàng bước vào giai đoạn code.
 
-### Giai đoạn 3: Sprint 1 - Core & Hợp đồng (Ngày 36 – Ngày 45)
-*(Lưu ý: Tuần 6-7 dùng để thiết kế trên Figma/Architecture, ta gom chuẩn bị gọn vào Giai đoạn 2)*
-* **Ngày 36:** Code API **Đăng nhập & Xác thực JWT** với mật khẩu hash `Bcrypt` (cost $\ge 10$) (FR-45, NFR-04).
-* **Ngày 37:** Code API **Quản lý Tài khoản & Phân quyền**: Tạo Manager theo dãy và gửi email kích hoạt (FR-44, FR-46, FR-47).
-* **Ngày 38:** Code API & Giao diện **Quản lý Dãy trọ & Phòng**: Thêm, sửa, xóa, phân loại 3 loại phòng và 4 trạng thái (FR-01 -> FR-04, BR-10).
-* **Ngày 39:** Code API & Giao diện **Sơ đồ phòng dạng Grid**: Đổi màu trực quan theo trạng thái và upload tối đa 5 ảnh phòng (FR-05, FR-06).
-* **Ngày 40:** Code API & Giao diện **Hồ sơ Khách thuê**: Kiểm tra ràng buộc CCCD duy nhất (BR-13) và lưu trữ ảnh CCCD qua Signed URL (FR-07, NFR-06).
-* **Ngày 41:** Code API **Tạo Hợp đồng thuê**: Ràng buộc sức chứa phòng, tự động đổi trạng thái phòng sang "Đang thuê" (FR-08, FR-12, BR-06, BR-12).
-* **Ngày 42:** Code API **Upload file PDF Hợp đồng** ($\le 10\text{MB}$) lên Supabase Storage và giao diện xem chi tiết cho Tenant (FR-09, FR-14, NFR-06).
-* **Ngày 43:** Code API **Gia hạn & Chấm dứt Hợp đồng trước hạn**: Tự động trừ 50% cọc nếu báo $< 30$ ngày (FR-10, FR-11, BR-11).
-* **Ngày 44:** Viết Background Job kiểm tra hàng ngày để tự động nhắc trước 30 ngày khi hợp đồng sắp hết hạn (FR-13).
-* **Ngày 45:** Kiểm thử tích hợp toàn bộ Sprint 1, fix lỗi và commit code lên nhánh chính.
+### Giai đoạn 3: Sprint 1 - Core & Hợp đồng (Ngày 26 – Ngày 35)
+* **Ngày 26:** Code API & Giao diện **Đăng nhập & Xác thực JWT** với mật khẩu hash `Bcrypt` (cost $\ge 11$), Remember Me (`NOTE-01`), Khóa đăng nhập sai 5 lần (`NOTE-02`), Tự động đăng xuất khi không thao tác (`NOTE-03`) và Seed tài khoản Owner (FR-45, NFR-04, NFR-05).
+* **Ngày 27:** Code API & Giao diện **Quản lý Tài khoản, Phân quyền Manager theo Dãy (BR-14) & Email Tự động (Resend)**: Tạo Manager phân dãy, tạo Tenant kèm email kích hoạt, Quên/Đặt lại mật khẩu và Hồ sơ/Đổi mật khẩu (FR-44, FR-46, FR-47, FR-48).
+* **Ngày 28:** Code API & Giao diện **Quản lý Dãy trọ & Phòng**: Thêm, sửa, xóa, phân loại 3 loại phòng và 4 trạng thái (FR-01 -> FR-04, BR-10).
+* **Ngày 29:** Code API & Giao diện **Sơ đồ phòng dạng Grid**: Đổi màu trực quan theo trạng thái, upload tối đa 5 ảnh phòng và xem ảnh trực tiếp (`NOTE-06`) (FR-05, FR-06).
+* **Ngày 30:** Code API & Giao diện **Hồ sơ Khách thuê**: Kiểm tra ràng buộc CCCD duy nhất (BR-13) và lưu trữ/xem ảnh CCCD qua Signed URL (`NOTE-06`) (FR-07, NFR-06).
+* **Ngày 31:** Code API **Tạo Hợp đồng thuê**: Ràng buộc sức chứa phòng, tự động đổi trạng thái phòng sang "Đang thuê" (FR-08, FR-12, BR-06, BR-12).
+* **Ngày 32:** Code API **Upload file PDF Hợp đồng** ($\le 10\text{MB}$) lên Supabase Storage và giao diện xem trực tiếp PDF cho Tenant (`NOTE-06`) (FR-09, FR-14, NFR-06).
+* **Ngày 33:** Code API **Gia hạn & Chấm dứt Hợp đồng trước hạn**: Tự động trừ 50% cọc nếu báo $< 30$ ngày (FR-10, FR-11, BR-11).
+* **Ngày 34:** Viết Background Job kiểm tra hàng ngày để tự động nhắc trước 30 ngày khi hợp đồng sắp hết hạn (FR-13).
+* **Ngày 35:** Kiểm thử tích hợp toàn bộ Sprint 1, fix lỗi, tổng duyệt cuối Giai đoạn 3 và merge lên nhánh chính (`v0.3-phase3`).
 
-### Giai đoạn 4: Sprint 2 - Điện Nước & Thanh toán (Ngày 46 – Ngày 55)
-* **Ngày 46:** Code API **Nhập chỉ số điện hàng tháng**: Tính số kWh tiêu thụ và cảnh báo vượt 200% trung bình 3 tháng (FR-15, FR-16, FR-17).
-* **Ngày 47:** Xây dựng tính năng **Offline-first cho màn hình nhập điện**: Tích hợp `Dexie.js` (IndexedDB) lưu tạm khi mất mạng và tự động đồng bộ khi có mạng (FR-18, NFR-09).
-* **Ngày 48:** Code logic **Tính tiền nước, internet, rác, giữ xe tự động** theo các quy tắc BR-01 đến BR-05.
-* **Ngày 49:** Viết **Cronjob tự động sinh hóa đơn hàng loạt** vào ngày 28 hàng tháng cho 64 phòng ($\le 30$ giây) (FR-21, BR-07, NFR-02).
-* **Ngày 50:** Code API cho phép **thêm/sửa các khoản phụ thu** vào hóa đơn trước khi gửi (FR-23).
-* **Ngày 51:** Code tính năng **Gửi hóa đơn qua Email** bằng Resend và hiển thị thông báo In-app (FR-24, FR-36).
-* **Ngày 52:** Tích hợp **SePay VietQR**: Tạo mã QR chuyển khoản động chuẩn NAPAS247 (FR-25, CR-01).
-* **Ngày 53:** Xây dựng **SePay Webhook Endpoint**: Xác thực chữ ký/API Key và tự động đổi trạng thái hóa đơn sang "Đã thanh toán" (FR-26, CR-01).
-* **Ngày 54:** Viết Background Job tự động chuyển trạng thái hóa đơn sang **Quá hạn** sau ngày 5 tháng tiếp theo (FR-27, FR-28, BR-08).
-* **Ngày 55:** Code tính năng **In và Xuất hóa đơn ra file PDF** chuẩn VNĐ (FR-29, NFR-12) và hoàn tất Sprint 2.
+### Giai đoạn 4: Sprint 2 - Điện Nước & Thanh toán (Ngày 36 – Ngày 45)
+* **Ngày 36:** Code API **Nhập chỉ số điện hàng tháng**: Tính số kWh tiêu thụ, cảnh báo vượt 200% trung bình 3 tháng và xem ảnh công tơ (`NOTE-06`) (FR-15, FR-16, FR-17).
+* **Ngày 37:** Xây dựng tính năng **Offline-first cho màn hình nhập điện**: Tích hợp `Dexie.js` (IndexedDB) lưu tạm khi mất mạng và tự động đồng bộ khi có mạng (FR-18, NFR-09).
+* **Ngày 38:** Code logic **Tính tiền nước, internet, rác, giữ xe tự động** theo các quy tắc BR-01 đến BR-05 (FR-19, FR-20).
+* **Ngày 39:** Viết **Cronjob tự động sinh hóa đơn hàng loạt** vào ngày 28 hàng tháng cho 64 phòng ($\le 30$ giây) (FR-21, FR-22, BR-07, NFR-02).
+* **Ngày 40:** Code API cho phép **thêm/sửa các khoản phụ thu** vào hóa đơn trước khi gửi (FR-23).
+* **Ngày 41:** Code tính năng **Gửi hóa đơn qua Email** bằng Resend và hiển thị thông báo In-app (FR-24, FR-36).
+* **Ngày 42:** Tích hợp **SePay VietQR**: Tạo mã QR chuyển khoản động chuẩn NAPAS247 (FR-25, CR-01).
+* **Ngày 43:** Xây dựng **SePay Webhook Endpoint**: Xác thực chữ ký/API Key và tự động đổi trạng thái hóa đơn sang "Đã thanh toán" (FR-26, CR-01).
+* **Ngày 44:** Viết Background Job tự động chuyển trạng thái hóa đơn sang **Quá hạn** sau ngày 5 tháng tiếp theo (FR-27, FR-28, BR-08).
+* **Ngày 45:** Code tính năng **In và Xuất hóa đơn ra file PDF** chuẩn VNĐ kèm xem trực tiếp (`NOTE-06`) (FR-29, NFR-12) và hoàn tất Sprint 2 (`v0.4-phase4`).
 
-### Giai đoạn 5: Sprint 3 - Sự cố, Thông báo & Dashboard (Ngày 56 – Ngày 65)
-* **Ngày 56:** Code API & Giao diện **Tạo Ticket sự cố**: Khách thuê gửi báo cáo kèm tối đa 3 ảnh (FR-30).
-* **Ngày 57:** Code API quản lý 4 trạng thái ticket, tính năng bình luận và đánh giá 1-5 sao sau khi đóng ticket (FR-31 -> FR-34).
-* **Ngày 58:** Xây dựng hệ thống **Hộp thông báo In-app** kèm bộ đếm số lượng chưa đọc (FR-36).
-* **Ngày 59:** Viết dịch vụ gửi **Email nhắc nhở tự động** cho hóa đơn, quá hạn 3 ngày, hợp đồng sắp hết hạn và thông báo chung theo dãy (FR-37, FR-38).
-* **Ngày 60:** Code API **Dashboard chính**: Tổng hợp tỷ lệ lấp đầy, doanh thu tháng, số HĐ quá hạn, số ticket mở ($\le 3$ giây) (FR-39, NFR-01).
-* **Ngày 61:** Code API & Giao diện **Báo cáo doanh thu 12 tháng** với biểu đồ cột Recharts (FR-40).
-* **Ngày 62:** Code API **Báo cáo công nợ** liệt kê hóa đơn quá hạn kèm số ngày trễ và tính năng **Xuất báo cáo ra Excel `.xlsx`** (FR-41, FR-43).
-* **Ngày 63:** Cấu hình **Database Backup tự động hàng ngày** trên Supabase (giữ 30 ngày) và múi giờ `Asia/Ho_Chi_Minh` (NFR-10, NFR-13).
-* **Ngày 64:** Rà soát toàn bộ giao diện Frontend, đảm bảo responsive từ `360px` trở lên (NFR-08).
-* **Ngày 65:** Đóng băng tính năng (Feature Freeze), hoàn thành 100% yêu cầu Must-have và Should-have.
+### Giai đoạn 5: Sprint 3 - Sự cố, Thông báo & Dashboard (Ngày 46 – Ngày 55)
+* **Ngày 46:** Code API & Giao diện **Tạo Ticket sự cố**: Khách thuê gửi báo cáo kèm tối đa 3 ảnh & xem ảnh trực tiếp (`NOTE-06`) (FR-30).
+* **Ngày 47:** Code API quản lý 4 trạng thái ticket, tính năng bình luận và đánh giá 1-5 sao sau khi đóng ticket (FR-31 -> FR-34).
+* **Ngày 48:** Xây dựng hệ thống **Hộp thông báo In-app** kèm bộ đếm số lượng chưa đọc & **Nhắc nhở trực tiếp trên màn hình (`NOTE-05`)** (FR-35, FR-36).
+* **Ngày 49:** Viết dịch vụ gửi **Email nhắc nhở tự động** cho hóa đơn, quá hạn 3 ngày, hợp đồng sắp hết hạn và thông báo chung theo dãy (FR-37, FR-38).
+* **Ngày 50:** Code API **Dashboard chính**: Tổng hợp tỷ lệ lấp đầy, doanh thu tháng, số HĐ quá hạn, số ticket mở ($\le 3$ giây) + Reminder Banner (`NOTE-05`) (FR-39, NFR-01).
+* **Ngày 51:** Code API & Giao diện **Báo cáo doanh thu 12 tháng** với biểu đồ cột Recharts (FR-40).
+* **Ngày 52:** Code API **Báo cáo công nợ** liệt kê hóa đơn quá hạn kèm số ngày trễ và tính năng **Xuất báo cáo ra Excel `.xlsx`** (FR-41, FR-42, FR-43).
+* **Ngày 53:** Cấu hình **Database Backup tự động hàng ngày** trên Supabase (giữ 30 ngày) và múi giờ `Asia/Ho_Chi_Minh` (NFR-10, NFR-13).
+* **Ngày 54:** Rà soát toàn bộ giao diện Frontend, đảm bảo responsive từ `360px` trở lên (NFR-08).
+* **Ngày 55:** Đóng băng tính năng (Feature Freeze), hoàn thành 100% yêu cầu Must-have và Should-have (`v0.5-phase5`).
 
-### Giai đoạn 6: Tích hợp, Kiểm thử & UAT (Ngày 66 – Ngày 75)
-* **Ngày 66:** Viết kịch bản kiểm thử toàn diện bám sát tiêu chí nghiệm thu (Acceptance Criteria).
-* **Ngày 67:** Thực hiện **End-to-End (E2E) Testing**: Chạy thử toàn bộ luồng từ tạo phòng, hợp đồng, nhập điện, sinh hóa đơn đến thanh toán SePay VietQR.
-* **Ngày 68:** Kiểm thử bảo mật phân quyền chéo (Thử dùng Manager dãy A truy cập dữ liệu dãy B theo BR-14) và kiểm tra tính năng Offline.
-* **Ngày 69:** Kiểm thử tương thích trình duyệt (Chrome, Safari, Edge) và tối ưu hóa tốc độ tải trang.
-* **Ngày 70:** Sửa tất cả các lỗi tồn đọng, đảm bảo hệ thống **0 lỗi Blocker hoặc Critical**.
-* **Ngày 71:** Chuẩn bị bộ dữ liệu mẫu (Seed Data): 1 Owner, 2 Manager, 10 Tenant, 64 phòng, 3 dãy trọ.
-* **Ngày 72:** Deploy Backend lên Render/Railway và Frontend lên Vercel, kiểm tra lại toàn bộ Public URL.
-* **Ngày 73:** Tổ chức phiên **UAT giả lập** (tự đóng vai "chị Lan" thao tác toàn bộ hệ thống).
-* **Ngày 74:** Tinh chỉnh nhỏ giao diện hoặc văn bản theo kết quả tự nghiệm thu.
-* **Ngày 75:** Hoàn tất biên bản nghiệm thu sản phẩm MVP.
+### Giai đoạn 6: Tích hợp, Kiểm thử & UAT (Ngày 56 – Ngày 65)
+* **Ngày 56:** Viết kịch bản kiểm thử toàn diện bám sát tiêu chí nghiệm thu (Acceptance Criteria).
+* **Ngày 57:** Thực hiện **End-to-End (E2E) Testing**: Chạy thử toàn bộ luồng từ tạo phòng, hợp đồng, nhập điện, sinh hóa đơn đến thanh toán SePay VietQR.
+* **Ngày 58:** Kiểm thử bảo mật phân quyền chéo (Thử dùng Manager dãy A truy cập dữ liệu dãy B theo BR-14) và kiểm tra tính năng Offline.
+* **Ngày 59:** Kiểm thử tương thích trình duyệt (Chrome, Safari, Edge) và tối ưu hóa tốc độ tải trang.
+* **Ngày 60:** Sửa tất cả các lỗi tồn đọng, đảm bảo hệ thống **0 lỗi Blocker hoặc Critical**.
+* **Ngày 61:** Chuẩn bị bộ dữ liệu mẫu (Seed Data): 1 Owner, 2 Manager, 10 Tenant, 64 phòng, 3 dãy trọ.
+* **Ngày 62:** Deploy Backend lên Render/Railway và Frontend lên Vercel, kiểm tra lại toàn bộ Public URL.
+* **Ngày 63:** Tổ chức phiên **UAT giả lập** (tự đóng vai "chị Lan" thao tác toàn bộ hệ thống).
+* **Ngày 64:** Tinh chỉnh nhỏ giao diện hoặc văn bản theo kết quả tự nghiệm thu.
+* **Ngày 65:** Hoàn tất biên bản nghiệm thu sản phẩm MVP (`v0.6-phase6`).
 
-### Giai đoạn 7: Đóng gói & Bàn giao (Ngày 76 – Ngày 80)
-* **Ngày 76:** Hoàn thiện file `README.md` chỉn chu trên GitHub (hướng dẫn cài đặt local, công nghệ, hình ảnh minh họa).
-* **Ngày 77:** Xuất tài liệu API qua Swagger và tạo Postman Collection vào thư mục gốc dự án.
-* **Ngày 78:** Quay và dựng **Video Demo ngắn gọn ($\le 5$ phút)** trình bày các tính năng nổi bật.
-* **Ngày 79:** Thiết kế Slide thuyết trình bảo vệ dự án theo Deliverables.
-* **Ngày 80:** **Bàn giao toàn bộ dự án** (Mã nguồn GitHub, Link Demo, Video, Slide, Tài liệu) và hoàn thành mục tiêu.
+### Giai đoạn 7: Đóng gói & Bàn giao (Ngày 66 – Ngày 70)
+* **Ngày 66:** Hoàn thiện file `README.md` chỉn chu trên GitHub (hướng dẫn cài đặt local, công nghệ, hình ảnh minh họa).
+* **Ngày 67:** Xuất tài liệu API qua Swagger và tạo Postman Collection vào thư mục gốc dự án.
+* **Ngày 68:** Quay và dựng **Video Demo ngắn gọn ($\le 5$ phút)** trình bày các tính năng nổi bật.
+* **Ngày 69:** Thiết kế Slide thuyết trình bảo vệ dự án theo Deliverables.
+* **Ngày 70:** **Bàn giao toàn bộ sản phẩm** (Mã nguồn GitHub, Link Demo, Video, Slide, Tài liệu) (`v1.0-release`).
+
+### Dự phòng (Buffer — Tuần 15–16: Ngày 71 – Ngày 80)
+* **Ngày 71 – 74:** Xử lý bug phát sinh sau triển khai Production, bổ sung kiểm thử hồi quy (Regression Testing) & kiểm tra tải thực tế.
+* **Ngày 75 – 77:** Audit toàn diện giao diện UI/UX bằng skill **`impeccable`**, rà soát tương phản, trạng thái rỗng/lỗi, Responsive `360px` (`NFR-08`) và tiếng Việt (`NFR-12`).
+* **Ngày 78 – 80:** Tổng duyệt Demo kịch bản bảo vệ (Owner, Manager BR-14, Tenant SePay VietQR, Offline Sync), rà soát RTM & chốt bộ hồ sơ bảo vệ cuối cùng.
 
 ---
 

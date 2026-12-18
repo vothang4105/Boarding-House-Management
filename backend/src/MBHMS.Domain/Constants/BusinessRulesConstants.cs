@@ -31,6 +31,10 @@ public static class BusinessRulesConstants
     public const int DoubleRoomCapacity = 2;
     public const int FamilyRoomCapacity = 4;
 
+    // FR-13: Nhắc hợp đồng sắp hết hạn trước 30 ngày lúc 08:00 hàng ngày (UTC+7)
+    public const int ContractExpiryReminderDays = 30;
+    public const int ContractExpiryReminderRunHour = 8;
+
     // BR-11: Số ngày báo trước tối thiểu khi chấm dứt hợp đồng để hoàn đủ 100% cọc
     public const int MinimumTerminationNoticeDays = 30;
 
@@ -40,6 +44,26 @@ public static class BusinessRulesConstants
     // BR-13: Độ dài chuẩn của Căn cước công dân duy nhất (12 chữ số)
     public const int CitizenIdLength = 12;
 
-    // NFR-04: Bcrypt Work Factor (cost >= 10)
+    // NFR-04 / NOTE-04: Bcrypt Work Factor (cost >= 11)
     public const int BcryptWorkFactor = 11;
+
+    // NOTE-02: Ngưỡng khóa tài khoản tạm thời khi đăng nhập sai nhiều lần
+    public const int MaxFailedLoginAttempts = 5;
+    public const int AccountLockoutMinutes = 15;
+
+    // NOTE-01: Thời lượng Access Token & Refresh Token (Remember Me)
+    public const int DefaultAccessTokenMinutes = 60;
+    public const int SessionRefreshTokenHours = 12;
+    public const int RememberMeRefreshTokenDays = 14;
+
+    // FR-44 / FR-46: Hạn sử dụng Token kích hoạt tài khoản & đặt lại mật khẩu
+    public const int ActivationTokenExpiryHours = 24;
+    public const int ResetPasswordTokenExpiryMinutes = 15;
+
+    // FR-06 / FR-07 / FR-09 / NFR-06 / NOTE-06: Giới hạn ảnh phòng, ảnh CCCD, PDF hợp đồng & Signed URL thời hạn ngắn (15 phút)
+    public const int MaxRoomImagesCount = 5;
+    public const long MaxRoomImageSizeBytes = 5L * 1024 * 1024;
+    public const long MaxIdCardImageSizeBytes = 5L * 1024 * 1024;
+    public const long MaxContractPdfSizeBytes = 10L * 1024 * 1024;
+    public const int DefaultSignedUrlExpirySeconds = 900;
 }
