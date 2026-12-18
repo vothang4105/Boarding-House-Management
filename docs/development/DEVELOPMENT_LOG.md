@@ -1998,3 +1998,41 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: `0` mã nội bộ / chữ giải thích thừa trên UI mới.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-034.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 35 (Mốc kết thúc Sprint 1):** Toàn bộ `100%` tính năng nghiệp vụ Sprint 1 (`FR-01` đến `FR-14`, `FR-44` đến `FR-48`, `BR-06`, `BR-10`–`BR-14`, `NOTE-01`–`NOTE-04`, `NOTE-05` giai đoạn 1, `NOTE-06` giai đoạn 1) đã hoàn thiện và kiểm thử xanh `136/136`, sẵn sàng bước sang **Ngày 35 (Kiểm thử tích hợp, Phase 3 Review toàn diện & Release mốc `v0.3-phase3` lên `main`)**.
+
+
+
+---
+
+## [DAY-035] - 2026-12-24: Kiểm thử Tích hợp Xuyên Luồng Sprint 1 & Tổng duyệt Cuối Giai đoạn 3 (Phase 3 Review — Sẵn sàng Release `v0.3-phase3`)
+
+- **Daily Plan:** [DAY-035.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-035.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(chờ người dùng phê duyệt để Commit, Merge `feat/sprint1-auth-jwt` $\rightarrow$ `develop` $\rightarrow$ `main` và gắn Git Tag `v0.3-phase3`)*
+- **Thực hiện:**
+  1. **Bộ Kiểm thử Tích hợp Xuyên Luồng Sprint 1 [Sprint1EndToEndLifecycleTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Integration/Sprint1EndToEndLifecycleTests.cs) (`5` kịch bản E2E tích hợp toàn bộ 7 dịch vụ + Global Query Filters + Interceptors):**
+     - `OnboardingToTenantPdfRead_FullLifecycle_SucceedsAndWritesAuditLogs`: Owner tạo Dãy & Phòng (`BR-10`) $\rightarrow$ tạo Manager gán dãy (`BR-14`) $\rightarrow$ Manager đăng nhập tạo Khách thuê (`BR-13`), lập & kích hoạt HĐ (`FR-08`, `FR-12` tự đổi `Room -> OCCUPIED`), cấp tài khoản gửi link kích hoạt (`FR-44`, xác minh token hash trong DB khác raw token trong Email), tải PDF `private-documents` (`FR-09`) $\rightarrow$ Tenant kích hoạt, đăng nhập đọc HĐ & mở Signed URL `900s` (`FR-14`, `NFR-06`) $\rightarrow$ xác minh Global Query Filter chặn Tenant đọc `AuditLogs`, còn Owner thấy đủ `Insert` + `Update` (`NFR-05`, `NFR-11`).
+     - `ExpiryReminderToRenewalChain_FullLifecycle_StopsRemindingAfterRenewal`: quét nhắc hết hạn 30 ngày (`FR-13`, Idempotent) $\rightarrow$ gia hạn nối tiếp (`FR-10`, sao chép thành viên) $\rightarrow$ xác nhận HĐ đã gia hạn không còn bị nhắc.
+     - `EarlyTerminationPenaltyToRoomReRent_FullLifecycle_Deducts50PercentAndFreesRoom`: chấm dứt sớm báo trước `15` ngày khấu trừ `50%` cọc (`BR-11`), trả phòng `EMPTY` $\rightarrow$ lập ngay hợp đồng mới cho khách kế tiếp thành công.
+     - `CrossBuildingAndRoleSecurityMatrix_EnforcesBR14AndNFR05AcrossAllSprint1Services`: xác minh `Manager A` bị chặn `403` / cô lập dữ liệu trên toàn bộ dịch vụ ở Dãy B và `Tenant` bị chặn `403` trên mọi thao tác ghi/đọc chéo.
+     - `AuthSecurityLifecycle_RememberMeLockoutAndBcrypt_EnforcesNotes01To04`: xác minh `BCrypt`, Remember Me xoay vòng Refresh Token `14` ngày, và khóa tạm thời `15` phút sau `5` lần đăng nhập sai (`423 Locked`).
+  2. **Tổng Duyệt 4 Trụ Cột Cuối Giai đoạn 3 (`AGENTS.md` Quy tắc #6):**
+     - **Build Quality:** Backend `.NET 10` (`0 Warning(s), 0 Error(s)`); Frontend `Next.js 16` (`19/19` static pages, `0 Errors`).
+     - **Test Quality:** `dotnet test` đạt **`141/141 PASS` (0 Failed, 0 Skipped)**.
+     - **Security, Clean UI & Scope Audit:** Quét bảo mật `0` secret leaks trong `backend/src` & `frontend/src`; quét `.agent/rules/clean-ui-copy.md` đạt `0` mã nội bộ hiển thị lên UI; `scripts/verify-scope.ps1` đạt `[SCOPE AUDIT PASSED]`.
+     - **Documentation & RTM Sync:** Cập nhật [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) (`19/19` Sprint 1 FRs hoàn tất 100%), [PROJECT_STATE.md](file:///d:/TaDuss/Boarding-House-Management/docs/PROJECT_STATE.md) và [README.md](file:///d:/TaDuss/Boarding-House-Management/README.md) sang mốc `v0.3-phase3`.
+
+### Bảng Tổng Kết Giai Đoạn 3 — Sprint 1 (Ngày 26 – Ngày 35)
+
+| Ngày | Hạng mục công việc cốt lõi | Yêu Cầu Bao Phủ | Kiểm thử Tự động |
+| :---: | :--- | :--- | :---: |
+| **DAY-026** | Đăng nhập JWT, BCrypt, Remember Me, Khóa 5 lần & Idle Timeout | `FR-45`, `NFR-04`, `NFR-05`, `NOTE-01..04` | `46/46 PASS` |
+| **DAY-027** | Quản lý Tài khoản Manager/Tenant, Phân quyền `BR-14` & Resend Email | `FR-44`, `FR-46`, `FR-47`, `FR-48` | `57/57 PASS` |
+| **DAY-028** | Quản lý Dãy trọ & Phòng trọ (`1/2/4` người, 4 trạng thái) | `FR-01`–`FR-04`, `BR-06`, `BR-10`, `BR-14` | `69/69 PASS` |
+| **DAY-029** | Sơ đồ Phòng Grid 4 màu, Supabase Storage 5 ảnh & `FilePreviewModal` | `FR-05`, `FR-06`, `NFR-01`, `NOTE-06` | `79/79 PASS` |
+| **DAY-030** | Hồ sơ Khách thuê CCCD 12 số duy nhất & Ảnh CCCD Signed URL 15 phút | `FR-07`, `BR-13`, `NFR-06`, `NOTE-06` | `92/92 PASS` |
+| **DAY-031** | Lập & Kích hoạt Hợp đồng, Kiểm tra Sức chứa & Đồng bộ `Room -> OCCUPIED` | `FR-08`, `FR-12`, `BR-10`, `BR-12`, `NFR-11` | `103/103 PASS` |
+| **DAY-032** | Upload PDF `<= 10MB` Private Storage, Nhúng PDF trực tiếp & Cổng Tenant chỉ đọc | `FR-09`, `FR-14`, `NFR-06`, `NOTE-06`, Clean UI Rule | `113/113 PASS` |
+| **DAY-033** | Gia hạn Hợp đồng nối tiếp & Chấm dứt sớm quyết toán phạt cọc `50%` | `FR-10`, `FR-11`, `BR-11`, `NFR-11` | `125/125 PASS` |
+| **DAY-034** | Background Job nhắc HĐ sắp hết hạn trước 30 ngày & Nhắc trực tiếp trên màn hình | `FR-13`, `NOTE-05`, `NFR-13` | `136/136 PASS` |
+| **DAY-035** | Kiểm thử Tích hợp E2E toàn Sprint 1 & Tổng duyệt Cuối Giai đoạn 3 (`v0.3-phase3`) | Toàn bộ `19/19` FRs Sprint 1 | **`141/141 PASS`** |
+
+- **Đánh giá sẵn sàng cho Giai đoạn 4 (Sprint 2 — Ngày 36):** Toàn bộ Sprint 1 đã vượt qua Definition of Done 100%, sẵn sàng Release **`v0.3-phase3`** lên `main` và bước sang **Ngày 36 (Nhập chỉ số điện hàng tháng, tính kWh & cảnh báo vượt 200% TB 3 tháng — `FR-15`, `FR-16`, `FR-17`, `BR-01`)**.
