@@ -253,3 +253,47 @@ export interface RoomQueryParams {
   page?: number;
   pageSize?: number;
 }
+
+export interface RoomGridSummary {
+  totalRooms: number;
+  emptyCount: number;
+  occupiedCount: number;
+  depositedCount: number;
+  maintenanceCount: number;
+}
+
+export interface RoomGridCell {
+  id: string;
+  roomNumber: string;
+  roomType: RoomTypeCode;
+  roomTypeLabel: string;
+  areaSquareMeters: number;
+  basePrice: number;
+  status: RoomStatusCode;
+  statusLabel: string;
+  currentOccupants: number;
+  maxOccupants: number;
+  representativeName: string | null;
+  contractEndDate: string | null;
+  primaryImageUrl: string | null;
+  imagesCount: number;
+}
+
+export interface RoomGridBuildingGroup {
+  buildingId: string;
+  buildingName: string;
+  managerName: string;
+  roomsCount: number;
+  rooms: RoomGridCell[];
+}
+
+export interface RoomGridResponse {
+  summary: RoomGridSummary;
+  buildings: RoomGridBuildingGroup[];
+}
+
+export interface RoomGridQueryParams {
+  buildingId?: string;
+  status?: RoomStatusCode | "";
+  search?: string;
+}

@@ -180,6 +180,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 }
 
 app.UseCors(corsPolicyName);
+app.UseStaticFiles();
 app.UseRateLimiter();
 
 app.UseAuthentication();

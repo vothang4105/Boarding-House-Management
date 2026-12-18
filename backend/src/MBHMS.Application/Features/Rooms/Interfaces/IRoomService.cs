@@ -11,4 +11,12 @@ public interface IRoomService
     Task<RoomDetailDto> UpdateRoomAsync(Guid roomId, UpdateRoomRequestDto request, CancellationToken cancellationToken = default);
     Task<RoomDetailDto> UpdateRoomStatusAsync(Guid roomId, UpdateRoomStatusRequestDto request, CancellationToken cancellationToken = default);
     Task DeleteRoomAsync(Guid roomId, CancellationToken cancellationToken = default);
+    Task<RoomGridResponseDto> GetRoomGridAsync(RoomGridQueryDto query, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RoomImageDto>> UploadRoomImagesAsync(
+        Guid roomId,
+        IReadOnlyList<RoomImageUploadItem> files,
+        int? primaryIndex = null,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RoomImageDto>> SetPrimaryRoomImageAsync(Guid roomId, Guid imageId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RoomImageDto>> DeleteRoomImageAsync(Guid roomId, Guid imageId, CancellationToken cancellationToken = default);
 }

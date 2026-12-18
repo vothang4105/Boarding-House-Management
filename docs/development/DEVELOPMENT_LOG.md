@@ -1820,3 +1820,31 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 1.9s`, `Finished TypeScript in 1.3s`, `15/15` static pages, `0 Errors`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-028.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 29:** Toàn bộ nền tảng CRUD Dãy trọ & Phòng trọ (`FR-01`–`FR-04`, `BR-10`, `BR-14`) đã hoàn chỉnh, sẵn sàng triển khai **Ngày 29 (Sơ đồ phòng dạng Grid 4 màu & Upload tối đa 5 ảnh phòng + Xem ảnh trực tiếp `NOTE-06` — `FR-05`, `FR-06`)**.
+
+
+---
+
+## [DAY-029] - 2026-12-18: Sơ đồ Phòng dạng Grid 4 màu, Upload tối đa 5 Ảnh phòng (Supabase Storage) & FilePreviewModal (FR-05, FR-06, NOTE-06)
+
+- **Daily Plan:** [DAY-029.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-029.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; hoàn tất 100% Module 8 Auth/Users + 100% Module 1 Nhà/Phòng; chờ duyệt commit & quyết định mốc Checkpoint)*
+- **Thực hiện:**
+  1. **Hạ tầng Lưu trữ Supabase Storage (`IStorageService`, `NFR-06`, `FR-06`):**
+     - Bổ sung hằng số `MaxRoomImagesCount = 5`, `MaxRoomImageSizeBytes = 5MB`, `DefaultSignedUrlExpirySeconds = 900` vào [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Triển khai [SupabaseStorageService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/SupabaseStorageService.cs) thực thi trọn bộ `IStorageService` (`UploadPublicFileAsync`, `UploadPrivateFileAsync`, `GetSignedUrlAsync`, `DeleteFileAsync`) qua `HttpClient` chuẩn .NET (không thêm NuGet ngoài), kèm fallback lưu tệp cục bộ `wwwroot/uploads/` khi dev chưa cấu hình `Supabase:ServiceRoleKey` (đã bật `UseStaticFiles()` trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs) và loại trừ khỏi [.gitignore](file:///d:/TaDuss/Boarding-House-Management/.gitignore)).
+  2. **Backend APIs Sơ đồ Phòng Grid & Thư viện Ảnh (`FR-05`, `FR-06`, `NFR-01`, `BR-14`):**
+     - Mở rộng [RoomDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Rooms/DTOs/RoomDtos.cs), [IRoomService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Rooms/Interfaces/IRoomService.cs), [RoomService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/RoomService.cs) và [RoomsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/RoomsController.cs):
+       - `GET /api/rooms/grid`: tổng hợp nhanh `Summary` 4 trạng thái & gom nhóm phòng theo từng dãy trên Composite Index `IX_Rooms_BuildingId_Status`, tự cô lập `Manager` theo `BR-14` (`403 Forbidden` khi lọc dãy ngoài phạm vi).
+       - `POST /api/rooms/{id}/images`, `PATCH /api/rooms/{id}/images/{imageId}/primary`, `DELETE /api/rooms/{id}/images/{imageId}`: chặn sai định dạng (chỉ nhận `JPG/JPEG/PNG/WEBP`), chặn `> 5MB`, chặn vượt quá **tối đa `5` ảnh/phòng**, tự gán/chuyển ảnh đại diện khi xóa ảnh chính, và chặn `Manager` thao tác chéo dãy (`403`).
+  3. **Frontend Component `FilePreviewModal` (`NOTE-06`) & Màn hình Sơ đồ Phòng (`/room-grid`):**
+     - Tạo [FilePreviewModal.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/common/FilePreviewModal.tsx) hỗ trợ xem trực tiếp **Ảnh** (zoom `50%`–`250%`, xoay `90°`, chuyển trái/phải + phím mũi tên, dải thumbnail) và **PDF inline** (`<iframe>`), luôn kèm nút **Tải xuống** & **Mở tab mới** (`NOTE-06`).
+     - Xây dựng [room-grid/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/room-grid/page.tsx) khớp mockup `03_room_grid.png`: chuyển dãy pill tabs, 5 pill lọc trạng thái có số đếm thực, lưới phòng 4 màu `color-not-only`, Inspector Detail Panel bên phải (Mobile `360px` dùng Drawer `Sheet`) tích hợp thư viện 5 ảnh phòng, bảng đơn giá dịch vụ cố định và xem ảnh trực tiếp bằng `FilePreviewModal`.
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`getGrid`, `uploadImages`, `setPrimaryImage`, `deleteImage`, `resolveMediaUrl`) và [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) thêm mục **Sơ đồ phòng**.
+  4. **Bộ Kiểm thử Tự động [RoomGridAndImagesTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/BuildingsRooms/RoomGridAndImagesTests.cs) (`10` kịch bản):**
+     - Kiểm chứng tính `Summary` 4 trạng thái & lọc `status`/`search`, cô lập `Manager` `BR-14` (`403`), upload ảnh hợp lệ, chặn `> 5` ảnh, chặn `> 5MB`, chặn sai định dạng, chặn `Manager` chéo dãy (`403`), đổi/xóa ảnh chính tự động gán lại `IsPrimary`, và xác minh `SupabaseStorageService` gọi đúng REST API (`UploadPublicFileAsync`, `GetSignedUrlAsync`, `DeleteFileAsync`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 79, Passed: 79, Failed: 0` — gồm `69` test cũ + `10` test Ngày 29).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 7.0s`, `Finished TypeScript in 5.1s`, `16/16` static pages, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-029.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 30 & Mốc Checkpoint 1 Sprint 1:** Hoàn tất trọn vẹn **Module 8 (`FR-44`–`FR-48`)** và **Module 1 (`FR-01`–`FR-06`)** cùng `NOTE-01`–`NOTE-04` + lõi `NOTE-06`; sẵn sàng bước sang **Ngày 30 (Hồ sơ Khách thuê, CCCD duy nhất `BR-13` & Ảnh CCCD Signed URL `NFR-06` — `FR-07`)**.

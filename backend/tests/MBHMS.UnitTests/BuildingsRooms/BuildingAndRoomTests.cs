@@ -14,6 +14,7 @@ using MBHMS.Infrastructure.Services;
 using MBHMS.WebApi.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace MBHMS.UnitTests.BuildingsRooms;
@@ -55,6 +56,18 @@ public class BuildingAndRoomTests
             currentUser);
     }
 
+    private sealed class NoOpStorageService : IStorageService
+    {
+        public Task<string> UploadPublicFileAsync(string bucketName, string fileName, Stream content, string contentType, CancellationToken cancellationToken = default)
+            => Task.FromResult($"https://example.supabase.co/storage/v1/object/public/{bucketName}/{fileName}");
+        public Task<string> UploadPrivateFileAsync(string bucketName, string fileName, Stream content, string contentType, CancellationToken cancellationToken = default)
+            => Task.FromResult(fileName);
+        public Task<string> GetSignedUrlAsync(string bucketName, string fileName, int expirySeconds = 3600, CancellationToken cancellationToken = default)
+            => Task.FromResult($"https://example.supabase.co/storage/v1/object/sign/{bucketName}/{fileName}");
+        public Task DeleteFileAsync(string bucketName, string fileName, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+    }
+
     private static BuildingService CreateBuildingService(AppDbContext db) => new(
         db,
         new CreateBuildingRequestValidator(),
@@ -63,6 +76,9 @@ public class BuildingAndRoomTests
     private static RoomService CreateRoomService(AppDbContext db, ICurrentUserService currentUser) => new(
         db,
         currentUser,
+        new NoOpStorageService(),
+        new FakeDateTimeProvider(),
+        new ConfigurationBuilder().Build(),
         new CreateRoomRequestValidator(),
         new UpdateRoomRequestValidator(),
         new UpdateRoomStatusRequestValidator());

@@ -15,7 +15,7 @@
 | **`NOTE-03`** | **Tự động đăng xuất khi không thao tác (`Idle Session Timeout`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-04`** | **Mã hóa mật khẩu an toàn (`BCrypt` / `Argon2id`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-05`** | **Hiển thị trực tiếp các nhắc nhở trên màn hình (`On-Screen Reminders`)** | Giai đoạn 5 (Sprint 3) — **Ngày 48–50** *(và tích hợp sớm Sprint 1–2)* | ⏳ Chờ triển khai |
-| **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 45**) | ⏳ Chờ triển khai |
+| **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 45**) | 🔄 Đã dựng `FilePreviewModal` & tích hợp ảnh phòng (Ngày 29) |
 
 ---
 

@@ -20,6 +20,9 @@ import type {
   ResetPasswordRequest,
   ResetPasswordResponse,
   RoomDetailItem,
+  RoomGridQueryParams,
+  RoomGridResponse,
+  RoomImageItem,
   RoomItem,
   RoomQueryParams,
   RoomStatusCode,
@@ -297,7 +300,69 @@ export const roomsApi = {
     const response = await apiClient.delete<ApiResponse<null>>(`/rooms/${id}`);
     return response.data;
   },
+
+  async getGrid(params: RoomGridQueryParams = {}): Promise<ApiResponse<RoomGridResponse>> {
+    const cleanParams: Record<string, string> = {};
+    if (params.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params.status) cleanParams.status = params.status;
+    if (params.search?.trim()) cleanParams.search = params.search.trim();
+
+    const response = await apiClient.get<ApiResponse<RoomGridResponse>>("/rooms/grid", {
+      params: cleanParams,
+    });
+    return response.data;
+  },
+
+  async uploadImages(
+    roomId: string,
+    files: File[],
+    primaryIndex?: number
+  ): Promise<ApiResponse<RoomImageItem[]>> {
+    const formData = new FormData();
+    files.forEach((file) => formData.append("files", file));
+    if (typeof primaryIndex === "number") {
+      formData.append("primaryIndex", String(primaryIndex));
+    }
+
+    const response = await apiClient.post<ApiResponse<RoomImageItem[]>>(
+      `/rooms/${roomId}/images`,
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 30000,
+      }
+    );
+    return response.data;
+  },
+
+  async setPrimaryImage(roomId: string, imageId: string): Promise<ApiResponse<RoomImageItem[]>> {
+    const response = await apiClient.patch<ApiResponse<RoomImageItem[]>>(
+      `/rooms/${roomId}/images/${imageId}/primary`,
+      {}
+    );
+    return response.data;
+  },
+
+  async deleteImage(roomId: string, imageId: string): Promise<ApiResponse<RoomImageItem[]>> {
+    const response = await apiClient.delete<ApiResponse<RoomImageItem[]>>(
+      `/rooms/${roomId}/images/${imageId}`
+    );
+    return response.data;
+  },
 };
+
+/**
+ * Chuẩn hóa đường dẫn ảnh/tệp: giữ nguyên URL đầy đủ (Supabase/Signed URL) hoặc ghép origin Backend khi dùng dev fallback cục bộ.
+ */
+export function resolveMediaUrl(rawUrl?: string | null): string {
+  if (!rawUrl) return "";
+  if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://") || rawUrl.startsWith("blob:") || rawUrl.startsWith("data:")) {
+    return rawUrl;
+  }
+  const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, "");
+  const normalizedPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`;
+  return `${apiOrigin}${normalizedPath}`;
+}
 
 /**
  * Gọi API kiểm tra trạng thái sức khỏe của Backend .NET 10 (NFR-13)

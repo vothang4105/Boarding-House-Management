@@ -49,6 +49,31 @@ public class RoomsController : BaseApiController
     }
 
     /// <summary>
+    /// Lấy sơ đồ phòng dạng Grid 4 màu trạng thái tối ưu hiệu năng (FR-05, NFR-01, BR-14).
+    /// </summary>
+    [HttpGet("grid")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<RoomGridResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetRoomGrid(
+        [FromQuery] Guid? buildingId,
+        [FromQuery] string? status,
+        [FromQuery] string? search,
+        CancellationToken cancellationToken = default)
+    {
+        var grid = await _roomService.GetRoomGridAsync(
+            new RoomGridQueryDto
+            {
+                BuildingId = buildingId,
+                Status = status,
+                Search = search
+            },
+            cancellationToken);
+
+        return Ok(ApiResponse<RoomGridResponseDto>.SuccessResult(grid, "Tải sơ đồ phòng trọ thành công."));
+    }
+
+    /// <summary>
     /// Lấy chi tiết một Phòng trọ kèm ảnh và tóm tắt hợp đồng hiện tại (FR-02, BR-14).
     /// </summary>
     [HttpGet("{id:guid}")]
@@ -116,6 +141,94 @@ public class RoomsController : BaseApiController
     {
         var updated = await _roomService.UpdateRoomStatusAsync(id, request, cancellationToken);
         return Ok(ApiResponse<RoomDetailDto>.SuccessResult(updated, "Cập nhật trạng thái phòng thành công."));
+    }
+
+    /// <summary>
+    /// Tải ảnh phòng lên Supabase Storage (tối đa 5 ảnh/phòng, mỗi ảnh &lt;= 5MB, JPG/PNG/WEBP) (FR-06, BR-14).
+    /// </summary>
+    [HttpPost("{id:guid}/images")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [RequestSizeLimit(30_000_000)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<RoomImageDto>>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UploadRoomImages(
+        Guid id,
+        [FromForm] List<IFormFile> files,
+        [FromForm] int? primaryIndex,
+        CancellationToken cancellationToken)
+    {
+        var items = new List<RoomImageUploadItem>(files.Count);
+        var openedStreams = new List<Stream>(files.Count);
+
+        try
+        {
+            foreach (var file in files)
+            {
+                var stream = file.OpenReadStream();
+                openedStreams.Add(stream);
+                items.Add(new RoomImageUploadItem
+                {
+                    FileName = file.FileName,
+                    ContentType = file.ContentType,
+                    Length = file.Length,
+                    Content = stream
+                });
+            }
+
+            var uploaded = await _roomService.UploadRoomImagesAsync(id, items, primaryIndex, cancellationToken);
+            return StatusCode(
+                StatusCodes.Status201Created,
+                ApiResponse<IReadOnlyList<RoomImageDto>>.SuccessResult(
+                    uploaded,
+                    "Tải ảnh phòng lên thành công."));
+        }
+        finally
+        {
+            foreach (var stream in openedStreams)
+            {
+                await stream.DisposeAsync();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Đặt một ảnh làm ảnh đại diện chính của phòng (FR-06, BR-14).
+    /// </summary>
+    [HttpPatch("{id:guid}/images/{imageId:guid}/primary")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<RoomImageDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetPrimaryRoomImage(
+        Guid id,
+        Guid imageId,
+        CancellationToken cancellationToken)
+    {
+        var images = await _roomService.SetPrimaryRoomImageAsync(id, imageId, cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<RoomImageDto>>.SuccessResult(
+            images,
+            "Đã cập nhật ảnh đại diện phòng."));
+    }
+
+    /// <summary>
+    /// Xóa một ảnh phòng khỏi Supabase Storage và cơ sở dữ liệu (FR-06, BR-14).
+    /// </summary>
+    [HttpDelete("{id:guid}/images/{imageId:guid}")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<RoomImageDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteRoomImage(
+        Guid id,
+        Guid imageId,
+        CancellationToken cancellationToken)
+    {
+        var remaining = await _roomService.DeleteRoomImageAsync(id, imageId, cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<RoomImageDto>>.SuccessResult(
+            remaining,
+            "Đã xóa ảnh phòng thành công."));
     }
 
     /// <summary>

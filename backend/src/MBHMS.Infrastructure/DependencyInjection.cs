@@ -30,7 +30,8 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
 
-        // 3. Module 1: Quản lý Dãy trọ & Phòng trọ (FR-01..04, BR-10, BR-14)
+        // 3. Module 1: Quản lý Dãy trọ, Phòng trọ & Lưu trữ Supabase Storage (FR-01..06, BR-10, BR-14, NFR-06)
+        services.AddScoped<IStorageService, SupabaseStorageService>();
         services.AddScoped<IBuildingService, BuildingService>();
         services.AddScoped<IRoomService, RoomService>();
 

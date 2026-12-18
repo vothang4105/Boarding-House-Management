@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  LayoutGrid,
   Building2,
   BedDouble,
   Receipt,
@@ -27,6 +28,7 @@ interface SidebarItem {
 
 const adminNavItems: SidebarItem[] = [
   { label: "Bảng điều khiển", href: "/dashboard", icon: BarChart3 },
+  { label: "Sơ đồ phòng", href: "/room-grid", icon: LayoutGrid },
   { label: "Dãy trọ", href: "/buildings", icon: Building2 },
   { label: "Quản lý phòng", href: "/manage-rooms", icon: BedDouble },
   { label: "Quản lý tài khoản", href: "/managers", icon: Users, ownerOnly: true },
