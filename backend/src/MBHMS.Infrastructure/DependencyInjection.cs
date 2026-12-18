@@ -1,6 +1,7 @@
 using MBHMS.Application.Common.Interfaces;
 using MBHMS.Application.Features.Auth.Interfaces;
 using MBHMS.Application.Features.Buildings.Interfaces;
+using MBHMS.Application.Features.Contracts.Interfaces;
 using MBHMS.Application.Features.Rooms.Interfaces;
 using MBHMS.Application.Features.Tenants.Interfaces;
 using MBHMS.Application.Features.Users.Interfaces;
@@ -38,6 +39,7 @@ public static class DependencyInjection
 
         // 4. Module 2: Quản lý Hồ sơ Khách thuê & Hợp đồng (FR-07..14, BR-13, BR-14, NFR-06)
         services.AddScoped<ITenantService, TenantService>();
+        services.AddScoped<IContractService, ContractService>();
 
         // 3. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();

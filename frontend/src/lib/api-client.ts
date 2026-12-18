@@ -5,7 +5,11 @@ import type {
   ApiResponse,
   BuildingItem,
   ChangePasswordRequest,
+  ContractDetail,
+  ContractListItem,
+  ContractListQueryParams,
   CreateBuildingRequest,
+  CreateContractRequest,
   CreateManagerRequest,
   CreateRoomRequest,
   CreateTenantRequest,
@@ -414,6 +418,38 @@ export const tenantsApi = {
     const response = await apiClient.get<ApiResponse<TenantIdCardSignedUrlResponse>>(
       `/tenants/${tenantId}/id-card-url`
     );
+    return response.data;
+  },
+};
+
+export const contractsApi = {
+  async list(params?: ContractListQueryParams): Promise<ApiResponse<PagedResponse<ContractListItem>>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params?.roomId) cleanParams.roomId = params.roomId;
+    if (params?.status) cleanParams.status = params.status;
+    if (params?.search?.trim()) cleanParams.search = params.search.trim();
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<PagedResponse<ContractListItem>>>("/contracts", {
+      params: cleanParams,
+    });
+    return response.data;
+  },
+
+  async getById(id: string): Promise<ApiResponse<ContractDetail>> {
+    const response = await apiClient.get<ApiResponse<ContractDetail>>(`/contracts/${id}`);
+    return response.data;
+  },
+
+  async create(payload: CreateContractRequest): Promise<ApiResponse<ContractDetail>> {
+    const response = await apiClient.post<ApiResponse<ContractDetail>>("/contracts", payload);
+    return response.data;
+  },
+
+  async activate(id: string): Promise<ApiResponse<ContractDetail>> {
+    const response = await apiClient.post<ApiResponse<ContractDetail>>(`/contracts/${id}/activate`, {});
     return response.data;
   },
 };

@@ -1,0 +1,1316 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import axios from "axios";
+import { toast } from "sonner";
+import {
+  Bike,
+  Calendar,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Eye,
+  FileCheck2,
+  FileText,
+  Loader2,
+  PlayCircle,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import { AppShell } from "@/components/layout/AppShell";
+import { RoleGuard } from "@/components/auth/RoleGuard";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  buildingsApi,
+  contractsApi,
+  roomsApi,
+  tenantsApi,
+} from "@/lib/api-client";
+import { formatVND } from "@/lib/formatters";
+import type {
+  ApiResponse,
+  BuildingItem,
+  ContractDetail,
+  ContractListItem,
+  ContractStatusCode,
+  CreateContractMemberInput,
+  PagedResponse,
+  RoomItem,
+  TenantListItem,
+} from "@/types/api";
+
+interface MemberDraftRow {
+  localKey: string;
+  fullName: string;
+  identityNumber: string;
+  phoneNumber: string;
+  relationship: string;
+}
+
+function formatDateVN(isoDate?: string | null): string {
+  if (!isoDate) return "—";
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function addMonthsToIsoDate(isoDate: string, months: number): string {
+  const parts = isoDate.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate;
+  const date = new Date(parts[0], parts[1] - 1, parts[2]);
+  date.setMonth(date.getMonth() + months);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getTodayIsoLocal(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getStatusBadgeVariant(status: ContractStatusCode) {
+  switch (status) {
+    case "ACTIVE":
+      return "success" as const;
+    case "DRAFT":
+      return "warning" as const;
+    case "EXPIRED":
+      return "outline" as const;
+    case "TERMINATED":
+      return "destructive" as const;
+  }
+}
+
+function ContractsContent() {
+  const [pagedData, setPagedData] = React.useState<PagedResponse<ContractListItem> | null>(null);
+  const [buildings, setBuildings] = React.useState<BuildingItem[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  // Bộ lọc & phân trang
+  const [searchInput, setSearchInput] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [selectedBuildingId, setSelectedBuildingId] = React.useState("");
+  const [selectedStatus, setSelectedStatus] = React.useState<ContractStatusCode | "">("");
+  const [page, setPage] = React.useState(1);
+  const pageSize = 20;
+
+  // Dialog lập hợp đồng mới
+  const [createOpen, setCreateOpen] = React.useState(false);
+  const [loadingOptions, setLoadingOptions] = React.useState(false);
+  const [availableRooms, setAvailableRooms] = React.useState<RoomItem[]>([]);
+  const [tenantOptions, setTenantOptions] = React.useState<TenantListItem[]>([]);
+  const [tenantSearch, setTenantSearch] = React.useState("");
+
+  const [roomId, setRoomId] = React.useState("");
+  const [representativeTenantId, setRepresentativeTenantId] = React.useState("");
+  const [startDate, setStartDate] = React.useState("");
+  const [endDate, setEndDate] = React.useState("");
+  const [monthlyRent, setMonthlyRent] = React.useState("");
+  const [depositAmount, setDepositAmount] = React.useState("");
+  const [vehicleCount, setVehicleCount] = React.useState("0");
+  const [activateImmediately, setActivateImmediately] = React.useState(true);
+  const [memberRows, setMemberRows] = React.useState<MemberDraftRow[]>([]);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  // Dialog chi tiết hợp đồng
+  const [detailOpen, setDetailOpen] = React.useState(false);
+  const [detailLoading, setDetailLoading] = React.useState(false);
+  const [selectedDetail, setSelectedDetail] = React.useState<ContractDetail | null>(null);
+  const [activatingId, setActivatingId] = React.useState<string | null>(null);
+
+  // Mốc ngày hiện tại tính trên client cho badge sắp hết hạn
+  const [todayIso, setTodayIso] = React.useState("");
+  React.useEffect(() => {
+    setTodayIso(getTodayIsoLocal());
+  }, []);
+
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput);
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  React.useEffect(() => {
+    let active = true;
+    void buildingsApi
+      .list()
+      .then((res) => {
+        if (active && res.success && res.data) {
+          setBuildings(res.data);
+        }
+      })
+      .catch(() => {
+        // Bỏ qua lỗi phụ khi tải danh sách dãy lọc
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const loadContracts = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await contractsApi.list({
+        buildingId: selectedBuildingId || undefined,
+        status: selectedStatus,
+        search: debouncedSearch,
+        page,
+        pageSize,
+      });
+
+      if (res.success && res.data) {
+        setPagedData(res.data);
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể tải danh sách hợp đồng.");
+      } else {
+        toast.error("Không thể tải danh sách hợp đồng.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedBuildingId, selectedStatus, debouncedSearch, page]);
+
+  React.useEffect(() => {
+    void loadContracts();
+  }, [loadContracts]);
+
+  const openCreateDialog = async () => {
+    const today = getTodayIsoLocal();
+    setRoomId("");
+    setRepresentativeTenantId("");
+    setStartDate(today);
+    setEndDate(addMonthsToIsoDate(today, 12));
+    setMonthlyRent("");
+    setDepositAmount("");
+    setVehicleCount("0");
+    setActivateImmediately(true);
+    setMemberRows([]);
+    setTenantSearch("");
+    setCreateOpen(true);
+
+    setLoadingOptions(true);
+    try {
+      const [emptyRoomsRes, depositedRoomsRes, tenantsRes] = await Promise.all([
+        roomsApi.list({ status: "EMPTY", page: 1, pageSize: 100 }),
+        roomsApi.list({ status: "DEPOSITED", page: 1, pageSize: 100 }),
+        tenantsApi.list({ page: 1, pageSize: 100 }),
+      ]);
+
+      const combinedRooms = [
+        ...(emptyRoomsRes.data?.items ?? []),
+        ...(depositedRoomsRes.data?.items ?? []),
+      ].sort((a, b) => a.roomNumber.localeCompare(b.roomNumber));
+
+      setAvailableRooms(combinedRooms);
+      setTenantOptions(tenantsRes.data?.items ?? []);
+    } catch {
+      toast.error("Không thể nạp danh sách phòng khả dụng và khách thuê.");
+    } finally {
+      setLoadingOptions(false);
+    }
+  };
+
+  const selectedRoom = React.useMemo(
+    () => availableRooms.find((r) => r.id === roomId) ?? null,
+    [availableRooms, roomId]
+  );
+
+  const handleRoomChange = (newRoomId: string) => {
+    setRoomId(newRoomId);
+    const found = availableRooms.find((r) => r.id === newRoomId);
+    if (found) {
+      setMonthlyRent(String(found.basePrice));
+      setDepositAmount(String(found.basePrice));
+      // Tự cắt bớt thành viên thừa nếu chuyển sang phòng có sức chứa nhỏ hơn
+      const maxExtra = Math.max(0, found.maxOccupants - 1);
+      setMemberRows((prev) => prev.slice(0, maxExtra));
+    }
+  };
+
+  const handleAddMemberRow = () => {
+    const maxOccupants = selectedRoom?.maxOccupants ?? 4;
+    if (1 + memberRows.length >= maxOccupants) {
+      toast.error(`Phòng này chỉ cho phép tối đa ${maxOccupants} người ở (đã gồm đại diện).`);
+      return;
+    }
+
+    setMemberRows((prev) => [
+      ...prev,
+      {
+        localKey: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        fullName: "",
+        identityNumber: "",
+        phoneNumber: "",
+        relationship: "",
+      },
+    ]);
+  };
+
+  const handleUpdateMemberRow = (
+    localKey: string,
+    field: keyof Omit<MemberDraftRow, "localKey">,
+    value: string
+  ) => {
+    setMemberRows((prev) =>
+      prev.map((row) => (row.localKey === localKey ? { ...row, [field]: value } : row))
+    );
+  };
+
+  const handleRemoveMemberRow = (localKey: string) => {
+    setMemberRows((prev) => prev.filter((row) => row.localKey !== localKey));
+  };
+
+  const handleSubmitCreate = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    if (!roomId) {
+      toast.error("Vui lòng chọn phòng cho hợp đồng.");
+      return;
+    }
+    if (!representativeTenantId) {
+      toast.error("Vui lòng chọn khách thuê đại diện đứng tên hợp đồng.");
+      return;
+    }
+    if (!startDate || !endDate || endDate <= startDate) {
+      toast.error("Ngày kết thúc hợp đồng phải sau ngày bắt đầu.");
+      return;
+    }
+
+    const parsedRent = Number(monthlyRent);
+    const parsedDeposit = Number(depositAmount);
+    const parsedVehicles = Number(vehicleCount);
+
+    if (!Number.isFinite(parsedRent) || parsedRent <= 0) {
+      toast.error("Giá thuê hàng tháng phải lớn hơn 0₫.");
+      return;
+    }
+    if (!Number.isFinite(parsedDeposit) || parsedDeposit < 0) {
+      toast.error("Tiền đặt cọc không hợp lệ.");
+      return;
+    }
+    if (!Number.isFinite(parsedVehicles) || parsedVehicles < 0) {
+      toast.error("Số lượng xe máy không hợp lệ.");
+      return;
+    }
+
+    if (selectedRoom && 1 + memberRows.length > selectedRoom.maxOccupants) {
+      toast.error(
+        `Tổng số người (${1 + memberRows.length}) vượt quá sức chứa tối đa của ${selectedRoom.roomTypeLabel} (${selectedRoom.maxOccupants} người).`
+      );
+      return;
+    }
+
+    const membersPayload: CreateContractMemberInput[] = [];
+    for (const row of memberRows) {
+      if (!row.fullName.trim()) {
+        toast.error("Vui lòng nhập họ tên cho tất cả thành viên ở cùng.");
+        return;
+      }
+      membersPayload.push({
+        tenantId: null,
+        fullName: row.fullName.trim(),
+        identityNumber: row.identityNumber.trim() || null,
+        phoneNumber: row.phoneNumber.trim() || null,
+        relationship: row.relationship.trim() || null,
+        joinedAt: startDate,
+      });
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await contractsApi.create({
+        roomId,
+        representativeTenantId,
+        startDate,
+        endDate,
+        monthlyRent: parsedRent,
+        depositAmount: parsedDeposit,
+        vehicleCount: parsedVehicles,
+        activateImmediately,
+        members: membersPayload,
+      });
+
+      if (res.success) {
+        toast.success(res.message || "Lập hợp đồng thuê phòng thành công.");
+        setCreateOpen(false);
+        await loadContracts();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể lập hợp đồng thuê phòng.");
+      } else {
+        toast.error("Không thể lập hợp đồng thuê phòng.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOpenDetail = async (contractId: string) => {
+    setDetailOpen(true);
+    setDetailLoading(true);
+    setSelectedDetail(null);
+    try {
+      const res = await contractsApi.getById(contractId);
+      if (res.success && res.data) {
+        setSelectedDetail(res.data);
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể tải chi tiết hợp đồng.");
+      } else {
+        toast.error("Không thể tải chi tiết hợp đồng.");
+      }
+      setDetailOpen(false);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const handleActivateDraft = async (contractId: string) => {
+    setActivatingId(contractId);
+    try {
+      const res = await contractsApi.activate(contractId);
+      if (res.success && res.data) {
+        toast.success(res.message || "Đã kích hoạt hợp đồng thành công.");
+        if (selectedDetail?.id === contractId) {
+          setSelectedDetail(res.data);
+        }
+        await loadContracts();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể kích hoạt hợp đồng.");
+      } else {
+        toast.error("Không thể kích hoạt hợp đồng.");
+      }
+    } finally {
+      setActivatingId(null);
+    }
+  };
+
+  const filteredTenantOptions = React.useMemo(() => {
+    const kw = tenantSearch.trim().toLowerCase();
+    if (!kw) return tenantOptions;
+    return tenantOptions.filter(
+      (t) =>
+        t.fullName.toLowerCase().includes(kw) ||
+        t.identityNumber.includes(kw) ||
+        t.phoneNumber.includes(kw)
+    );
+  }, [tenantOptions, tenantSearch]);
+
+  const items = pagedData?.items ?? [];
+  const totalCount = pagedData?.totalCount ?? 0;
+  const activeCount = items.filter((c) => c.status === "ACTIVE").length;
+  const draftCount = items.filter((c) => c.status === "DRAFT").length;
+
+  const expiringSoonCount = React.useMemo(() => {
+    if (!todayIso) return 0;
+    const todayMs = new Date(todayIso).getTime();
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+    return items.filter((c) => {
+      if (c.status !== "ACTIVE") return false;
+      const endMs = new Date(c.endDate).getTime();
+      return endMs >= todayMs && endMs - todayMs <= thirtyDaysMs;
+    }).length;
+  }, [items, todayIso]);
+
+  const totalOccupantsPreview = 1 + memberRows.length;
+  const maxOccupantsAllowed = selectedRoom?.maxOccupants ?? 4;
+
+  return (
+    <AppShell title="Quản lý Hợp đồng">
+      <div className="space-y-5">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              Hợp đồng Thuê phòng
+            </h1>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Lập hợp đồng gắn khách đại diện, kiểm soát sức chứa theo loại phòng và đồng bộ trạng thái phòng tự động
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Làm mới danh sách hợp đồng"
+              onClick={() => void loadContracts()}
+              disabled={loading}
+              className="h-11 w-11"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void openCreateDialog()}
+              className="min-h-[44px] gap-1.5"
+            >
+              <Plus className="h-4 w-4" />
+              Lập hợp đồng mới
+            </Button>
+          </div>
+        </div>
+
+        {/* KPI Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+              <FileText className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">Tổng hợp đồng</div>
+              <div className="text-xl font-bold tabular-nums">{totalCount}</div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 shrink-0">
+              <FileCheck2 className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">Đang hiệu lực</div>
+              <div className="text-xl font-bold tabular-nums">{activeCount}</div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 shrink-0">
+              <Clock className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">Bản nháp chờ ký</div>
+              <div className="text-xl font-bold tabular-nums">{draftCount}</div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 shrink-0">
+              <Calendar className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">Sắp hết hạn (&le; 30 ngày)</div>
+              <div className="text-xl font-bold tabular-nums">{expiringSoonCount}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bộ lọc & tìm kiếm */}
+        <div className="rounded-xl border border-border bg-card p-3 space-y-3">
+          <div className="flex flex-col md:flex-row md:items-center gap-3">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Tìm mã hợp đồng, số phòng, tên hoặc SĐT khách đại diện..."
+                className="pl-9 h-10 text-sm"
+              />
+            </div>
+
+            <select
+              aria-label="Lọc theo dãy trọ"
+              value={selectedBuildingId}
+              onChange={(e) => {
+                setSelectedBuildingId(e.target.value);
+                setPage(1);
+              }}
+              className="h-10 rounded-lg border border-input bg-background px-3 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <option value="">Tất cả dãy trọ</option>
+              {buildings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { value: "", label: "Tất cả" },
+                { value: "ACTIVE", label: "Đang hiệu lực" },
+                { value: "DRAFT", label: "Bản nháp" },
+                { value: "EXPIRED", label: "Hết hạn" },
+                { value: "TERMINATED", label: "Đã chấm dứt" },
+              ] as const
+            ).map((pill) => {
+              const active = selectedStatus === pill.value;
+              return (
+                <button
+                  key={pill.label}
+                  type="button"
+                  onClick={() => {
+                    setSelectedStatus(pill.value as ContractStatusCode | "");
+                    setPage(1);
+                  }}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium border transition-colors min-h-[34px] ${
+                    active
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-background text-foreground border-border hover:bg-muted"
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Danh sách Hợp đồng */}
+        {loading ? (
+          <div className="rounded-xl border border-border bg-card py-16 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            Đang tải danh sách hợp đồng...
+          </div>
+        ) : items.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border bg-card py-14 text-center space-y-3 px-4">
+            <FileText className="h-9 w-9 mx-auto text-muted-foreground/70" />
+            <div>
+              <p className="text-sm font-semibold text-foreground">Chưa có hợp đồng thuê phòng nào</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Nhấn &ldquo;Lập hợp đồng mới&rdquo; để tạo hợp đồng cho phòng đang trống hoặc đã đặt cọc.
+              </p>
+            </div>
+            <Button
+              type="button"
+              onClick={() => void openCreateDialog()}
+              size="sm"
+              className="gap-1.5 min-h-[40px]"
+            >
+              <Plus className="h-4 w-4" />
+              Lập hợp đồng đầu tiên
+            </Button>
+          </div>
+        ) : (
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block rounded-xl border border-border bg-card overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
+                      <th className="px-4 py-3">Mã hợp đồng</th>
+                      <th className="px-4 py-3">Phòng &amp; Dãy</th>
+                      <th className="px-4 py-3">Đại diện &amp; Sĩ số</th>
+                      <th className="px-4 py-3">Hiệu lực</th>
+                      <th className="px-4 py-3">Giá thuê / Cọc</th>
+                      <th className="px-4 py-3">Trạng thái</th>
+                      <th className="px-4 py-3 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {items.map((contract) => (
+                      <tr key={contract.id} className="hover:bg-muted/25 transition-colors">
+                        <td className="px-4 py-3.5">
+                          <div className="font-mono text-xs font-bold text-foreground">
+                            {contract.contractCode}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
+                            {contract.vehicleCount} xe máy
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <div className="font-semibold text-foreground">Phòng {contract.roomNumber}</div>
+                          <div className="text-xs text-muted-foreground">{contract.buildingName}</div>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <div className="font-medium text-foreground">{contract.representativeName}</div>
+                          <div className="text-xs text-muted-foreground tabular-nums flex items-center gap-2 mt-0.5">
+                            <span>{contract.representativePhone}</span>
+                            <span>·</span>
+                            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                              <Users className="h-3 w-3" />
+                              {contract.currentOccupants}/{contract.maxOccupants}
+                            </span>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5 text-xs tabular-nums text-muted-foreground">
+                          <div>{formatDateVN(contract.startDate)}</div>
+                          <div>&rarr; {formatDateVN(contract.endDate)}</div>
+                        </td>
+
+                        <td className="px-4 py-3.5 tabular-nums">
+                          <div className="font-semibold text-foreground">
+                            {formatVND(contract.monthlyRent)}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            Cọc: {formatVND(contract.depositAmount)}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <Badge variant={getStatusBadgeVariant(contract.status)}>
+                            {contract.statusLabel}
+                          </Badge>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {contract.status === "DRAFT" && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={activatingId === contract.id}
+                                onClick={() => void handleActivateDraft(contract.id)}
+                                className="h-8 gap-1 text-xs"
+                              >
+                                {activatingId === contract.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <PlayCircle className="h-3.5 w-3.5" />
+                                )}
+                                Kích hoạt
+                              </Button>
+                            )}
+
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => void handleOpenDetail(contract.id)}
+                              className="h-8 gap-1 text-xs"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              Chi tiết
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Mobile Card List (360px+) */}
+            <div className="md:hidden space-y-3">
+              {items.map((contract) => (
+                <div
+                  key={contract.id}
+                  className="rounded-xl border border-border bg-card p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono text-xs font-bold text-primary">
+                        {contract.contractCode}
+                      </div>
+                      <h3 className="font-bold text-base text-foreground mt-0.5">
+                        Phòng {contract.roomNumber} · {contract.buildingName}
+                      </h3>
+                    </div>
+                    <Badge variant={getStatusBadgeVariant(contract.status)}>
+                      {contract.statusLabel}
+                    </Badge>
+                  </div>
+
+                  <div className="space-y-1 text-xs text-muted-foreground">
+                    <div>
+                      Đại diện: <strong className="text-foreground">{contract.representativeName}</strong> ({contract.representativePhone})
+                    </div>
+                    <div className="flex items-center gap-3 tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5" />
+                        {contract.currentOccupants}/{contract.maxOccupants} người
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Bike className="h-3.5 w-3.5" />
+                        {contract.vehicleCount} xe
+                      </span>
+                    </div>
+                    <div className="tabular-nums">
+                      Hiệu lực: {formatDateVN(contract.startDate)} &rarr; {formatDateVN(contract.endDate)}
+                    </div>
+                  </div>
+
+                  <div className="flex items-baseline justify-between pt-2 border-t border-border tabular-nums">
+                    <span className="text-xs text-muted-foreground">
+                      Cọc: {formatVND(contract.depositAmount)}
+                    </span>
+                    <span className="text-base font-bold text-foreground">
+                      {formatVND(contract.monthlyRent)}
+                      <span className="text-[11px] font-normal text-muted-foreground">/tháng</span>
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void handleOpenDetail(contract.id)}
+                      className="min-h-[44px] gap-1.5 text-xs"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Xem chi tiết
+                    </Button>
+
+                    {contract.status === "DRAFT" && (
+                      <Button
+                        type="button"
+                        disabled={activatingId === contract.id}
+                        onClick={() => void handleActivateDraft(contract.id)}
+                        className="min-h-[44px] gap-1.5 text-xs"
+                      >
+                        {activatingId === contract.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <PlayCircle className="h-3.5 w-3.5" />
+                        )}
+                        Kích hoạt
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Phân trang */}
+            {pagedData && pagedData.totalPages > 1 && (
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  Trang {pagedData.pageNumber} / {pagedData.totalPages} ({pagedData.totalCount} hợp đồng)
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagedData.hasPreviousPage}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="min-h-[38px] gap-1 text-xs"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Trước
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagedData.hasNextPage}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="min-h-[38px] gap-1 text-xs"
+                  >
+                    Sau
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Dialog Lập Hợp đồng Thuê phòng mới */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="sm:max-w-2xl max-h-[92vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Lập hợp đồng thuê phòng mới</DialogTitle>
+            <DialogDescription>
+              Chọn phòng khả dụng, khách thuê đại diện và danh sách người ở cùng trong giới hạn sức chứa của phòng.
+            </DialogDescription>
+          </DialogHeader>
+
+          {loadingOptions ? (
+            <div className="py-12 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              Đang tải danh sách phòng trống và hồ sơ khách thuê...
+            </div>
+          ) : (
+            <form onSubmit={handleSubmitCreate} className="space-y-5">
+              {/* Chọn phòng */}
+              <div className="space-y-2">
+                <label htmlFor="contract-room" className="text-sm font-semibold text-foreground">
+                  Phòng trọ khả dụng (Trống / Đặt cọc) *
+                </label>
+                {availableRooms.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">
+                    Hiện không có phòng trống hoặc đặt cọc nào sẵn sàng lập hợp đồng.
+                  </div>
+                ) : (
+                  <select
+                    id="contract-room"
+                    required
+                    value={roomId}
+                    onChange={(e) => handleRoomChange(e.target.value)}
+                    className="w-full h-11 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <option value="">-- Chọn phòng trọ --</option>
+                    {availableRooms.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.roomNumber} · {r.buildingName} ({r.roomTypeLabel} - tối đa {r.maxOccupants} người · {formatVND(r.basePrice)} · {r.statusLabel})
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {selectedRoom && (
+                  <div className="rounded-xl bg-primary/5 border border-primary/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span>
+                      <strong>{selectedRoom.roomTypeLabel}</strong> · {selectedRoom.areaSquareMeters} m² · Tối đa{" "}
+                      <strong>{selectedRoom.maxOccupants} người</strong>
+                    </span>
+                    <span className="font-semibold text-primary tabular-nums">
+                      Giá niêm yết: {formatVND(selectedRoom.basePrice)}/tháng
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Chọn khách thuê đại diện */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="contract-rep" className="text-sm font-semibold text-foreground">
+                    Khách thuê đại diện đứng tên *
+                  </label>
+                  <Link
+                    href="/tenants"
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    + Tạo hồ sơ khách mới
+                  </Link>
+                </div>
+
+                <Input
+                  value={tenantSearch}
+                  onChange={(e) => setTenantSearch(e.target.value)}
+                  placeholder="Lọc nhanh khách thuê theo tên, số CCCD hoặc SĐT..."
+                  className="h-9 text-xs"
+                />
+
+                <select
+                  id="contract-rep"
+                  required
+                  value={representativeTenantId}
+                  onChange={(e) => setRepresentativeTenantId(e.target.value)}
+                  className="w-full h-11 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <option value="">-- Chọn khách thuê đại diện --</option>
+                  {filteredTenantOptions.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.fullName} — CCCD: {t.identityNumber} — SĐT: {t.phoneNumber}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Thời hạn & Tài chính */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label htmlFor="contract-start" className="text-sm font-medium text-foreground">
+                    Ngày bắt đầu *
+                  </label>
+                  <Input
+                    id="contract-start"
+                    type="date"
+                    required
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="contract-end" className="text-sm font-medium text-foreground">
+                      Ngày kết thúc *
+                    </label>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => startDate && setEndDate(addMonthsToIsoDate(startDate, 6))}
+                        className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground"
+                      >
+                        6 tháng
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startDate && setEndDate(addMonthsToIsoDate(startDate, 12))}
+                        className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground"
+                      >
+                        12 tháng
+                      </button>
+                    </div>
+                  </div>
+                  <Input
+                    id="contract-end"
+                    type="date"
+                    required
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="contract-rent" className="text-sm font-medium text-foreground">
+                    Giá thuê tháng (VNĐ) *
+                  </label>
+                  <Input
+                    id="contract-rent"
+                    type="number"
+                    min={1}
+                    step={50000}
+                    required
+                    value={monthlyRent}
+                    onChange={(e) => setMonthlyRent(e.target.value)}
+                    placeholder="2500000"
+                    className="tabular-nums"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="contract-deposit" className="text-sm font-medium text-foreground">
+                    Tiền đặt cọc (VNĐ) *
+                  </label>
+                  <Input
+                    id="contract-deposit"
+                    type="number"
+                    min={0}
+                    step={50000}
+                    required
+                    value={depositAmount}
+                    onChange={(e) => setDepositAmount(e.target.value)}
+                    placeholder="2500000"
+                    className="tabular-nums"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="contract-vehicles" className="text-sm font-medium text-foreground">
+                    Số xe máy gửi (100.000₫/xe)
+                  </label>
+                  <Input
+                    id="contract-vehicles"
+                    type="number"
+                    min={0}
+                    max={20}
+                    value={vehicleCount}
+                    onChange={(e) => setVehicleCount(e.target.value)}
+                    className="tabular-nums"
+                  />
+                </div>
+
+                <div className="flex items-end pb-1">
+                  <label className="inline-flex items-center gap-2.5 text-xs font-medium text-foreground cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={activateImmediately}
+                      onChange={(e) => setActivateImmediately(e.target.checked)}
+                      className="h-4 w-4 rounded border-input accent-primary"
+                    />
+                    <span>Kích hoạt ngay &amp; chuyển phòng sang Đang thuê</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Danh sách thành viên ở cùng */}
+              <div className="space-y-2.5 pt-2 border-t border-border">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-semibold text-foreground">
+                      Người ở cùng (tùy chọn)
+                    </div>
+                    <div className="text-xs text-muted-foreground tabular-nums">
+                      Tổng sĩ số phòng: <strong>{totalOccupantsPreview} / {maxOccupantsAllowed}</strong> người (đã tính khách đại diện)
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!selectedRoom || totalOccupantsPreview >= maxOccupantsAllowed}
+                    onClick={handleAddMemberRow}
+                    className="min-h-[36px] gap-1 text-xs"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    Thêm người ở cùng
+                  </Button>
+                </div>
+
+                {memberRows.length === 0 ? (
+                  <p className="text-xs text-muted-foreground italic">
+                    Chưa có thành viên ở cùng (chỉ mình khách đại diện lưu trú).
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {memberRows.map((row, idx) => (
+                      <div
+                        key={row.localKey}
+                        className="rounded-xl border border-border bg-muted/25 p-3 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-foreground">
+                            Thành viên #{idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveMemberRow(row.localKey)}
+                            className="inline-flex items-center gap-1 text-rose-600 hover:underline"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Xóa
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <Input
+                            required
+                            value={row.fullName}
+                            onChange={(e) =>
+                              handleUpdateMemberRow(row.localKey, "fullName", e.target.value)
+                            }
+                            placeholder="Họ và tên thành viên *"
+                            className="h-9 text-xs"
+                          />
+                          <Input
+                            inputMode="numeric"
+                            maxLength={12}
+                            value={row.identityNumber}
+                            onChange={(e) =>
+                              handleUpdateMemberRow(
+                                row.localKey,
+                                "identityNumber",
+                                e.target.value.replace(/\D/g, "").slice(0, 12)
+                              )
+                            }
+                            placeholder="Số CCCD 12 số (tùy chọn)"
+                            className="h-9 text-xs font-mono tabular-nums"
+                          />
+                          <Input
+                            inputMode="tel"
+                            value={row.phoneNumber}
+                            onChange={(e) =>
+                              handleUpdateMemberRow(row.localKey, "phoneNumber", e.target.value)
+                            }
+                            placeholder="Số điện thoại (tùy chọn)"
+                            className="h-9 text-xs tabular-nums"
+                          />
+                          <Input
+                            value={row.relationship}
+                            onChange={(e) =>
+                              handleUpdateMemberRow(row.localKey, "relationship", e.target.value)
+                            }
+                            placeholder="Quan hệ (vd: Bạn học, Anh/Em)"
+                            className="h-9 text-xs"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <DialogFooter className="gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setCreateOpen(false)}
+                  className="min-h-[42px]"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={submitting || availableRooms.length === 0}
+                  className="min-h-[42px] gap-1.5"
+                >
+                  {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {activateImmediately ? "Lập & Kích hoạt hợp đồng" : "Lưu bản nháp hợp đồng"}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Chi tiết Hợp đồng */}
+      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedDetail
+                ? `Chi tiết Hợp đồng ${selectedDetail.contractCode}`
+                : "Chi tiết Hợp đồng"}
+            </DialogTitle>
+            <DialogDescription>
+              Thông tin phòng, khách thuê đại diện, thành viên ở cùng và điều khoản tài chính.
+            </DialogDescription>
+          </DialogHeader>
+
+          {detailLoading ? (
+            <div className="py-12 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              Đang tải thông tin hợp đồng...
+            </div>
+          ) : selectedDetail ? (
+            <div className="space-y-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+                <div>
+                  <div className="font-bold text-base">
+                    Phòng {selectedDetail.room.roomNumber} · {selectedDetail.room.buildingName}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {selectedDetail.room.roomTypeLabel} · Sĩ số {selectedDetail.currentOccupants}/{selectedDetail.maxOccupants} người
+                  </div>
+                </div>
+                <Badge variant={getStatusBadgeVariant(selectedDetail.status)}>
+                  {selectedDetail.statusLabel}
+                </Badge>
+              </div>
+
+              {/* Tài chính */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="rounded-xl border border-border bg-muted/30 p-3">
+                  <div className="text-muted-foreground">Giá thuê tháng</div>
+                  <div className="font-bold text-sm text-foreground mt-0.5 tabular-nums">
+                    {formatVND(selectedDetail.monthlyRent)}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-border bg-muted/30 p-3">
+                  <div className="text-muted-foreground">Tiền đặt cọc</div>
+                  <div className="font-bold text-sm text-foreground mt-0.5 tabular-nums">
+                    {formatVND(selectedDetail.depositAmount)}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-border bg-muted/30 p-3 col-span-2 sm:col-span-1">
+                  <div className="text-muted-foreground">Số xe máy</div>
+                  <div className="font-bold text-sm text-foreground mt-0.5 tabular-nums">
+                    {selectedDetail.vehicleCount} xe
+                  </div>
+                </div>
+              </div>
+
+              {/* Thời hạn */}
+              <div className="rounded-xl border border-border p-3 text-xs space-y-1 tabular-nums">
+                <div className="font-semibold text-foreground">Thời hạn hợp đồng</div>
+                <div className="text-muted-foreground">
+                  Từ <strong>{formatDateVN(selectedDetail.startDate)}</strong> đến{" "}
+                  <strong>{formatDateVN(selectedDetail.endDate)}</strong>
+                </div>
+              </div>
+
+              {/* Đại diện */}
+              <div className="rounded-xl border border-border p-3 text-xs space-y-1">
+                <div className="font-semibold text-foreground">Khách thuê đại diện</div>
+                <div>
+                  <strong>{selectedDetail.representativeTenant.fullName}</strong> · CCCD:{" "}
+                  <span className="font-mono tabular-nums">
+                    {selectedDetail.representativeTenant.identityNumber}
+                  </span>
+                </div>
+                <div className="text-muted-foreground tabular-nums">
+                  SĐT: {selectedDetail.representativeTenant.phoneNumber}
+                  {selectedDetail.representativeTenant.email
+                    ? ` · ${selectedDetail.representativeTenant.email}`
+                    : ""}
+                </div>
+              </div>
+
+              {/* Thành viên ở cùng */}
+              <div className="space-y-2">
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Thành viên ở cùng ({selectedDetail.members.length})
+                </div>
+                {selectedDetail.members.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    Không có thành viên ở cùng.
+                  </p>
+                ) : (
+                  <div className="rounded-xl border border-border divide-y divide-border text-xs">
+                    {selectedDetail.members.map((m) => (
+                      <div key={m.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="font-semibold text-foreground">{m.fullName}</div>
+                          <div className="text-muted-foreground tabular-nums">
+                            {m.relationship ? `${m.relationship} · ` : ""}
+                            {m.identityNumber ? `CCCD: ${m.identityNumber}` : "Chưa cập nhật CCCD"}
+                            {m.phoneNumber ? ` · ${m.phoneNumber}` : ""}
+                          </div>
+                        </div>
+                        <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+                          Vào: {formatDateVN(m.joinedAt)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <DialogFooter className="gap-2 pt-2">
+                {selectedDetail.status === "DRAFT" && (
+                  <Button
+                    type="button"
+                    disabled={activatingId === selectedDetail.id}
+                    onClick={() => void handleActivateDraft(selectedDetail.id)}
+                    className="min-h-[42px] gap-1.5"
+                  >
+                    {activatingId === selectedDetail.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" />
+                    )}
+                    Kích hoạt hợp đồng ngay
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDetailOpen(false)}
+                  className="min-h-[42px]"
+                >
+                  Đóng
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </AppShell>
+  );
+}
+
+export default function ContractsPage() {
+  return (
+    <RoleGuard allowedRoles={["OWNER", "MANAGER"]}>
+      <React.Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-background">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          </div>
+        }
+      >
+        <ContractsContent />
+      </React.Suspense>
+    </RoleGuard>
+  );
+}

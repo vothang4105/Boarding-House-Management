@@ -1878,3 +1878,30 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 8.7s`, `Finished TypeScript in 10.5s`, `17/17` static pages bao gồm `/tenants`, `0 Errors`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-030.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 31:** Hồ sơ khách thuê, CCCD 12 số duy nhất (`BR-13`) và ảnh CCCD bảo mật Signed URL (`NFR-06`, `NOTE-06`) đã hoàn chỉnh 100%, sẵn sàng bước sang **Ngày 31 (Lập Hợp đồng Thuê phòng, Kiểm tra Sức chứa `BR-10` & Tự động chuyển trạng thái Phòng `OCCUPIED` — `FR-08`, `FR-12`, `BR-06`, `BR-12`)**.
+
+
+---
+
+## [DAY-031] - 2026-12-20: Lập Hợp đồng Thuê phòng, Ràng buộc Sức chứa Phòng (BR-10) & Tự động chuyển Trạng thái Phòng Đang thuê (FR-08, FR-12, BR-06, BR-12)
+
+- **Daily Plan:** [DAY-031.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-031.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 31)*
+- **Thực hiện:**
+  1. **Tầng Application Hợp đồng (`FR-08`, `FR-12`, `BR-10`, `BR-12`):**
+     - Xây dựng [ContractDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/DTOs/ContractDtos.cs), [IContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Interfaces/IContractService.cs) và [ContractValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Validators/ContractValidators.cs) kiểm tra phòng, đại diện (`BR-12`), `EndDate > StartDate`, giá thuê `> 0`, tiền cọc/số xe `>= 0` và thông tin thành viên ở cùng.
+  2. **Backend APIs Quản lý & Lập Hợp đồng (`/api/contracts`):**
+     - Triển khai [ContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ContractService.cs), đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs) và xây dựng [ContractsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ContractsController.cs):
+       - `GET /api/contracts` & `GET /api/contracts/{id}`: lọc theo Dãy, Phòng, Trạng thái, từ khóa và phân trang, cô lập nghiêm ngặt Manager theo `BR-14` (`403 Forbidden` khi truy cập dãy khác).
+       - `POST /api/contracts`: kiểm tra phòng khả dụng (`EMPTY`/`DEPOSITED`, chặn `409` nếu `OCCUPIED`/`MAINTENANCE`/đã có HĐ `ACTIVE`), cưỡng chế giới hạn sức chứa `1/2/4` (`400` với `ruleCode: "BR-10"`), chống trùng thành viên với đại diện (`BR-12`), tự sinh mã hợp đồng duy nhất `HD-{Room}-{YYYYMM}` (thêm hậu tố `-02`, `-03` nếu trùng), đồng bộ nguyên tử `Room.Status = OCCUPIED` khi `activateImmediately = true` (`FR-12`) và tự ghi `AuditLogs` bất biến (`NFR-11`).
+       - `POST /api/contracts/{id}/activate`: kích hoạt bản nháp `DRAFT` $\rightarrow$ `ACTIVE`, kiểm tra lại khả dụng phòng và đổi `Room.Status = OCCUPIED` trong cùng transaction.
+  3. **Frontend Màn hình Hợp đồng (`/contracts`):**
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`contractsApi`) và [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) thêm mục **Hợp đồng**.
+     - Xây dựng [contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/contracts/page.tsx): KPI tóm tắt 4 chỉ số, bộ lọc Dãy/Trạng thái/Tìm kiếm, bảng Desktop + thẻ Mobile `360px` (`NFR-08`), Dialog lập hợp đồng tự điền giá thuê + cọc 1 tháng (`BR-06`), gợi ý kỳ hạn `6`/`12` tháng, thêm/xóa thành viên có bộ đếm sĩ số `X / Y` tự khóa khi đủ sức chứa (`BR-10`), và Dialog xem chi tiết + kích hoạt bản nháp.
+  4. **Bộ Kiểm thử Tự động [ContractCreationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractCreationTests.cs) (`11` test cases):**
+     - Kiểm chứng lập hợp đồng kích hoạt ngay đổi phòng sang `OCCUPIED` & ghi `AuditLog INSERT` (`FR-08`, `FR-12`, `NFR-11`), lập `DRAFT` rồi kích hoạt sau, lập hợp đồng phòng `DEPOSITED`, cưỡng chế sức chứa `1/2/4` (`BR-10`), chặn phòng `OCCUPIED`/`MAINTENANCE` (`409`), chặn ngày/giá không hợp lệ (`400`), chặn thành viên trùng đại diện (`BR-12`), sinh mã HĐ có hậu tố `-02`, cô lập Manager chéo dãy (`403` – `BR-14`), kích hoạt trùng/phòng đã bị chiếm (`400`/`409`) và chặn vai trò `Tenant` (`403`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 103, Passed: 103, Failed: 0` — gồm `92` test cũ + `11` test cases Ngày 31).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 3.3s`, `Finished TypeScript in 2.3s`, `18/18` static pages bao gồm `/contracts`, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-031.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 32:** Lập hợp đồng thuê phòng, ràng buộc sức chứa `BR-10` và đồng bộ tự động `Room -> OCCUPIED` (`FR-08`, `FR-12`) đã hoàn chỉnh, sẵn sàng triển khai **Ngày 32 (Upload PDF Hợp đồng `<= 10MB` lên Private Storage & Cổng Tenant xem trực tiếp PDF Hợp đồng bằng `FilePreviewModal` — `FR-09`, `FR-14`, `NFR-06`, `NOTE-06`)**.

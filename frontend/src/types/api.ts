@@ -377,3 +377,115 @@ export interface TenantConflictErrorData {
   existingTenantId?: string;
   existingTenantName?: string;
 }
+
+// ==========================================
+// Module 2: Hợp đồng Thuê phòng (FR-08..FR-14, BR-06, BR-10, BR-12)
+// ==========================================
+
+export type ContractStatusCode = "DRAFT" | "ACTIVE" | "EXPIRED" | "TERMINATED";
+
+export interface ContractRoomSummary {
+  id: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  roomType: RoomTypeCode;
+  roomTypeLabel: string;
+  maxOccupants: number;
+  roomStatus: RoomStatusCode;
+}
+
+export interface ContractTenantSummary {
+  id: string;
+  fullName: string;
+  phoneNumber: string;
+  identityNumber: string;
+  email: string | null;
+}
+
+export interface ContractMemberItem {
+  id: string;
+  tenantId: string | null;
+  fullName: string;
+  identityNumber: string | null;
+  phoneNumber: string | null;
+  relationship: string | null;
+  joinedAt: string;
+}
+
+export interface ContractListItem {
+  id: string;
+  contractCode: string;
+  status: ContractStatusCode;
+  statusLabel: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  representativeTenantId: string;
+  representativeName: string;
+  representativePhone: string;
+  currentOccupants: number;
+  maxOccupants: number;
+  startDate: string;
+  endDate: string;
+  monthlyRent: number;
+  depositAmount: number;
+  vehicleCount: number;
+  hasSignedPdf: boolean;
+  createdAt: string;
+}
+
+export interface ContractDetail {
+  id: string;
+  contractCode: string;
+  status: ContractStatusCode;
+  statusLabel: string;
+  room: ContractRoomSummary;
+  representativeTenant: ContractTenantSummary;
+  currentOccupants: number;
+  maxOccupants: number;
+  startDate: string;
+  endDate: string;
+  actualEndDate: string | null;
+  monthlyRent: number;
+  depositAmount: number;
+  vehicleCount: number;
+  hasSignedPdf: boolean;
+  previousContractId: string | null;
+  terminationReason: string | null;
+  refundedDepositAmount: number | null;
+  members: ContractMemberItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContractListQueryParams {
+  buildingId?: string;
+  roomId?: string;
+  status?: ContractStatusCode | "";
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CreateContractMemberInput {
+  tenantId?: string | null;
+  fullName: string;
+  identityNumber?: string | null;
+  phoneNumber?: string | null;
+  relationship?: string | null;
+  joinedAt?: string | null;
+}
+
+export interface CreateContractRequest {
+  roomId: string;
+  representativeTenantId: string;
+  startDate: string;
+  endDate: string;
+  monthlyRent: number;
+  depositAmount: number;
+  vehicleCount: number;
+  activateImmediately: boolean;
+  members: CreateContractMemberInput[];
+}
