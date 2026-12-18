@@ -15,7 +15,7 @@
 | **`NOTE-03`** | **Tự động đăng xuất khi không thao tác (`Idle Session Timeout`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-04`** | **Mã hóa mật khẩu an toàn (`BCrypt` / `Argon2id`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-05`** | **Hiển thị trực tiếp các nhắc nhở trên màn hình (`On-Screen Reminders`)** | Giai đoạn 5 (Sprint 3) — **Ngày 48–50** *(và tích hợp sớm Sprint 1–2)* | ⏳ Chờ triển khai |
-| **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 45**) | 🔄 Đã tích hợp ảnh phòng (Ngày 29) & ảnh CCCD Signed URL 15p (Ngày 30) |
+| **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 45**) | 🔄 Hoàn tất Sprint 1: ảnh phòng (29), CCCD Signed URL (30) & PDF Hợp đồng (32) |
 
 ---
 
@@ -65,5 +65,5 @@
   - **Giai đoạn 4 (Sprint 2):** Ngày 36 (Xem ảnh công tơ điện), Ngày 45 (Xem trực tiếp **PDF Hóa đơn** trước khi in/tải).
   - **Giai đoạn 5 (Sprint 3):** Ngày 46–47 (Xem ảnh sự cố đính kèm trong Ticket).
 - **Quy cách triển khai:**
-  - Xây dựng component dùng chung **`FilePreviewModal`** (hỗ trợ xem trực tiếp PDF qua `iframe`/PDF viewer tích hợp và xem ảnh độ phân giải cao kèm zoom/chuyển ảnh trái-phải ngay trên màn hình hiện tại, không ép trình duyệt tự tải file về máy).
-  - Luôn đi kèm nút **"Tải xuống"** và **"Mở tab mới"** ở thanh công cụ của Modal; với tệp nhạy cảm (CCCD, Hợp đồng PDF) vẫn sử dụng **Signed URL thời hạn ngắn (15 phút)** từ Supabase Storage (`NFR-06`).
+  - **PDF (Hợp đồng PDF, Hóa đơn PDF):** Hiển thị **nhúng trực tiếp ngay trên màn hình hiện tại** (`<iframe>` tự động nạp khi mở trang/chi tiết hợp đồng, không ép người dùng phải bấm thêm nút mở modal hay tự tải file về máy), đi kèm thanh công cụ gọn phía trên gồm **"Toàn màn hình"**, **"Tải xuống"** và **"Mở tab mới"**.
+  - **Thư viện ảnh (Ảnh phòng, Ảnh CCCD, Ảnh công tơ, Ảnh sự cố):** Hỗ trợ xem độ phân giải cao kèm zoom/xoay/chuyển ảnh trái-phải qua component dùng chung **`FilePreviewModal`**; với tệp nhạy cảm (CCCD, Hợp đồng PDF) luôn sử dụng **Signed URL thời hạn ngắn (15 phút)** từ Supabase Storage (`NFR-06`).

@@ -11,20 +11,28 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
+  ExternalLink,
   Eye,
   FileCheck2,
   FileText,
   Loader2,
+  Maximize2,
   PlayCircle,
   Plus,
   RefreshCw,
   Search,
   Trash2,
+  Upload,
   UserPlus,
   Users,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import {
+  FilePreviewModal,
+  type PreviewFileItem,
+} from "@/components/common/FilePreviewModal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -39,6 +47,7 @@ import {
 import {
   buildingsApi,
   contractsApi,
+  resolveMediaUrl,
   roomsApi,
   tenantsApi,
 } from "@/lib/api-client";
@@ -138,6 +147,16 @@ function ContractsContent() {
   const [detailLoading, setDetailLoading] = React.useState(false);
   const [selectedDetail, setSelectedDetail] = React.useState<ContractDetail | null>(null);
   const [activatingId, setActivatingId] = React.useState<string | null>(null);
+
+  // Upload & Hiển thị trực tiếp PDF hợp đồng ngay trong Chi tiết + tùy chọn toàn màn hình
+  const [uploadingPdfId, setUploadingPdfId] = React.useState<string | null>(null);
+  const [openingPdfId, setOpeningPdfId] = React.useState<string | null>(null);
+  const [detailInlinePdfUrl, setDetailInlinePdfUrl] = React.useState<string | null>(null);
+  const [detailInlinePdfLoading, setDetailInlinePdfLoading] = React.useState(false);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
+  const [previewFiles, setPreviewFiles] = React.useState<PreviewFileItem[]>([]);
+  const pdfInputRef = React.useRef<HTMLInputElement | null>(null);
+  const pdfUploadTargetIdRef = React.useRef<string | null>(null);
 
   // Mốc ngày hiện tại tính trên client cho badge sắp hết hạn
   const [todayIso, setTodayIso] = React.useState("");
@@ -371,14 +390,33 @@ function ContractsContent() {
     }
   };
 
+  const loadDetailInlinePdf = React.useCallback(async (contractId: string) => {
+    setDetailInlinePdfLoading(true);
+    setDetailInlinePdfUrl(null);
+    try {
+      const pdfRes = await contractsApi.getPdfUrl(contractId);
+      if (pdfRes.success && pdfRes.data?.signedPdfUrl) {
+        setDetailInlinePdfUrl(resolveMediaUrl(pdfRes.data.signedPdfUrl));
+      }
+    } catch {
+      setDetailInlinePdfUrl(null);
+    } finally {
+      setDetailInlinePdfLoading(false);
+    }
+  }, []);
+
   const handleOpenDetail = async (contractId: string) => {
     setDetailOpen(true);
     setDetailLoading(true);
     setSelectedDetail(null);
+    setDetailInlinePdfUrl(null);
     try {
       const res = await contractsApi.getById(contractId);
       if (res.success && res.data) {
         setSelectedDetail(res.data);
+        if (res.data.hasSignedPdf) {
+          void loadDetailInlinePdf(res.data.id);
+        }
       }
     } catch (error) {
       if (axios.isAxiosError<ApiResponse<null>>(error)) {
@@ -411,6 +449,77 @@ function ContractsContent() {
       }
     } finally {
       setActivatingId(null);
+    }
+  };
+
+  const triggerPdfFilePicker = (contractId: string) => {
+    pdfUploadTargetIdRef.current = contractId;
+    pdfInputRef.current?.click();
+  };
+
+  const handlePdfInputChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    const targetContractId = pdfUploadTargetIdRef.current;
+    if (!file || !targetContractId) return;
+
+    const isPdfExt = file.name.toLowerCase().endsWith(".pdf");
+    const isPdfMime = !file.type || file.type === "application/pdf";
+    if (!isPdfExt || !isPdfMime) {
+      toast.error("Chỉ chấp nhận tệp hợp đồng định dạng PDF (.pdf).");
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Tệp PDF hợp đồng vượt quá giới hạn tối đa 10MB.");
+      return;
+    }
+
+    setUploadingPdfId(targetContractId);
+    try {
+      const res = await contractsApi.uploadPdf(targetContractId, file);
+      if (res.success) {
+        toast.success(res.message || "Đã tải lên bản PDF hợp đồng thành công.");
+        if (selectedDetail?.id === targetContractId) {
+          setSelectedDetail((prev) => (prev ? { ...prev, hasSignedPdf: true } : prev));
+          void loadDetailInlinePdf(targetContractId);
+        }
+        await loadContracts();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Tải lên PDF hợp đồng thất bại.");
+      } else {
+        toast.error("Tải lên PDF hợp đồng thất bại.");
+      }
+    } finally {
+      setUploadingPdfId(null);
+    }
+  };
+
+  const handleViewContractPdf = async (contractId: string, contractCode: string) => {
+    setOpeningPdfId(contractId);
+    try {
+      const res = await contractsApi.getPdfUrl(contractId);
+      if (res.success && res.data?.signedPdfUrl) {
+        setPreviewFiles([
+          {
+            id: contractId,
+            url: resolveMediaUrl(res.data.signedPdfUrl),
+            title: `Hợp đồng ${contractCode}`,
+            type: "pdf",
+          },
+        ]);
+        setPreviewOpen(true);
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể mở bản PDF hợp đồng.");
+      } else {
+        toast.error("Không thể mở bản PDF hợp đồng.");
+      }
+    } finally {
+      setOpeningPdfId(null);
     }
   };
 
@@ -449,14 +558,9 @@ function ContractsContent() {
       <div className="space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Hợp đồng Thuê phòng
-            </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Lập hợp đồng gắn khách đại diện, kiểm soát sức chứa theo loại phòng và đồng bộ trạng thái phòng tự động
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Hợp đồng Thuê phòng
+          </h1>
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -517,7 +621,7 @@ function ContractsContent() {
               <Calendar className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-xs text-muted-foreground">Sắp hết hạn (&le; 30 ngày)</div>
+              <div className="text-xs text-muted-foreground">Sắp hết hạn</div>
               <div className="text-xl font-bold tabular-nums">{expiringSoonCount}</div>
             </div>
           </div>
@@ -672,9 +776,18 @@ function ContractsContent() {
                         </td>
 
                         <td className="px-4 py-3.5">
-                          <Badge variant={getStatusBadgeVariant(contract.status)}>
-                            {contract.statusLabel}
-                          </Badge>
+                          <div className="flex flex-col items-start gap-1">
+                            <Badge variant={getStatusBadgeVariant(contract.status)}>
+                              {contract.statusLabel}
+                            </Badge>
+                            <span
+                              className={`text-[11px] font-medium ${
+                                contract.hasSignedPdf ? "text-emerald-600" : "text-muted-foreground"
+                              }`}
+                            >
+                              {contract.hasSignedPdf ? "Đã có PDF" : "Chưa có PDF"}
+                            </span>
+                          </div>
                         </td>
 
                         <td className="px-4 py-3.5">
@@ -695,6 +808,44 @@ function ContractsContent() {
                                 Kích hoạt
                               </Button>
                             )}
+
+                            {contract.hasSignedPdf && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={openingPdfId === contract.id}
+                                onClick={() =>
+                                  void handleViewContractPdf(contract.id, contract.contractCode)
+                                }
+                                className="h-8 gap-1 text-xs"
+                                title="Xem trực tiếp bản PDF hợp đồng"
+                              >
+                                {openingPdfId === contract.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <FileText className="h-3.5 w-3.5" />
+                                )}
+                                Xem PDF
+                              </Button>
+                            )}
+
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={uploadingPdfId === contract.id}
+                              onClick={() => triggerPdfFilePicker(contract.id)}
+                              className="h-8 gap-1 text-xs"
+                              title="Tải lên bản scan PDF hợp đồng đã ký (tối đa 10MB)"
+                            >
+                              {uploadingPdfId === contract.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Upload className="h-3.5 w-3.5" />
+                              )}
+                              PDF
+                            </Button>
 
                             <Button
                               type="button"
@@ -776,19 +927,53 @@ function ContractsContent() {
                       Xem chi tiết
                     </Button>
 
+                    {contract.hasSignedPdf ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={openingPdfId === contract.id}
+                        onClick={() =>
+                          void handleViewContractPdf(contract.id, contract.contractCode)
+                        }
+                        className="min-h-[44px] gap-1.5 text-xs"
+                      >
+                        {openingPdfId === contract.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <FileText className="h-3.5 w-3.5" />
+                        )}
+                        Xem PDF
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={uploadingPdfId === contract.id}
+                        onClick={() => triggerPdfFilePicker(contract.id)}
+                        className="min-h-[44px] gap-1.5 text-xs"
+                      >
+                        {uploadingPdfId === contract.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="h-3.5 w-3.5" />
+                        )}
+                        Tải PDF
+                      </Button>
+                    )}
+
                     {contract.status === "DRAFT" && (
                       <Button
                         type="button"
                         disabled={activatingId === contract.id}
                         onClick={() => void handleActivateDraft(contract.id)}
-                        className="min-h-[44px] gap-1.5 text-xs"
+                        className="min-h-[44px] gap-1.5 text-xs col-span-2"
                       >
                         {activatingId === contract.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <PlayCircle className="h-3.5 w-3.5" />
                         )}
-                        Kích hoạt
+                        Kích hoạt hợp đồng
                       </Button>
                     )}
                   </div>
@@ -836,10 +1021,8 @@ function ContractsContent() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-2xl max-h-[92vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Lập hợp đồng thuê phòng mới</DialogTitle>
-            <DialogDescription>
-              Chọn phòng khả dụng, khách thuê đại diện và danh sách người ở cùng trong giới hạn sức chứa của phòng.
-            </DialogDescription>
+            <DialogTitle>Lập hợp đồng mới</DialogTitle>
+            <DialogDescription className="sr-only">Biểu mẫu lập hợp đồng thuê phòng</DialogDescription>
           </DialogHeader>
 
           {loadingOptions ? (
@@ -852,7 +1035,7 @@ function ContractsContent() {
               {/* Chọn phòng */}
               <div className="space-y-2">
                 <label htmlFor="contract-room" className="text-sm font-semibold text-foreground">
-                  Phòng trọ khả dụng (Trống / Đặt cọc) *
+                  Phòng trọ *
                 </label>
                 {availableRooms.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">
@@ -973,7 +1156,7 @@ function ContractsContent() {
 
                 <div className="space-y-1.5">
                   <label htmlFor="contract-rent" className="text-sm font-medium text-foreground">
-                    Giá thuê tháng (VNĐ) *
+                    Giá thuê tháng *
                   </label>
                   <Input
                     id="contract-rent"
@@ -990,7 +1173,7 @@ function ContractsContent() {
 
                 <div className="space-y-1.5">
                   <label htmlFor="contract-deposit" className="text-sm font-medium text-foreground">
-                    Tiền đặt cọc (VNĐ) *
+                    Tiền đặt cọc *
                   </label>
                   <Input
                     id="contract-deposit"
@@ -1007,7 +1190,7 @@ function ContractsContent() {
 
                 <div className="space-y-1.5">
                   <label htmlFor="contract-vehicles" className="text-sm font-medium text-foreground">
-                    Số xe máy gửi (100.000₫/xe)
+                    Số xe máy
                   </label>
                   <Input
                     id="contract-vehicles"
@@ -1036,13 +1219,11 @@ function ContractsContent() {
               {/* Danh sách thành viên ở cùng */}
               <div className="space-y-2.5 pt-2 border-t border-border">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="text-sm font-semibold text-foreground">
-                      Người ở cùng (tùy chọn)
-                    </div>
-                    <div className="text-xs text-muted-foreground tabular-nums">
-                      Tổng sĩ số phòng: <strong>{totalOccupantsPreview} / {maxOccupantsAllowed}</strong> người (đã tính khách đại diện)
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-foreground">Người ở cùng</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {totalOccupantsPreview}/{maxOccupantsAllowed} người
+                    </span>
                   </div>
                   <Button
                     type="button"
@@ -1057,11 +1238,7 @@ function ContractsContent() {
                   </Button>
                 </div>
 
-                {memberRows.length === 0 ? (
-                  <p className="text-xs text-muted-foreground italic">
-                    Chưa có thành viên ở cùng (chỉ mình khách đại diện lưu trú).
-                  </p>
-                ) : (
+                {memberRows.length > 0 && (
                   <div className="space-y-2.5">
                     {memberRows.map((row, idx) => (
                       <div
@@ -1089,7 +1266,7 @@ function ContractsContent() {
                             onChange={(e) =>
                               handleUpdateMemberRow(row.localKey, "fullName", e.target.value)
                             }
-                            placeholder="Họ và tên thành viên *"
+                            placeholder="Họ và tên *"
                             className="h-9 text-xs"
                           />
                           <Input
@@ -1103,7 +1280,7 @@ function ContractsContent() {
                                 e.target.value.replace(/\D/g, "").slice(0, 12)
                               )
                             }
-                            placeholder="Số CCCD 12 số (tùy chọn)"
+                            placeholder="Số CCCD"
                             className="h-9 text-xs font-mono tabular-nums"
                           />
                           <Input
@@ -1112,7 +1289,7 @@ function ContractsContent() {
                             onChange={(e) =>
                               handleUpdateMemberRow(row.localKey, "phoneNumber", e.target.value)
                             }
-                            placeholder="Số điện thoại (tùy chọn)"
+                            placeholder="Số điện thoại"
                             className="h-9 text-xs tabular-nums"
                           />
                           <Input
@@ -1120,7 +1297,7 @@ function ContractsContent() {
                             onChange={(e) =>
                               handleUpdateMemberRow(row.localKey, "relationship", e.target.value)
                             }
-                            placeholder="Quan hệ (vd: Bạn học, Anh/Em)"
+                            placeholder="Quan hệ"
                             className="h-9 text-xs"
                           />
                         </div>
@@ -1153,18 +1330,16 @@ function ContractsContent() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog Chi tiết Hợp đồng */}
+      {/* Dialog Chi tiết Hợp đồng (tự hiển thị PDF trực tiếp nếu đã tải lên) */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-h-[92vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedDetail
-                ? `Chi tiết Hợp đồng ${selectedDetail.contractCode}`
-                : "Chi tiết Hợp đồng"}
+                ? `Hợp đồng ${selectedDetail.contractCode}`
+                : "Chi tiết hợp đồng"}
             </DialogTitle>
-            <DialogDescription>
-              Thông tin phòng, khách thuê đại diện, thành viên ở cùng và điều khoản tài chính.
-            </DialogDescription>
+            <DialogDescription className="sr-only">Chi tiết hợp đồng thuê phòng</DialogDescription>
           </DialogHeader>
 
           {detailLoading ? (
@@ -1266,6 +1441,102 @@ function ContractsContent() {
                 )}
               </div>
 
+              {/* Bản PDF hợp đồng — hiển thị trực tiếp */}
+              <div className="rounded-xl border border-border overflow-hidden bg-background">
+                <div className="px-3.5 py-2.5 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="font-semibold text-foreground">
+                    {selectedDetail.hasSignedPdf
+                      ? `Hợp đồng ${selectedDetail.contractCode}.pdf`
+                      : "Chưa có tệp PDF"}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {selectedDetail.hasSignedPdf && detailInlinePdfUrl && (
+                      <>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setPreviewFiles([
+                              {
+                                id: selectedDetail.id,
+                                url: detailInlinePdfUrl,
+                                title: `Hợp đồng ${selectedDetail.contractCode}`,
+                                type: "pdf",
+                              },
+                            ]);
+                            setPreviewOpen(true);
+                          }}
+                          className="h-8 gap-1 text-xs"
+                        >
+                          <Maximize2 className="h-3.5 w-3.5" />
+                          Toàn màn hình
+                        </Button>
+                        <a
+                          href={detailInlinePdfUrl}
+                          download={`${selectedDetail.contractCode}.pdf`}
+                          className="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-background px-2.5 text-xs font-medium hover:bg-accent"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Tải xuống
+                        </a>
+                        <a
+                          href={detailInlinePdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-background px-2.5 text-xs font-medium hover:bg-accent"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Tab mới
+                        </a>
+                      </>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={uploadingPdfId === selectedDetail.id}
+                      onClick={() => triggerPdfFilePicker(selectedDetail.id)}
+                      className="h-8 gap-1 text-xs"
+                    >
+                      {uploadingPdfId === selectedDetail.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5" />
+                      )}
+                      {selectedDetail.hasSignedPdf ? "Thay PDF" : "Tải lên PDF"}
+                    </Button>
+                  </div>
+                </div>
+
+                {selectedDetail.hasSignedPdf && (
+                  detailInlinePdfLoading ? (
+                    <div className="h-[400px] flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
+                      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                      Đang tải bản PDF hợp đồng...
+                    </div>
+                  ) : detailInlinePdfUrl ? (
+                    <iframe
+                      src={detailInlinePdfUrl}
+                      title={`Hợp đồng PDF ${selectedDetail.contractCode}`}
+                      className="w-full h-[460px] border-0 bg-white"
+                    />
+                  ) : (
+                    <div className="py-8 text-center text-xs text-muted-foreground space-y-2">
+                      <p>Không thể tải bản xem trước PDF lúc này.</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void loadDetailInlinePdf(selectedDetail.id)}
+                      >
+                        Thử tải lại
+                      </Button>
+                    </div>
+                  )
+                )}
+              </div>
+
               <DialogFooter className="gap-2 pt-2">
                 {selectedDetail.status === "DRAFT" && (
                   <Button
@@ -1295,6 +1566,23 @@ function ContractsContent() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      {/* Input ẩn phục vụ chọn file PDF hợp đồng (tối đa 10MB) */}
+      <input
+        ref={pdfInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        onChange={(e) => void handlePdfInputChange(e)}
+        className="hidden"
+      />
+
+      {/* Trình xem trực tiếp PDF Hợp đồng bằng Signed URL 15 phút */}
+      <FilePreviewModal
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        files={previewFiles}
+        initialIndex={0}
+      />
     </AppShell>
   );
 }

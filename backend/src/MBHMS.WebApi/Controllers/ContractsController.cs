@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MBHMS.WebApi.Controllers;
 
-[Authorize(Policy = "OwnerOrManager")]
+[Authorize]
 public class ContractsController : BaseApiController
 {
     private readonly IContractService _contractService;
@@ -17,7 +17,8 @@ public class ContractsController : BaseApiController
     }
 
     /// <summary>
-    /// Lấy danh sách hợp đồng thuê phòng có lọc và phân trang (FR-08, BR-14).
+    /// Lấy danh sách hợp đồng thuê phòng có lọc và phân trang (FR-08, FR-14, BR-14).
+    /// Owner xem tất cả, Manager chỉ xem dãy được phân công, Tenant chỉ đọc hợp đồng của mình.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<PagedResponse<ContractListItemDto>>), StatusCodes.Status200OK)]
@@ -49,7 +50,7 @@ public class ContractsController : BaseApiController
     }
 
     /// <summary>
-    /// Lấy chi tiết hợp đồng thuê phòng kèm danh sách thành viên ở cùng (FR-08, BR-14).
+    /// Lấy chi tiết hợp đồng thuê phòng kèm danh sách thành viên ở cùng (FR-08, FR-14, BR-14).
     /// </summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(ApiResponse<ContractDetailDto>), StatusCodes.Status200OK)]
@@ -65,6 +66,7 @@ public class ContractsController : BaseApiController
     /// Lập hợp đồng thuê phòng mới, kiểm tra sức chứa phòng và tự động chuyển trạng thái phòng Đang thuê (FR-08, FR-12, BR-10, BR-12).
     /// </summary>
     [HttpPost]
+    [Authorize(Policy = "OwnerOrManager")]
     [ProducesResponseType(typeof(ApiResponse<ContractDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
@@ -89,6 +91,7 @@ public class ContractsController : BaseApiController
     /// Kích hoạt hợp đồng đang ở trạng thái Bản nháp và tự động chuyển phòng sang Đang thuê (FR-12).
     /// </summary>
     [HttpPost("{id:guid}/activate")]
+    [Authorize(Policy = "OwnerOrManager")]
     [ProducesResponseType(typeof(ApiResponse<ContractDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
@@ -100,5 +103,53 @@ public class ContractsController : BaseApiController
         return Ok(ApiResponse<ContractDetailDto>.SuccessResult(
             activated,
             $"Đã kích hoạt hợp đồng {activated.ContractCode}. Phòng {activated.Room.RoomNumber} đã chuyển sang Đang thuê."));
+    }
+
+    /// <summary>
+    /// Tải lên bản scan PDF hợp đồng đã ký (tối đa 10MB) vào Private Bucket private-documents (FR-09, NFR-06, NFR-11).
+    /// </summary>
+    [HttpPost("{id:guid}/upload-pdf")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [RequestSizeLimit(12_000_000)]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(ApiResponse<ContractPdfStatusDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UploadContractPdf(
+        Guid id,
+        [FromForm] IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        await using var stream = file?.OpenReadStream();
+        var uploadItem = file is not null && stream is not null
+            ? new ContractPdfUploadItem
+            {
+                FileName = file.FileName,
+                ContentType = file.ContentType,
+                Length = file.Length,
+                Content = stream
+            }
+            : new ContractPdfUploadItem();
+
+        var result = await _contractService.UploadContractPdfAsync(id, uploadItem, cancellationToken);
+        return Ok(ApiResponse<ContractPdfStatusDto>.SuccessResult(
+            result,
+            $"Đã tải lên bản PDF hợp đồng {result.ContractCode} thành công."));
+    }
+
+    /// <summary>
+    /// Lấy Signed URL thời hạn ngắn (15 phút) để xem trực tiếp bản PDF hợp đồng đã ký (FR-09, FR-14, NFR-06, NOTE-06).
+    /// </summary>
+    [HttpGet("{id:guid}/pdf-url")]
+    [ProducesResponseType(typeof(ApiResponse<ContractPdfSignedUrlDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetContractPdfUrl(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _contractService.GetContractPdfSignedUrlAsync(id, cancellationToken);
+        return Ok(ApiResponse<ContractPdfSignedUrlDto>.SuccessResult(
+            result,
+            "Tạo liên kết bảo mật xem bản PDF hợp đồng thành công."));
     }
 }

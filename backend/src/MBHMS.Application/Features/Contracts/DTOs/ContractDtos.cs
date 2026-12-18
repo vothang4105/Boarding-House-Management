@@ -113,3 +113,26 @@ public class CreateContractRequestDto
     public bool ActivateImmediately { get; set; } = true;
     public List<CreateContractMemberInputDto> Members { get; set; } = new();
 }
+
+public class ContractPdfUploadItem
+{
+    public string FileName { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
+    public long Length { get; set; }
+    public Stream Content { get; set; } = Stream.Null;
+}
+
+public class ContractPdfStatusDto
+{
+    public Guid ContractId { get; set; }
+    public string ContractCode { get; set; } = string.Empty;
+    public bool HasSignedPdf { get; set; }
+}
+
+public class ContractPdfSignedUrlDto
+{
+    public Guid ContractId { get; set; }
+    public string ContractCode { get; set; } = string.Empty;
+    public string SignedPdfUrl { get; set; } = string.Empty;
+    public int ExpiresInSeconds { get; set; }
+}

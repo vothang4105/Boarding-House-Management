@@ -9,6 +9,7 @@ using MBHMS.Infrastructure.Persistence;
 using MBHMS.Infrastructure.Persistence.Interceptors;
 using MBHMS.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 using ValidationException = MBHMS.Domain.Exceptions.ValidationException;
 
@@ -48,9 +49,28 @@ public class ContractCreationTests
         return new AppDbContext(options, auditableInterceptor, currentUser, auditLogInterceptor);
     }
 
+    private sealed class StubStorageService : IStorageService
+    {
+        public Task<string> UploadPublicFileAsync(string bucketName, string fileName, Stream content, string contentType, CancellationToken cancellationToken = default)
+            => Task.FromResult(fileName);
+        public Task<string> UploadPrivateFileAsync(string bucketName, string fileName, Stream content, string contentType, CancellationToken cancellationToken = default)
+            => Task.FromResult(fileName);
+        public Task<string> GetSignedUrlAsync(string bucketName, string fileName, int expirySeconds = 900, CancellationToken cancellationToken = default)
+            => Task.FromResult($"https://demo.supabase.co/storage/v1/object/sign/{bucketName}/{fileName}");
+        public Task DeleteFileAsync(string bucketName, string fileName, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+    }
+
     private static ContractService CreateService(AppDbContext db, ICurrentUserService currentUser)
     {
-        return new ContractService(db, currentUser, new CreateContractRequestValidator());
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Supabase:Storage:PrivateDocumentsBucket"] = "private-documents"
+            })
+            .Build();
+
+        return new ContractService(db, currentUser, new StubStorageService(), config, new CreateContractRequestValidator());
     }
 
     private sealed record SeededData(
@@ -622,6 +642,14 @@ public class ContractCreationTests
         var service = CreateService(db, tenantUser);
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
-            service.GetContractsAsync(new ContractListQueryDto()));
+            service.CreateContractAsync(new CreateContractRequestDto
+            {
+                RoomId = Guid.NewGuid(),
+                RepresentativeTenantId = Guid.NewGuid(),
+                StartDate = new DateOnly(2026, 12, 20),
+                EndDate = new DateOnly(2027, 12, 20),
+                MonthlyRent = 2500000,
+                DepositAmount = 2500000
+            }));
     }
 }

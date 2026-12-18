@@ -20,4 +20,13 @@ public interface IContractService
     Task<ContractDetailDto> ActivateContractAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    Task<ContractPdfStatusDto> UploadContractPdfAsync(
+        Guid id,
+        ContractPdfUploadItem file,
+        CancellationToken cancellationToken = default);
+
+    Task<ContractPdfSignedUrlDto> GetContractPdfSignedUrlAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

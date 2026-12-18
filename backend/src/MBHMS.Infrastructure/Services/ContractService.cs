@@ -4,27 +4,37 @@ using MBHMS.Application.Common.Interfaces;
 using MBHMS.Application.Common.Models;
 using MBHMS.Application.Features.Contracts.DTOs;
 using MBHMS.Application.Features.Contracts.Interfaces;
+using MBHMS.Domain.Constants;
 using MBHMS.Domain.Entities;
 using MBHMS.Domain.Enums;
 using MBHMS.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using ValidationException = MBHMS.Domain.Exceptions.ValidationException;
 
 namespace MBHMS.Infrastructure.Services;
 
 public class ContractService : IContractService
 {
+    private const string DefaultPrivateDocumentsBucket = "private-documents";
+
     private readonly IApplicationDbContext _dbContext;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IStorageService _storageService;
+    private readonly IConfiguration _configuration;
     private readonly IValidator<CreateContractRequestDto> _createValidator;
 
     public ContractService(
         IApplicationDbContext dbContext,
         ICurrentUserService currentUserService,
+        IStorageService storageService,
+        IConfiguration configuration,
         IValidator<CreateContractRequestDto> createValidator)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
+        _storageService = storageService;
+        _configuration = configuration;
         _createValidator = createValidator;
     }
 
@@ -32,7 +42,7 @@ public class ContractService : IContractService
         ContractListQueryDto query,
         CancellationToken cancellationToken = default)
     {
-        EnsureOwnerOrManager();
+        EnsureAuthenticatedRole();
 
         var page = query.Page < 1 ? 1 : query.Page;
         var pageSize = query.PageSize switch
@@ -114,7 +124,7 @@ public class ContractService : IContractService
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        EnsureOwnerOrManager();
+        EnsureAuthenticatedRole();
 
         var contract = await _dbContext.Contracts
             .IgnoreQueryFilters()
@@ -131,7 +141,7 @@ public class ContractService : IContractService
             throw new NotFoundException("Hợp đồng", id);
         }
 
-        EnsureBuildingScope(contract.Room.BuildingId);
+        EnsureContractReadScope(contract);
 
         return MapToDetailDto(contract);
     }
@@ -257,6 +267,103 @@ public class ContractService : IContractService
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return MapToDetailDto(contract);
+    }
+
+    public async Task<ContractPdfStatusDto> UploadContractPdfAsync(
+        Guid id,
+        ContractPdfUploadItem file,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureOwnerOrManager();
+        ValidateContractPdfFile(file);
+
+        var contract = await _dbContext.Contracts
+            .IgnoreQueryFilters()
+            .Where(c => !c.IsDeleted && c.Id == id)
+            .Include(c => c.Room)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (contract is null)
+        {
+            throw new NotFoundException("Hợp đồng", id);
+        }
+
+        EnsureBuildingScope(contract.Room.BuildingId);
+
+        var privateBucket = GetPrivateDocumentsBucket();
+        var safeCode = Regex.Replace(contract.ContractCode.Trim(), @"[^A-Za-z0-9\-_]", string.Empty);
+        if (string.IsNullOrWhiteSpace(safeCode))
+        {
+            safeCode = contract.Id.ToString("N");
+        }
+
+        var objectKey = $"contracts/{safeCode}/{Guid.NewGuid():N}.pdf";
+        var storedKey = await _storageService.UploadPrivateFileAsync(
+            privateBucket,
+            objectKey,
+            file.Content,
+            "application/pdf",
+            cancellationToken);
+
+        var previousKey = contract.SignedPdfKey;
+        contract.SignedPdfKey = storedKey;
+
+        // Tự kích hoạt AuditLogSaveChangesInterceptor ghi UPDATE bất biến cho Contracts (NFR-11)
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(previousKey))
+        {
+            await _storageService.DeleteFileAsync(privateBucket, previousKey, cancellationToken);
+        }
+
+        return new ContractPdfStatusDto
+        {
+            ContractId = contract.Id,
+            ContractCode = contract.ContractCode,
+            HasSignedPdf = true
+        };
+    }
+
+    public async Task<ContractPdfSignedUrlDto> GetContractPdfSignedUrlAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticatedRole();
+
+        var contract = await _dbContext.Contracts
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(c => !c.IsDeleted && c.Id == id)
+            .Include(c => c.Room)
+            .Include(c => c.RepresentativeTenant)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (contract is null)
+        {
+            throw new NotFoundException("Hợp đồng", id);
+        }
+
+        EnsureContractReadScope(contract);
+
+        if (string.IsNullOrWhiteSpace(contract.SignedPdfKey))
+        {
+            throw new NotFoundException("Hợp đồng này chưa được tải lên bản scan PDF đã ký.");
+        }
+
+        var expirySeconds = BusinessRulesConstants.DefaultSignedUrlExpirySeconds;
+        var signedUrl = await _storageService.GetSignedUrlAsync(
+            GetPrivateDocumentsBucket(),
+            contract.SignedPdfKey,
+            expirySeconds,
+            cancellationToken);
+
+        return new ContractPdfSignedUrlDto
+        {
+            ContractId = contract.Id,
+            ContractCode = contract.ContractCode,
+            SignedPdfUrl = signedUrl,
+            ExpiresInSeconds = expirySeconds
+        };
     }
 
     private async Task EnsureRoomAvailableForContractAsync(
@@ -394,12 +501,85 @@ public class ContractService : IContractService
         }
     }
 
+    private void EnsureAuthenticatedRole()
+    {
+        if (!_currentUserService.IsOwner && !_currentUserService.IsManager && !_currentUserService.IsTenant)
+        {
+            throw new ForbiddenAccessException("Bạn không có quyền xem thông tin hợp đồng thuê phòng.");
+        }
+    }
+
     private void EnsureOwnerOrManager()
     {
         if (!_currentUserService.IsOwner && !_currentUserService.IsManager)
         {
             throw new ForbiddenAccessException("Bạn không có quyền thao tác quản lý hợp đồng thuê phòng.");
         }
+    }
+
+    private void EnsureContractReadScope(Contract contract)
+    {
+        if (_currentUserService.IsOwner)
+        {
+            return;
+        }
+
+        if (_currentUserService.IsManager)
+        {
+            if (_currentUserService.AssignedBuildingIds.Contains(contract.Room.BuildingId))
+            {
+                return;
+            }
+
+            throw new ForbiddenAccessException("Bạn không có quyền xem hợp đồng thuộc dãy trọ khác.");
+        }
+
+        if (_currentUserService.IsTenant)
+        {
+            if (contract.RepresentativeTenant is not null
+                && contract.RepresentativeTenant.UserId.HasValue
+                && _currentUserService.UserId.HasValue
+                && contract.RepresentativeTenant.UserId.Value == _currentUserService.UserId.Value)
+            {
+                return;
+            }
+
+            throw new ForbiddenAccessException("Bạn chỉ được phép xem hợp đồng thuê phòng của chính mình.");
+        }
+
+        throw new ForbiddenAccessException("Bạn không có quyền xem thông tin hợp đồng này.");
+    }
+
+    private static void ValidateContractPdfFile(ContractPdfUploadItem? file)
+    {
+        if (file is null || file.Length <= 0)
+        {
+            throw new BusinessRuleException("FR-09", "Vui lòng chọn tệp hợp đồng PDF hợp lệ để tải lên.");
+        }
+
+        if (file.Length > BusinessRulesConstants.MaxContractPdfSizeBytes)
+        {
+            throw new BusinessRuleException(
+                "FR-09",
+                $"Tệp PDF \"{file.FileName}\" vượt quá giới hạn tối đa 10MB.");
+        }
+
+        var ext = Path.GetExtension(file.FileName);
+        var isPdfExt = string.Equals(ext, ".pdf", StringComparison.OrdinalIgnoreCase);
+        var isPdfMime = string.Equals(file.ContentType?.Trim(), "application/pdf", StringComparison.OrdinalIgnoreCase);
+
+        if (!isPdfExt || !isPdfMime)
+        {
+            throw new BusinessRuleException(
+                "FR-09",
+                $"Tệp \"{file.FileName}\" không hợp lệ. Chỉ chấp nhận tệp định dạng PDF (.pdf).");
+        }
+    }
+
+    private string GetPrivateDocumentsBucket()
+    {
+        var configured = _configuration["Supabase:Storage:PrivateDocumentsBucket"];
+        return string.IsNullOrWhiteSpace(configured) ? DefaultPrivateDocumentsBucket : configured.Trim();
     }
 
     private void EnsureBuildingScope(Guid buildingId)

@@ -8,6 +8,8 @@ import type {
   ContractDetail,
   ContractListItem,
   ContractListQueryParams,
+  ContractPdfSignedUrlResponse,
+  ContractPdfStatus,
   CreateBuildingRequest,
   CreateContractRequest,
   CreateManagerRequest,
@@ -450,6 +452,28 @@ export const contractsApi = {
 
   async activate(id: string): Promise<ApiResponse<ContractDetail>> {
     const response = await apiClient.post<ApiResponse<ContractDetail>>(`/contracts/${id}/activate`, {});
+    return response.data;
+  },
+
+  async uploadPdf(contractId: string, file: File): Promise<ApiResponse<ContractPdfStatus>> {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await apiClient.post<ApiResponse<ContractPdfStatus>>(
+      `/contracts/${contractId}/upload-pdf`,
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 30000,
+      }
+    );
+    return response.data;
+  },
+
+  async getPdfUrl(contractId: string): Promise<ApiResponse<ContractPdfSignedUrlResponse>> {
+    const response = await apiClient.get<ApiResponse<ContractPdfSignedUrlResponse>>(
+      `/contracts/${contractId}/pdf-url`
+    );
     return response.data;
   },
 };

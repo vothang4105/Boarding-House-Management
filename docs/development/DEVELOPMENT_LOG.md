@@ -1905,3 +1905,30 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 3.3s`, `Finished TypeScript in 2.3s`, `18/18` static pages bao gồm `/contracts`, `0 Errors`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-031.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 32:** Lập hợp đồng thuê phòng, ràng buộc sức chứa `BR-10` và đồng bộ tự động `Room -> OCCUPIED` (`FR-08`, `FR-12`) đã hoàn chỉnh, sẵn sàng triển khai **Ngày 32 (Upload PDF Hợp đồng `<= 10MB` lên Private Storage & Cổng Tenant xem trực tiếp PDF Hợp đồng bằng `FilePreviewModal` — `FR-09`, `FR-14`, `NFR-06`, `NOTE-06`)**.
+
+
+---
+
+## [DAY-032] - 2026-12-21: Upload File PDF Hợp đồng (<= 10MB) Private Storage & Cổng Khách thuê Xem Hợp đồng Chỉ đọc + Xem PDF Trực tiếp (FR-09, FR-14, NFR-06, NOTE-06)
+
+- **Daily Plan:** [DAY-032.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-032.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 32)*
+- **Thực hiện:**
+  1. **Mở rộng Hằng số & Backend APIs PDF Hợp đồng + Quyền Đọc Tenant (`FR-09`, `FR-14`, `NFR-05`, `NFR-06`, `NFR-11`):**
+     - Bổ sung `MaxContractPdfSizeBytes = 10MB` vào [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Mở rộng [ContractDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/DTOs/ContractDtos.cs), [IContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Interfaces/IContractService.cs), [ContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ContractService.cs) và [ContractsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ContractsController.cs):
+       - `POST /api/contracts/{id}/upload-pdf` (`OwnerOrManager`): kiểm tra `.pdf`, MIME `application/pdf`, dung lượng `<= 10MB`, lưu vào Private Bucket `private-documents` (`contracts/{ContractCode}/{guid}.pdf`), chỉ lưu object key nội bộ `SignedPdfKey`, tự sinh `AuditLog UPDATE` (`NFR-11`) và xóa tệp cũ khi cập nhật đè.
+       - `GET /api/contracts/{id}/pdf-url` (`Owner`, `Manager` đúng dãy, `Tenant` chính chủ): cấp Signed URL hiệu lực `900` giây (`15` phút – `NFR-06`), chặn `403` nếu sai phạm vi/khách khác và `404` nếu chưa tải PDF.
+       - Mở quyền chỉ đọc (`FR-14`) cho `Tenant` trên `GET /api/contracts` & `GET /api/contracts/{id}` (khóa cứng theo `RepresentativeTenant.UserId == CurrentUserId`, chặn `403` toàn bộ thao tác ghi).
+  2. **Frontend Tích hợp PDF Inline Viewer (`NOTE-06`) & Cổng Khách thuê:**
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`uploadPdf`, `getPdfUrl`) và [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) thêm mục **Hợp đồng của tôi** (`/my-contracts`).
+     - Nâng cấp [contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/contracts/page.tsx) bổ sung trạng thái PDF, tải tệp `.pdf <= 10MB` và xem trực tiếp PDF qua **`FilePreviewModal`** (`type: "pdf"`).
+     - Xây dựng [my-contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-contracts/page.tsx) (chỉ đọc cho `TENANT`: danh sách + chi tiết hợp đồng, thành viên ở cùng, 1 chạm xem trực tiếp PDF qua Signed URL 15 phút) và nâng cấp [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx) sử dụng dữ liệu hợp đồng thật (gỡ sạch dữ liệu mock & mã nội bộ).
+  3. **Bộ Kiểm thử Tự động [ContractPdfAndTenantReadTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractPdfAndTenantReadTests.cs) (`10` test cases) & cập nhật [ContractCreationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractCreationTests.cs):**
+     - Kiểm chứng upload `.pdf` vào `private-documents` + ghi `AuditLog UPDATE` + xóa key cũ, chặn sai MIME/đuôi & `> 10MB`, chặn Manager chéo dãy & Tenant upload (`403`), cấp Signed URL `900s` cho Owner/Manager/Tenant chính chủ, `404` khi chưa có PDF, chặn Tenant đọc hợp đồng/PDF người khác (`403`) và chặn Tenant kích hoạt hợp đồng (`403`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 113, Passed: 113, Failed: 0` — gồm `103` test cũ + `10` test cases Ngày 32).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 9.2s`, `Finished TypeScript in 13.2s`, `19/19` static pages bao gồm `/my-contracts`, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-032.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 33:** Hoàn tất lưu trữ/xem trực tiếp PDF Hợp đồng (`FR-09`, `FR-14`, `NFR-06`, `NOTE-06` toàn bộ mốc Sprint 1), sẵn sàng bước sang **Ngày 33 (Gia hạn Hợp đồng nối tiếp & Chấm dứt Hợp đồng trước hạn phạt 50% cọc khi báo `< 30` ngày — `FR-10`, `FR-11`, `BR-11`)**.

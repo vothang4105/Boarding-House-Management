@@ -489,3 +489,16 @@ export interface CreateContractRequest {
   activateImmediately: boolean;
   members: CreateContractMemberInput[];
 }
+
+export interface ContractPdfStatus {
+  contractId: string;
+  contractCode: string;
+  hasSignedPdf: boolean;
+}
+
+export interface ContractPdfSignedUrlResponse {
+  contractId: string;
+  contractCode: string;
+  signedPdfUrl: string;
+  expiresInSeconds: number;
+}
