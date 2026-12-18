@@ -1848,3 +1848,33 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 7.0s`, `Finished TypeScript in 5.1s`, `16/16` static pages, `0 Errors`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-029.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 30 & Mốc Checkpoint 1 Sprint 1:** Hoàn tất trọn vẹn **Module 8 (`FR-44`–`FR-48`)** và **Module 1 (`FR-01`–`FR-06`)** cùng `NOTE-01`–`NOTE-04` + lõi `NOTE-06`; sẵn sàng bước sang **Ngày 30 (Hồ sơ Khách thuê, CCCD duy nhất `BR-13` & Ảnh CCCD Signed URL `NFR-06` — `FR-07`)**.
+
+
+---
+
+## [DAY-030] - 2026-12-19: Quản lý Hồ sơ Khách thuê, Ràng buộc CCCD 12 số Duy nhất (BR-13) & Ảnh CCCD Signed URL (FR-07, NFR-06, NOTE-06)
+
+- **Daily Plan:** [DAY-030.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-030.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 30)*
+- **Thực hiện:**
+  1. **Mở rộng Ngoại lệ Xung đột & Hợp đồng Application (`FR-07`, `BR-13`, `NFR-06`):**
+     - Bổ sung `MaxIdCardImageSizeBytes = 5MB` vào [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Nâng cấp [ConflictException.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Exceptions/ConflictException.cs) và [GlobalExceptionHandler.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Middlewares/GlobalExceptionHandler.cs) hỗ trợ `Details` đính kèm `existingTenantId` & `existingTenantName` cùng `ruleCode: "BR-13"` khi trả HTTP `409 Conflict`.
+     - Xây dựng [TenantDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tenants/DTOs/TenantDtos.cs), [ITenantService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tenants/Interfaces/ITenantService.cs) và [TenantValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tenants/Validators/TenantValidators.cs) (ràng buộc chặt CCCD đúng 12 chữ số `^\d{12}$`, SĐT chuẩn Việt Nam, Email & Ngày sinh hợp lệ).
+  2. **Backend APIs Hồ sơ Khách thuê & Private CCCD Signed URL (`/api/tenants`):**
+     - Triển khai [TenantService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/TenantService.cs), đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs) và xây dựng [TenantsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/TenantsController.cs):
+       - `GET /api/tenants` (phân trang, tìm kiếm, lọc theo dãy & trạng thái tài khoản; cô lập Manager theo `BR-14` dựa trên tập dãy thực bằng `IgnoreQueryFilters()` tránh rò rỉ scope).
+       - `GET /api/tenants/{id}`, `POST /api/tenants`, `PUT /api/tenants/{id}`: kiểm tra trùng CCCD toàn hệ thống bằng `IgnoreQueryFilters()` (`409 Conflict` kèm `existingTenantId`), chặn Manager thao tác khách thuộc dãy khác (`403 Forbidden`).
+       - `POST /api/tenants/{id}/id-card`: kiểm tra `JPG/PNG/WEBP <= 5MB`, lưu vào private bucket `private-documents` qua `IStorageService.UploadPrivateFileAsync`, chỉ lưu object key nội bộ và xóa ảnh cũ khi cập nhật đè.
+       - `GET /api/tenants/{id}/id-card-url`: kiểm tra `BR-14` (`403`), trả `404` nếu chưa có ảnh, cấp Signed URL hạn `900` giây (`15` phút – `NFR-06`).
+  3. **Frontend Màn hình Quản lý Khách thuê (`/tenants`) & Tích hợp `FilePreviewModal` (`NOTE-06`):**
+     - Cập nhật [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`tenantsApi`) và [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) thêm mục **Khách thuê**.
+     - Xây dựng [tenants/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/tenants/page.tsx): giao diện Trust Teal `DESIGN.md` v2.0, 100% tiếng Việt sạch (`NFR-12`), bảng Desktop + thẻ Mobile `360px` (`NFR-08`), Dialog thêm/sửa hồ sơ xử lý lỗi `409` trùng CCCD kèm nút **Mở hồ sơ sẵn có**, Dialog tải ảnh CCCD 2 mặt có preview local, **Xem ảnh CCCD trực tiếp qua Signed URL 15 phút trên `FilePreviewModal` (`NOTE-06`)**, và Dialog **Cấp tài khoản** nối thẳng `usersApi.provisionTenantAccount` (`FR-44`).
+  4. **Bộ Kiểm thử Tự động [TenantManagementTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Tenants/TenantManagementTests.cs) (`13` test cases):**
+     - Kiểm chứng tạo hồ sơ hợp lệ, chặn CCCD sai độ dài/chứa chữ (`3` trường hợp Theory), chặn trùng CCCD xuyên dãy (`409` kèm `existingTenantId`), cập nhật giữ nguyên CCCD vs trùng người khác, cô lập danh sách & thao tác `BR-14` (`403`), upload ảnh CCCD vào `private-documents` + xóa ảnh cũ, chặn thiếu file / sai MIME / `> 5MB`, cấp Signed URL `900s`, `404` khi chưa có ảnh và chặn vai trò `Tenant` (`403`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 92, Passed: 92, Failed: 0` — gồm `79` test cũ + `13` test cases Ngày 30).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 8.7s`, `Finished TypeScript in 10.5s`, `17/17` static pages bao gồm `/tenants`, `0 Errors`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-030.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 31:** Hồ sơ khách thuê, CCCD 12 số duy nhất (`BR-13`) và ảnh CCCD bảo mật Signed URL (`NFR-06`, `NOTE-06`) đã hoàn chỉnh 100%, sẵn sàng bước sang **Ngày 31 (Lập Hợp đồng Thuê phòng, Kiểm tra Sức chứa `BR-10` & Tự động chuyển trạng thái Phòng `OCCUPIED` — `FR-08`, `FR-12`, `BR-06`, `BR-12`)**.

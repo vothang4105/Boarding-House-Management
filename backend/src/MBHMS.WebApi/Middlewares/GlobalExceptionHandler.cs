@@ -40,7 +40,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             ConflictException conflictEx => (
                 StatusCodes.Status409Conflict,
                 conflictEx.Message,
-                !string.IsNullOrEmpty(conflictEx.RuleCode) ? (object)new { ruleCode = conflictEx.RuleCode } : null
+                BuildConflictErrors(conflictEx)
             ),
             AccountLockedException lockedEx => (
                 StatusCodes.Status423Locked,
@@ -78,5 +78,32 @@ public class GlobalExceptionHandler : IExceptionHandler
         await httpContext.Response.WriteAsJsonAsync(response, cancellationToken);
 
         return true;
+    }
+
+    private static object? BuildConflictErrors(ConflictException conflictEx)
+    {
+        var hasRuleCode = !string.IsNullOrEmpty(conflictEx.RuleCode);
+        var hasDetails = conflictEx.Details is { Count: > 0 };
+
+        if (!hasRuleCode && !hasDetails)
+        {
+            return null;
+        }
+
+        var payload = new Dictionary<string, object?>();
+        if (hasRuleCode)
+        {
+            payload["ruleCode"] = conflictEx.RuleCode;
+        }
+
+        if (hasDetails)
+        {
+            foreach (var kv in conflictEx.Details!)
+            {
+                payload[kv.Key] = kv.Value;
+            }
+        }
+
+        return payload;
     }
 }

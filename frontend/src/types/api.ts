@@ -297,3 +297,83 @@ export interface RoomGridQueryParams {
   status?: RoomStatusCode | "";
   search?: string;
 }
+
+// ==========================================
+// Module 2: Hồ sơ Khách thuê & Ảnh CCCD (FR-07, BR-13, NFR-06)
+// ==========================================
+
+export interface TenantContractSummary {
+  contractId: string;
+  contractCode: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  status: string;
+  statusLabel: string;
+  startDate: string;
+  endDate: string;
+  isRepresentative: boolean;
+}
+
+export interface TenantListItem {
+  id: string;
+  fullName: string;
+  identityNumber: string;
+  phoneNumber: string;
+  email: string | null;
+  dateOfBirth: string | null;
+  permanentAddress: string | null;
+  hasIdCardFront: boolean;
+  hasIdCardBack: boolean;
+  hasUserAccount: boolean;
+  isUserActive: boolean;
+  userId: string | null;
+  activeRoomNumber: string | null;
+  activeBuildingName: string | null;
+  activeContractCode: string | null;
+  createdAt: string;
+}
+
+export interface TenantDetail extends TenantListItem {
+  updatedAt: string;
+  contracts: TenantContractSummary[];
+}
+
+export interface TenantListQueryParams {
+  search?: string;
+  buildingId?: string;
+  hasUserAccount?: boolean | null;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CreateTenantRequest {
+  fullName: string;
+  identityNumber: string;
+  phoneNumber: string;
+  email?: string | null;
+  dateOfBirth?: string | null;
+  permanentAddress?: string | null;
+}
+
+export type UpdateTenantRequest = CreateTenantRequest;
+
+export interface TenantIdCardStatus {
+  tenantId: string;
+  hasIdCardFront: boolean;
+  hasIdCardBack: boolean;
+}
+
+export interface TenantIdCardSignedUrlResponse {
+  tenantId: string;
+  frontSignedUrl: string | null;
+  backSignedUrl: string | null;
+  expiresInSeconds: number;
+}
+
+export interface TenantConflictErrorData {
+  ruleCode?: string;
+  existingTenantId?: string;
+  existingTenantName?: string;
+}

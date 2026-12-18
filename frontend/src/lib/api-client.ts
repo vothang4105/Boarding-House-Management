@@ -8,6 +8,7 @@ import type {
   CreateBuildingRequest,
   CreateManagerRequest,
   CreateRoomRequest,
+  CreateTenantRequest,
   ForgotPasswordRequest,
   HealthCheckData,
   LoginRequest,
@@ -26,11 +27,17 @@ import type {
   RoomItem,
   RoomQueryParams,
   RoomStatusCode,
+  TenantDetail,
+  TenantIdCardSignedUrlResponse,
+  TenantIdCardStatus,
+  TenantListItem,
+  TenantListQueryParams,
   UpdateBuildingRequest,
   UpdateManagerBuildingsRequest,
   UpdateManagerRequest,
   UpdateProfileRequest,
   UpdateRoomRequest,
+  UpdateTenantRequest,
   UserProfile,
 } from "@/types/api";
 import type { AuthUser } from "@/types/domain";
@@ -346,6 +353,66 @@ export const roomsApi = {
   async deleteImage(roomId: string, imageId: string): Promise<ApiResponse<RoomImageItem[]>> {
     const response = await apiClient.delete<ApiResponse<RoomImageItem[]>>(
       `/rooms/${roomId}/images/${imageId}`
+    );
+    return response.data;
+  },
+};
+
+export const tenantsApi = {
+  async list(params?: TenantListQueryParams): Promise<ApiResponse<PagedResponse<TenantListItem>>> {
+    const cleanParams: Record<string, string | number | boolean> = {};
+    if (params?.search?.trim()) cleanParams.search = params.search.trim();
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (typeof params?.hasUserAccount === "boolean") {
+      cleanParams.hasUserAccount = params.hasUserAccount;
+    }
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<PagedResponse<TenantListItem>>>("/tenants", {
+      params: cleanParams,
+    });
+    return response.data;
+  },
+
+  async getById(id: string): Promise<ApiResponse<TenantDetail>> {
+    const response = await apiClient.get<ApiResponse<TenantDetail>>(`/tenants/${id}`);
+    return response.data;
+  },
+
+  async create(payload: CreateTenantRequest): Promise<ApiResponse<TenantDetail>> {
+    const response = await apiClient.post<ApiResponse<TenantDetail>>("/tenants", payload);
+    return response.data;
+  },
+
+  async update(id: string, payload: UpdateTenantRequest): Promise<ApiResponse<TenantDetail>> {
+    const response = await apiClient.put<ApiResponse<TenantDetail>>(`/tenants/${id}`, payload);
+    return response.data;
+  },
+
+  async uploadIdCard(
+    tenantId: string,
+    frontImage?: File | null,
+    backImage?: File | null
+  ): Promise<ApiResponse<TenantIdCardStatus>> {
+    const formData = new FormData();
+    if (frontImage) formData.append("frontImage", frontImage);
+    if (backImage) formData.append("backImage", backImage);
+
+    const response = await apiClient.post<ApiResponse<TenantIdCardStatus>>(
+      `/tenants/${tenantId}/id-card`,
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 30000,
+      }
+    );
+    return response.data;
+  },
+
+  async getIdCardUrls(tenantId: string): Promise<ApiResponse<TenantIdCardSignedUrlResponse>> {
+    const response = await apiClient.get<ApiResponse<TenantIdCardSignedUrlResponse>>(
+      `/tenants/${tenantId}/id-card-url`
     );
     return response.data;
   },

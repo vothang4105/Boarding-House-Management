@@ -56,8 +56,9 @@ public static class BusinessRulesConstants
     public const int ActivationTokenExpiryHours = 24;
     public const int ResetPasswordTokenExpiryMinutes = 15;
 
-    // FR-06 / NFR-06 / NOTE-06: Giới hạn ảnh phòng & Signed URL thời hạn ngắn (15 phút)
+    // FR-06 / FR-07 / NFR-06 / NOTE-06: Giới hạn ảnh phòng, ảnh CCCD & Signed URL thời hạn ngắn (15 phút)
     public const int MaxRoomImagesCount = 5;
     public const long MaxRoomImageSizeBytes = 5L * 1024 * 1024;
+    public const long MaxIdCardImageSizeBytes = 5L * 1024 * 1024;
     public const int DefaultSignedUrlExpirySeconds = 900;
 }

@@ -14,6 +14,7 @@ import {
   BarChart3,
   LogOut,
   ShieldCheck,
+  UserRound,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ const adminNavItems: SidebarItem[] = [
   { label: "Sơ đồ phòng", href: "/room-grid", icon: LayoutGrid },
   { label: "Dãy trọ", href: "/buildings", icon: Building2 },
   { label: "Quản lý phòng", href: "/manage-rooms", icon: BedDouble },
+  { label: "Khách thuê", href: "/tenants", icon: UserRound },
   { label: "Quản lý tài khoản", href: "/managers", icon: Users, ownerOnly: true },
   { label: "Ghi điện nước (Offline)", href: "/dashboard#utility", icon: Zap },
   { label: "Hóa đơn & QR SePay", href: "/dashboard#invoices", icon: Receipt },
