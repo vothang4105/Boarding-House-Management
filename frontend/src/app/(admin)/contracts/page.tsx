@@ -5,6 +5,9 @@ import Link from "next/link";
 import axios from "axios";
 import { toast } from "sonner";
 import {
+  AlertTriangle,
+  ArrowRight,
+  Ban,
   Bike,
   Calendar,
   CheckCircle2,
@@ -16,11 +19,13 @@ import {
   Eye,
   FileCheck2,
   FileText,
+  History,
   Loader2,
   Maximize2,
   PlayCircle,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Trash2,
   Upload,
@@ -90,6 +95,28 @@ function addMonthsToIsoDate(isoDate: string, months: number): string {
   return `${y}-${m}-${d}`;
 }
 
+function addDaysToIsoDate(isoDate: string, days: number): string {
+  const parts = isoDate.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate;
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function diffDaysIso(fromIso: string, toIso: string): number | null {
+  if (!fromIso || !toIso) return null;
+  const a = fromIso.split("-").map(Number);
+  const b = toIso.split("-").map(Number);
+  if (a.length !== 3 || b.length !== 3 || a.some(Number.isNaN) || b.some(Number.isNaN)) {
+    return null;
+  }
+  const msA = Date.UTC(a[0], a[1] - 1, a[2]);
+  const msB = Date.UTC(b[0], b[1] - 1, b[2]);
+  return Math.round((msB - msA) / 86_400_000);
+}
+
 function getTodayIsoLocal(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -147,6 +174,26 @@ function ContractsContent() {
   const [detailLoading, setDetailLoading] = React.useState(false);
   const [selectedDetail, setSelectedDetail] = React.useState<ContractDetail | null>(null);
   const [activatingId, setActivatingId] = React.useState<string | null>(null);
+
+  // Dialog gia hạn hợp đồng nối tiếp
+  const [renewOpen, setRenewOpen] = React.useState(false);
+  const [renewTarget, setRenewTarget] = React.useState<ContractDetail | null>(null);
+  const [renewStartDate, setRenewStartDate] = React.useState("");
+  const [renewEndDate, setRenewEndDate] = React.useState("");
+  const [renewMonthlyRent, setRenewMonthlyRent] = React.useState("");
+  const [renewDepositAmount, setRenewDepositAmount] = React.useState("");
+  const [renewVehicleCount, setRenewVehicleCount] = React.useState("0");
+  const [renewCopyMembers, setRenewCopyMembers] = React.useState(true);
+  const [renewSubmitting, setRenewSubmitting] = React.useState(false);
+
+  // Dialog chấm dứt hợp đồng trước hạn & quyết toán cọc
+  const [terminateOpen, setTerminateOpen] = React.useState(false);
+  const [terminateTarget, setTerminateTarget] = React.useState<ContractDetail | null>(null);
+  const [terminateNoticeDate, setTerminateNoticeDate] = React.useState("");
+  const [terminateActualEndDate, setTerminateActualEndDate] = React.useState("");
+  const [terminateNextRoomStatus, setTerminateNextRoomStatus] = React.useState<"EMPTY" | "MAINTENANCE">("EMPTY");
+  const [terminateReason, setTerminateReason] = React.useState("");
+  const [terminateSubmitting, setTerminateSubmitting] = React.useState(false);
 
   // Upload & Hiển thị trực tiếp PDF hợp đồng ngay trong Chi tiết + tùy chọn toàn màn hình
   const [uploadingPdfId, setUploadingPdfId] = React.useState<string | null>(null);
@@ -449,6 +496,151 @@ function ContractsContent() {
       }
     } finally {
       setActivatingId(null);
+    }
+  };
+
+  const openRenewDialog = (contract: ContractDetail) => {
+    const nextStart = addDaysToIsoDate(contract.endDate, 1);
+    setRenewTarget(contract);
+    setRenewStartDate(nextStart);
+    setRenewEndDate(addMonthsToIsoDate(nextStart, 12));
+    setRenewMonthlyRent(String(contract.monthlyRent));
+    setRenewDepositAmount(String(contract.depositAmount));
+    setRenewVehicleCount(String(contract.vehicleCount));
+    setRenewCopyMembers(true);
+    setRenewOpen(true);
+  };
+
+  const handleSubmitRenew = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!renewTarget) return;
+
+    if (!renewStartDate || renewStartDate <= renewTarget.endDate) {
+      toast.error("Ngày bắt đầu kỳ mới phải sau ngày kết thúc hợp đồng hiện tại.");
+      return;
+    }
+    if (!renewEndDate || renewEndDate <= renewStartDate) {
+      toast.error("Ngày kết thúc kỳ mới phải sau ngày bắt đầu.");
+      return;
+    }
+
+    const parsedRent = Number(renewMonthlyRent);
+    const parsedDeposit = Number(renewDepositAmount);
+    const parsedVehicles = Number(renewVehicleCount);
+
+    if (!Number.isFinite(parsedRent) || parsedRent <= 0) {
+      toast.error("Giá thuê hàng tháng phải lớn hơn 0₫.");
+      return;
+    }
+    if (!Number.isFinite(parsedDeposit) || parsedDeposit < 0) {
+      toast.error("Tiền đặt cọc không hợp lệ.");
+      return;
+    }
+    if (!Number.isFinite(parsedVehicles) || parsedVehicles < 0 || parsedVehicles > 20) {
+      toast.error("Số lượng xe máy không hợp lệ.");
+      return;
+    }
+
+    setRenewSubmitting(true);
+    try {
+      const res = await contractsApi.renew(renewTarget.id, {
+        newStartDate: renewStartDate,
+        newEndDate: renewEndDate,
+        newMonthlyRent: parsedRent,
+        newDepositAmount: parsedDeposit,
+        vehicleCount: parsedVehicles,
+        copyMembers: renewCopyMembers,
+      });
+
+      if (res.success && res.data) {
+        toast.success(res.message || "Gia hạn hợp đồng thành công.");
+        setRenewOpen(false);
+        setSelectedDetail(res.data);
+        setDetailInlinePdfUrl(null);
+        await loadContracts();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể gia hạn hợp đồng.");
+      } else {
+        toast.error("Không thể gia hạn hợp đồng.");
+      }
+    } finally {
+      setRenewSubmitting(false);
+    }
+  };
+
+  const openTerminateDialog = (contract: ContractDetail) => {
+    const today = getTodayIsoLocal();
+    setTerminateTarget(contract);
+    setTerminateNoticeDate(today);
+    setTerminateActualEndDate(addDaysToIsoDate(today, 30));
+    setTerminateNextRoomStatus("EMPTY");
+    setTerminateReason("");
+    setTerminateOpen(true);
+  };
+
+  const terminationPreview = React.useMemo(() => {
+    if (!terminateTarget) return null;
+    const noticeDays = diffDaysIso(terminateNoticeDate, terminateActualEndDate);
+    if (noticeDays === null || noticeDays < 0) {
+      return {
+        valid: false as const,
+        noticeDays,
+      };
+    }
+    const penaltyApplied = noticeDays < 30;
+    const forfeitedAmount = penaltyApplied
+      ? Math.round(terminateTarget.depositAmount * 0.5)
+      : 0;
+    const refundedAmount = terminateTarget.depositAmount - forfeitedAmount;
+    return {
+      valid: true as const,
+      noticeDays,
+      penaltyApplied,
+      depositAmount: terminateTarget.depositAmount,
+      forfeitedAmount,
+      refundedAmount,
+    };
+  }, [terminateTarget, terminateNoticeDate, terminateActualEndDate]);
+
+  const handleSubmitTerminate = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!terminateTarget) return;
+
+    if (!terminationPreview || !terminationPreview.valid) {
+      toast.error("Ngày trả phòng phải lớn hơn hoặc bằng ngày báo trước.");
+      return;
+    }
+
+    const reason = terminateReason.trim();
+    if (reason.length < 3) {
+      toast.error("Vui lòng nhập lý do chấm dứt hợp đồng tối thiểu 3 ký tự.");
+      return;
+    }
+
+    setTerminateSubmitting(true);
+    try {
+      const res = await contractsApi.terminate(terminateTarget.id, {
+        noticeDate: terminateNoticeDate,
+        actualEndDate: terminateActualEndDate,
+        terminationReason: reason,
+        nextRoomStatus: terminateNextRoomStatus,
+      });
+
+      if (res.success) {
+        toast.success(res.message || "Đã chấm dứt hợp đồng thành công.");
+        setTerminateOpen(false);
+        await Promise.all([handleOpenDetail(terminateTarget.id), loadContracts()]);
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể chấm dứt hợp đồng.");
+      } else {
+        toast.error("Không thể chấm dứt hợp đồng.");
+      }
+    } finally {
+      setTerminateSubmitting(false);
     }
   };
 
@@ -1385,6 +1577,78 @@ function ContractsContent() {
                 </div>
               </div>
 
+              {/* Chuỗi lịch sử gia hạn nối tiếp */}
+              {(selectedDetail.previousContractId || selectedDetail.renewedContractId) && (
+                <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 font-semibold text-primary">
+                    <History className="h-3.5 w-3.5" />
+                    Chuỗi lịch sử hợp đồng
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {selectedDetail.previousContractId && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleOpenDetail(selectedDetail.previousContractId!)}
+                        className="h-7 gap-1 text-xs font-mono"
+                      >
+                        Kỳ trước: {selectedDetail.previousContractCode || "Xem"}
+                      </Button>
+                    )}
+                    {selectedDetail.renewedContractId && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleOpenDetail(selectedDetail.renewedContractId!)}
+                        className="h-7 gap-1 text-xs font-mono"
+                      >
+                        Kỳ kế tiếp: {selectedDetail.renewedContractCode || "Xem"}
+                        <ArrowRight className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Thông tin quyết toán khi đã chấm dứt */}
+              {selectedDetail.status === "TERMINATED" && (
+                <div className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/20 p-3.5 text-xs space-y-2">
+                  <div className="font-semibold text-rose-700 dark:text-rose-400">
+                    Quyết toán chấm dứt hợp đồng
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 tabular-nums">
+                    <div>
+                      <span className="text-muted-foreground block">Ngày trả phòng</span>
+                      <strong className="text-foreground">{formatDateVN(selectedDetail.actualEndDate)}</strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block">Tiền cọc hoàn trả</span>
+                      <strong className="text-emerald-700 dark:text-emerald-400">
+                        {formatVND(selectedDetail.refundedDepositAmount ?? 0)}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block">Tiền cọc khấu trừ</span>
+                      <strong className="text-rose-700 dark:text-rose-400">
+                        {formatVND(
+                          Math.max(
+                            0,
+                            selectedDetail.depositAmount - (selectedDetail.refundedDepositAmount ?? 0)
+                          )
+                        )}
+                      </strong>
+                    </div>
+                  </div>
+                  {selectedDetail.terminationReason && (
+                    <div className="pt-1 border-t border-rose-200/70 dark:border-rose-900/40 text-muted-foreground">
+                      Lý do: <span className="text-foreground">{selectedDetail.terminationReason}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Thời hạn */}
               <div className="rounded-xl border border-border p-3 text-xs space-y-1 tabular-nums">
                 <div className="font-semibold text-foreground">Thời hạn hợp đồng</div>
@@ -1537,7 +1801,7 @@ function ContractsContent() {
                 )}
               </div>
 
-              <DialogFooter className="gap-2 pt-2">
+              <DialogFooter className="flex-wrap gap-2 pt-2">
                 {selectedDetail.status === "DRAFT" && (
                   <Button
                     type="button"
@@ -1553,6 +1817,28 @@ function ContractsContent() {
                     Kích hoạt hợp đồng ngay
                   </Button>
                 )}
+                {(selectedDetail.status === "ACTIVE" || selectedDetail.status === "EXPIRED") &&
+                  !selectedDetail.renewedContractId && (
+                    <Button
+                      type="button"
+                      onClick={() => openRenewDialog(selectedDetail)}
+                      className="min-h-[42px] gap-1.5"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      Gia hạn
+                    </Button>
+                  )}
+                {selectedDetail.status === "ACTIVE" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => openTerminateDialog(selectedDetail)}
+                    className="min-h-[42px] gap-1.5 text-rose-600 border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900 dark:hover:bg-rose-950/30"
+                  >
+                    <Ban className="h-4 w-4" />
+                    Chấm dứt
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -1564,6 +1850,325 @@ function ContractsContent() {
               </DialogFooter>
             </div>
           ) : null}
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Gia hạn Hợp đồng nối tiếp */}
+      <Dialog open={renewOpen} onOpenChange={setRenewOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[92vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Gia hạn hợp đồng</DialogTitle>
+            <DialogDescription className="sr-only">
+              Biểu mẫu gia hạn hợp đồng thuê phòng
+            </DialogDescription>
+          </DialogHeader>
+
+          {renewTarget && (
+            <form onSubmit={handleSubmitRenew} className="space-y-4">
+              <div className="rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 text-xs space-y-1">
+                <div className="font-semibold text-foreground">
+                  {renewTarget.contractCode} · Phòng {renewTarget.room.roomNumber} · {renewTarget.room.buildingName}
+                </div>
+                <div className="text-muted-foreground tabular-nums">
+                  Khách đại diện: {renewTarget.representativeTenant.fullName} · Hết hạn hiện tại:{" "}
+                  <strong className="text-foreground">{formatDateVN(renewTarget.endDate)}</strong>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label htmlFor="renew-start" className="text-sm font-medium text-foreground">
+                    Ngày bắt đầu kỳ mới *
+                  </label>
+                  <Input
+                    id="renew-start"
+                    type="date"
+                    required
+                    value={renewStartDate}
+                    onChange={(e) => setRenewStartDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="renew-end" className="text-sm font-medium text-foreground">
+                      Ngày kết thúc kỳ mới *
+                    </label>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          renewStartDate && setRenewEndDate(addMonthsToIsoDate(renewStartDate, 6))
+                        }
+                        className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground"
+                      >
+                        6 tháng
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          renewStartDate && setRenewEndDate(addMonthsToIsoDate(renewStartDate, 12))
+                        }
+                        className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground"
+                      >
+                        12 tháng
+                      </button>
+                    </div>
+                  </div>
+                  <Input
+                    id="renew-end"
+                    type="date"
+                    required
+                    value={renewEndDate}
+                    onChange={(e) => setRenewEndDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="renew-rent" className="text-sm font-medium text-foreground">
+                    Giá thuê tháng *
+                  </label>
+                  <Input
+                    id="renew-rent"
+                    type="number"
+                    min={1}
+                    step={50000}
+                    required
+                    value={renewMonthlyRent}
+                    onChange={(e) => setRenewMonthlyRent(e.target.value)}
+                    className="tabular-nums"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="renew-deposit" className="text-sm font-medium text-foreground">
+                    Tiền đặt cọc *
+                  </label>
+                  <Input
+                    id="renew-deposit"
+                    type="number"
+                    min={0}
+                    step={50000}
+                    required
+                    value={renewDepositAmount}
+                    onChange={(e) => setRenewDepositAmount(e.target.value)}
+                    className="tabular-nums"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="renew-vehicles" className="text-sm font-medium text-foreground">
+                    Số xe máy
+                  </label>
+                  <Input
+                    id="renew-vehicles"
+                    type="number"
+                    min={0}
+                    max={20}
+                    value={renewVehicleCount}
+                    onChange={(e) => setRenewVehicleCount(e.target.value)}
+                    className="tabular-nums"
+                  />
+                </div>
+
+                <div className="flex items-end pb-1">
+                  <label className="inline-flex items-center gap-2.5 text-xs font-medium text-foreground cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={renewCopyMembers}
+                      onChange={(e) => setRenewCopyMembers(e.target.checked)}
+                      className="h-4 w-4 rounded border-input accent-primary"
+                    />
+                    <span>Giữ danh sách người ở cùng</span>
+                  </label>
+                </div>
+              </div>
+
+              <DialogFooter className="gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setRenewOpen(false)}
+                  className="min-h-[42px]"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={renewSubmitting}
+                  className="min-h-[42px] gap-1.5"
+                >
+                  {renewSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Xác nhận gia hạn
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Chấm dứt Hợp đồng & Quyết toán Cọc */}
+      <Dialog open={terminateOpen} onOpenChange={setTerminateOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[92vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Chấm dứt hợp đồng</DialogTitle>
+            <DialogDescription className="sr-only">
+              Biểu mẫu chấm dứt hợp đồng và quyết toán tiền đặt cọc
+            </DialogDescription>
+          </DialogHeader>
+
+          {terminateTarget && (
+            <form onSubmit={handleSubmitTerminate} className="space-y-4">
+              <div className="rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 text-xs space-y-1">
+                <div className="font-semibold text-foreground">
+                  {terminateTarget.contractCode} · Phòng {terminateTarget.room.roomNumber} · {terminateTarget.room.buildingName}
+                </div>
+                <div className="text-muted-foreground tabular-nums">
+                  Khách đại diện: {terminateTarget.representativeTenant.fullName} · Tiền đặt cọc:{" "}
+                  <strong className="text-foreground">{formatVND(terminateTarget.depositAmount)}</strong>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label htmlFor="terminate-notice" className="text-sm font-medium text-foreground">
+                    Ngày báo trước *
+                  </label>
+                  <Input
+                    id="terminate-notice"
+                    type="date"
+                    required
+                    value={terminateNoticeDate}
+                    onChange={(e) => setTerminateNoticeDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="terminate-actual-end" className="text-sm font-medium text-foreground">
+                    Ngày trả phòng *
+                  </label>
+                  <Input
+                    id="terminate-actual-end"
+                    type="date"
+                    required
+                    value={terminateActualEndDate}
+                    onChange={(e) => setTerminateActualEndDate(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="terminate-room-status" className="text-sm font-medium text-foreground">
+                  Trạng thái phòng sau trả *
+                </label>
+                <select
+                  id="terminate-room-status"
+                  value={terminateNextRoomStatus}
+                  onChange={(e) =>
+                    setTerminateNextRoomStatus(e.target.value as "EMPTY" | "MAINTENANCE")
+                  }
+                  className="w-full h-11 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <option value="EMPTY">Trống</option>
+                  <option value="MAINTENANCE">Đang sửa</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="terminate-reason" className="text-sm font-medium text-foreground">
+                  Lý do chấm dứt *
+                </label>
+                <textarea
+                  id="terminate-reason"
+                  rows={3}
+                  required
+                  value={terminateReason}
+                  onChange={(e) => setTerminateReason(e.target.value)}
+                  placeholder="Nhập lý do khách trả phòng..."
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary resize-none"
+                />
+              </div>
+
+              {/* Bảng quyết toán cọc theo thời gian thực */}
+              {terminationPreview && (
+                terminationPreview.valid ? (
+                  <div
+                    className={`rounded-xl border p-3.5 text-xs space-y-2.5 ${
+                      terminationPreview.penaltyApplied
+                        ? "border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25"
+                        : "border-emerald-300 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-950/25"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground inline-flex items-center gap-1.5">
+                        {terminationPreview.penaltyApplied ? (
+                          <AlertTriangle className="h-4 w-4 text-amber-600" />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        )}
+                        Quyết toán tiền đặt cọc
+                      </span>
+                      <Badge variant={terminationPreview.penaltyApplied ? "warning" : "success"}>
+                        {terminationPreview.penaltyApplied
+                          ? "Khấu trừ 50% cọc"
+                          : "Hoàn 100% cọc"}
+                      </Badge>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-y-1.5 text-xs tabular-nums">
+                      <span className="text-muted-foreground">Số ngày báo trước</span>
+                      <span className="text-right font-semibold text-foreground">
+                        {terminationPreview.noticeDays} ngày
+                      </span>
+
+                      <span className="text-muted-foreground">Tiền đặt cọc</span>
+                      <span className="text-right font-medium text-foreground">
+                        {formatVND(terminationPreview.depositAmount)}
+                      </span>
+
+                      <span className="text-muted-foreground">Tiền khấu trừ</span>
+                      <span className="text-right font-semibold text-rose-600">
+                        {terminationPreview.forfeitedAmount > 0
+                          ? `-${formatVND(terminationPreview.forfeitedAmount)}`
+                          : formatVND(0)}
+                      </span>
+
+                      <span className="font-semibold text-foreground pt-1.5 border-t border-border">
+                        Tiền hoàn trả khách
+                      </span>
+                      <span className="text-right font-bold text-sm text-primary pt-1.5 border-t border-border">
+                        {formatVND(terminationPreview.refundedAmount)}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-rose-300 bg-rose-50/80 dark:border-rose-900 dark:bg-rose-950/25 p-3 text-xs text-rose-700 dark:text-rose-400">
+                    Ngày trả phòng phải lớn hơn hoặc bằng ngày báo trước.
+                  </div>
+                )
+              )}
+
+              <DialogFooter className="gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setTerminateOpen(false)}
+                  className="min-h-[42px]"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  disabled={terminateSubmitting || !terminationPreview?.valid}
+                  className="min-h-[42px] gap-1.5"
+                >
+                  {terminateSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Xác nhận chấm dứt
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
 

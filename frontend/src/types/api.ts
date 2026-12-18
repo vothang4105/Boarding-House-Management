@@ -453,6 +453,9 @@ export interface ContractDetail {
   vehicleCount: number;
   hasSignedPdf: boolean;
   previousContractId: string | null;
+  previousContractCode: string | null;
+  renewedContractId: string | null;
+  renewedContractCode: string | null;
   terminationReason: string | null;
   refundedDepositAmount: number | null;
   members: ContractMemberItem[];
@@ -501,4 +504,34 @@ export interface ContractPdfSignedUrlResponse {
   contractCode: string;
   signedPdfUrl: string;
   expiresInSeconds: number;
+}
+
+export interface RenewContractRequest {
+  newStartDate: string;
+  newEndDate: string;
+  newMonthlyRent: number;
+  newDepositAmount: number;
+  vehicleCount: number;
+  copyMembers: boolean;
+}
+
+export interface TerminateContractRequest {
+  noticeDate: string;
+  actualEndDate: string;
+  terminationReason: string;
+  nextRoomStatus: "EMPTY" | "MAINTENANCE";
+}
+
+export interface TerminateContractResponse {
+  contractId: string;
+  contractCode: string;
+  status: ContractStatusCode;
+  noticeDays: number;
+  depositAmount: number;
+  penaltyApplied: boolean;
+  penaltyRate: number;
+  forfeitedAmount: number;
+  refundedDepositAmount: number;
+  actualEndDate: string;
+  roomNewStatus: RoomStatusCode;
 }

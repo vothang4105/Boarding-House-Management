@@ -65,3 +65,56 @@ public class CreateContractRequestValidator : AbstractValidator<CreateContractRe
             .SetValidator(new CreateContractMemberInputValidator());
     }
 }
+
+public class RenewContractRequestValidator : AbstractValidator<RenewContractRequestDto>
+{
+    public RenewContractRequestValidator()
+    {
+        RuleFor(x => x.NewStartDate)
+            .NotEmpty().WithMessage("Vui lòng chọn ngày bắt đầu gia hạn.");
+
+        RuleFor(x => x.NewEndDate)
+            .NotEmpty().WithMessage("Vui lòng chọn ngày kết thúc gia hạn.")
+            .GreaterThan(x => x.NewStartDate).WithMessage("Ngày kết thúc gia hạn phải sau ngày bắt đầu.");
+
+        RuleFor(x => x.NewMonthlyRent)
+            .GreaterThan(0).WithMessage("Giá thuê hàng tháng phải lớn hơn 0₫.");
+
+        RuleFor(x => x.NewDepositAmount)
+            .GreaterThanOrEqualTo(0).WithMessage("Tiền đặt cọc không được nhỏ hơn 0₫.");
+
+        RuleFor(x => x.VehicleCount)
+            .GreaterThanOrEqualTo(0).WithMessage("Số lượng xe máy không được âm.")
+            .LessThanOrEqualTo(20).WithMessage("Số lượng xe máy không hợp lệ.");
+    }
+}
+
+public class TerminateContractRequestValidator : AbstractValidator<TerminateContractRequestDto>
+{
+    private static readonly HashSet<string> AllowedNextStatuses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "EMPTY",
+        "MAINTENANCE"
+    };
+
+    public TerminateContractRequestValidator()
+    {
+        RuleFor(x => x.NoticeDate)
+            .NotEmpty().WithMessage("Vui lòng chọn ngày thông báo trả phòng.");
+
+        RuleFor(x => x.ActualEndDate)
+            .NotEmpty().WithMessage("Vui lòng chọn ngày trả phòng thực tế.")
+            .GreaterThanOrEqualTo(x => x.NoticeDate)
+            .WithMessage("Ngày trả phòng thực tế không được trước ngày thông báo.");
+
+        RuleFor(x => x.TerminationReason)
+            .NotEmpty().WithMessage("Vui lòng nhập lý do chấm dứt hợp đồng.")
+            .MinimumLength(3).WithMessage("Lý do chấm dứt hợp đồng phải có ít nhất 3 ký tự.")
+            .MaximumLength(1000).WithMessage("Lý do chấm dứt hợp đồng không vượt quá 1000 ký tự.");
+
+        RuleFor(x => x.NextRoomStatus)
+            .NotEmpty().WithMessage("Vui lòng chọn trạng thái phòng sau khi trả.")
+            .Must(v => !string.IsNullOrWhiteSpace(v) && AllowedNextStatuses.Contains(v.Trim()))
+            .WithMessage("Trạng thái phòng sau chấm dứt chỉ chấp nhận Trống hoặc Đang sửa.");
+    }
+}

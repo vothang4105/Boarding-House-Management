@@ -23,19 +23,25 @@ public class ContractService : IContractService
     private readonly IStorageService _storageService;
     private readonly IConfiguration _configuration;
     private readonly IValidator<CreateContractRequestDto> _createValidator;
+    private readonly IValidator<RenewContractRequestDto> _renewValidator;
+    private readonly IValidator<TerminateContractRequestDto> _terminateValidator;
 
     public ContractService(
         IApplicationDbContext dbContext,
         ICurrentUserService currentUserService,
         IStorageService storageService,
         IConfiguration configuration,
-        IValidator<CreateContractRequestDto> createValidator)
+        IValidator<CreateContractRequestDto> createValidator,
+        IValidator<RenewContractRequestDto> renewValidator,
+        IValidator<TerminateContractRequestDto> terminateValidator)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
         _storageService = storageService;
         _configuration = configuration;
         _createValidator = createValidator;
+        _renewValidator = renewValidator;
+        _terminateValidator = terminateValidator;
     }
 
     public async Task<PagedResponse<ContractListItemDto>> GetContractsAsync(
@@ -134,6 +140,8 @@ public class ContractService : IContractService
                 .ThenInclude(r => r.Building)
             .Include(c => c.RepresentativeTenant)
             .Include(c => c.Members)
+            .Include(c => c.PreviousContract)
+            .Include(c => c.RenewedContract)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (contract is null)
@@ -363,6 +371,192 @@ public class ContractService : IContractService
             ContractCode = contract.ContractCode,
             SignedPdfUrl = signedUrl,
             ExpiresInSeconds = expirySeconds
+        };
+    }
+
+    public async Task<ContractDetailDto> RenewContractAsync(
+        Guid id,
+        RenewContractRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureOwnerOrManager();
+        await ValidateOrThrowAsync(_renewValidator, request, cancellationToken);
+
+        var oldContract = await _dbContext.Contracts
+            .IgnoreQueryFilters()
+            .Where(c => !c.IsDeleted && c.Id == id)
+            .Include(c => c.Room)
+                .ThenInclude(r => r.Building)
+            .Include(c => c.RepresentativeTenant)
+            .Include(c => c.Members)
+            .Include(c => c.RenewedContract)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (oldContract is null)
+        {
+            throw new NotFoundException("Hợp đồng", id);
+        }
+
+        EnsureBuildingScope(oldContract.Room.BuildingId);
+
+        if (oldContract.Status != ContractStatus.Active && oldContract.Status != ContractStatus.Expired)
+        {
+            throw new BusinessRuleException(
+                "FR-10",
+                "Chỉ có thể gia hạn hợp đồng đang hiệu lực hoặc đã hết hạn.");
+        }
+
+        var alreadyRenewed = (oldContract.RenewedContract is not null && !oldContract.RenewedContract.IsDeleted)
+            || await _dbContext.Contracts
+                .IgnoreQueryFilters()
+                .AnyAsync(c => !c.IsDeleted && c.PreviousContractId == oldContract.Id, cancellationToken);
+
+        if (alreadyRenewed)
+        {
+            throw new ConflictException(
+                $"Hợp đồng {oldContract.ContractCode} đã được gia hạn nối tiếp trước đó.",
+                "FR-10");
+        }
+
+        if (request.NewStartDate <= oldContract.EndDate)
+        {
+            throw new BusinessRuleException(
+                "FR-10",
+                $"Ngày bắt đầu kỳ mới ({request.NewStartDate:dd/MM/yyyy}) phải lớn hơn ngày kết thúc hợp đồng hiện tại ({oldContract.EndDate:dd/MM/yyyy}).");
+        }
+
+        var hasAnotherActiveContract = await _dbContext.Contracts
+            .IgnoreQueryFilters()
+            .AnyAsync(
+                c => !c.IsDeleted
+                     && c.RoomId == oldContract.RoomId
+                     && c.Status == ContractStatus.Active
+                     && c.Id != oldContract.Id,
+                cancellationToken);
+
+        if (hasAnotherActiveContract)
+        {
+            throw new ConflictException(
+                $"Phòng {oldContract.Room.RoomNumber} hiện đang có một hợp đồng khác còn hiệu lực.",
+                "FR-10");
+        }
+
+        var newContractCode = await GenerateUniqueContractCodeAsync(
+            oldContract.Room.RoomNumber,
+            request.NewStartDate,
+            cancellationToken);
+
+        var newContractId = Guid.CreateVersion7();
+        var newContract = new Contract
+        {
+            Id = newContractId,
+            ContractCode = newContractCode,
+            RoomId = oldContract.RoomId,
+            RepresentativeTenantId = oldContract.RepresentativeTenantId,
+            PreviousContractId = oldContract.Id,
+            PreviousContract = oldContract,
+            StartDate = request.NewStartDate,
+            EndDate = request.NewEndDate,
+            MonthlyRent = request.NewMonthlyRent,
+            DepositAmount = request.NewDepositAmount,
+            VehicleCount = request.VehicleCount,
+            Status = ContractStatus.Active,
+            Room = oldContract.Room,
+            RepresentativeTenant = oldContract.RepresentativeTenant
+        };
+
+        if (request.CopyMembers)
+        {
+            foreach (var oldMember in oldContract.Members.OrderBy(m => m.JoinedAt))
+            {
+                newContract.Members.Add(new ContractMember
+                {
+                    Id = Guid.CreateVersion7(),
+                    ContractId = newContractId,
+                    TenantId = oldMember.TenantId,
+                    FullName = oldMember.FullName,
+                    IdentityNumber = oldMember.IdentityNumber,
+                    PhoneNumber = oldMember.PhoneNumber,
+                    Relationship = oldMember.Relationship,
+                    JoinedAt = request.NewStartDate
+                });
+            }
+        }
+
+        // FR-10: Đóng hợp đồng cũ sang EXPIRED, giữ phòng OCCUPIED và lưu hợp đồng mới trong cùng 1 transaction (tự ghi AuditLogs NFR-11)
+        oldContract.Status = ContractStatus.Expired;
+        oldContract.Room.Status = RoomStatus.Occupied;
+
+        await _dbContext.Contracts.AddAsync(newContract, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return MapToDetailDto(newContract);
+    }
+
+    public async Task<TerminateContractResponseDto> TerminateContractAsync(
+        Guid id,
+        TerminateContractRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureOwnerOrManager();
+        await ValidateOrThrowAsync(_terminateValidator, request, cancellationToken);
+
+        var contract = await _dbContext.Contracts
+            .IgnoreQueryFilters()
+            .Where(c => !c.IsDeleted && c.Id == id)
+            .Include(c => c.Room)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (contract is null)
+        {
+            throw new NotFoundException("Hợp đồng", id);
+        }
+
+        EnsureBuildingScope(contract.Room.BuildingId);
+
+        if (contract.Status != ContractStatus.Active)
+        {
+            throw new BusinessRuleException(
+                "FR-11",
+                "Chỉ có thể chấm dứt hợp đồng đang ở trạng thái Đang hiệu lực.");
+        }
+
+        // BR-11: Báo trước < 30 ngày phạt 50% tiền đặt cọc; >= 30 ngày hoàn đủ 100% tiền cọc
+        var noticeDays = request.ActualEndDate.DayNumber - request.NoticeDate.DayNumber;
+        var penaltyApplied = noticeDays < BusinessRulesConstants.MinimumTerminationNoticeDays;
+        var penaltyRate = penaltyApplied ? BusinessRulesConstants.TerminationPenaltyRate : 0m;
+        var forfeitedAmount = penaltyApplied
+            ? Math.Round(contract.DepositAmount * penaltyRate, 0, MidpointRounding.AwayFromZero)
+            : 0m;
+        var refundedDepositAmount = contract.DepositAmount - forfeitedAmount;
+
+        var normalizedNextRoomStatus = request.NextRoomStatus.Trim().ToUpperInvariant();
+        var nextRoomStatus = normalizedNextRoomStatus == "MAINTENANCE"
+            ? RoomStatus.Maintenance
+            : RoomStatus.Empty;
+
+        // FR-11: Cập nhật hợp đồng TERMINATED + quyết toán cọc + chuyển trạng thái phòng trong cùng 1 transaction (tự ghi AuditLog NFR-11)
+        contract.Status = ContractStatus.Terminated;
+        contract.ActualEndDate = request.ActualEndDate;
+        contract.TerminationReason = request.TerminationReason.Trim();
+        contract.RefundedDepositAmount = refundedDepositAmount;
+        contract.Room.Status = nextRoomStatus;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return new TerminateContractResponseDto
+        {
+            ContractId = contract.Id,
+            ContractCode = contract.ContractCode,
+            Status = "TERMINATED",
+            NoticeDays = noticeDays,
+            DepositAmount = contract.DepositAmount,
+            PenaltyApplied = penaltyApplied,
+            PenaltyRate = penaltyRate,
+            ForfeitedAmount = forfeitedAmount,
+            RefundedDepositAmount = refundedDepositAmount,
+            ActualEndDate = request.ActualEndDate,
+            RoomNewStatus = normalizedNextRoomStatus
         };
     }
 
@@ -665,6 +859,15 @@ public class ContractService : IContractService
             VehicleCount = contract.VehicleCount,
             HasSignedPdf = !string.IsNullOrWhiteSpace(contract.SignedPdfKey),
             PreviousContractId = contract.PreviousContractId,
+            PreviousContractCode = contract.PreviousContract is { IsDeleted: false }
+                ? contract.PreviousContract.ContractCode
+                : null,
+            RenewedContractId = contract.RenewedContract is { IsDeleted: false }
+                ? contract.RenewedContract.Id
+                : null,
+            RenewedContractCode = contract.RenewedContract is { IsDeleted: false }
+                ? contract.RenewedContract.ContractCode
+                : null,
             TerminationReason = contract.TerminationReason,
             RefundedDepositAmount = contract.RefundedDepositAmount,
             Members = contract.Members

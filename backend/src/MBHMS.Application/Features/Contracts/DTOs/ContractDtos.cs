@@ -84,6 +84,9 @@ public class ContractDetailDto
     public int VehicleCount { get; set; }
     public bool HasSignedPdf { get; set; }
     public Guid? PreviousContractId { get; set; }
+    public string? PreviousContractCode { get; set; }
+    public Guid? RenewedContractId { get; set; }
+    public string? RenewedContractCode { get; set; }
     public string? TerminationReason { get; set; }
     public decimal? RefundedDepositAmount { get; set; }
     public IReadOnlyList<ContractMemberDto> Members { get; set; } = Array.Empty<ContractMemberDto>();
@@ -135,4 +138,37 @@ public class ContractPdfSignedUrlDto
     public string ContractCode { get; set; } = string.Empty;
     public string SignedPdfUrl { get; set; } = string.Empty;
     public int ExpiresInSeconds { get; set; }
+}
+
+public class RenewContractRequestDto
+{
+    public DateOnly NewStartDate { get; set; }
+    public DateOnly NewEndDate { get; set; }
+    public decimal NewMonthlyRent { get; set; }
+    public decimal NewDepositAmount { get; set; }
+    public int VehicleCount { get; set; }
+    public bool CopyMembers { get; set; } = true;
+}
+
+public class TerminateContractRequestDto
+{
+    public DateOnly NoticeDate { get; set; }
+    public DateOnly ActualEndDate { get; set; }
+    public string TerminationReason { get; set; } = string.Empty;
+    public string NextRoomStatus { get; set; } = "EMPTY";
+}
+
+public class TerminateContractResponseDto
+{
+    public Guid ContractId { get; set; }
+    public string ContractCode { get; set; } = string.Empty;
+    public string Status { get; set; } = "TERMINATED";
+    public int NoticeDays { get; set; }
+    public decimal DepositAmount { get; set; }
+    public bool PenaltyApplied { get; set; }
+    public decimal PenaltyRate { get; set; }
+    public decimal ForfeitedAmount { get; set; }
+    public decimal RefundedDepositAmount { get; set; }
+    public DateOnly ActualEndDate { get; set; }
+    public string RoomNewStatus { get; set; } = string.Empty;
 }

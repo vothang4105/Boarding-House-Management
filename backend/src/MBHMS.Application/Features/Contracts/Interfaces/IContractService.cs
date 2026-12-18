@@ -29,4 +29,14 @@ public interface IContractService
     Task<ContractPdfSignedUrlDto> GetContractPdfSignedUrlAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    Task<ContractDetailDto> RenewContractAsync(
+        Guid id,
+        RenewContractRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    Task<TerminateContractResponseDto> TerminateContractAsync(
+        Guid id,
+        TerminateContractRequestDto request,
+        CancellationToken cancellationToken = default);
 }

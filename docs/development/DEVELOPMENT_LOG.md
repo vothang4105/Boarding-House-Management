@@ -1932,3 +1932,36 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 9.2s`, `Finished TypeScript in 13.2s`, `19/19` static pages bao gồm `/my-contracts`, `0 Errors`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-032.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 33:** Hoàn tất lưu trữ/xem trực tiếp PDF Hợp đồng (`FR-09`, `FR-14`, `NFR-06`, `NOTE-06` toàn bộ mốc Sprint 1), sẵn sàng bước sang **Ngày 33 (Gia hạn Hợp đồng nối tiếp & Chấm dứt Hợp đồng trước hạn phạt 50% cọc khi báo `< 30` ngày — `FR-10`, `FR-11`, `BR-11`)**.
+
+
+
+---
+
+## [DAY-033] - 2026-12-22: Gia hạn Hợp đồng Nối tiếp (FR-10) & Chấm dứt Hợp đồng Trước hạn Quyết toán Phạt Cọc 50% (FR-11, BR-11, NFR-11)
+
+- **Daily Plan:** [DAY-033.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-033.md)
+- **Branch:** `feat/sprint1-auth-jwt` *(nhánh Sprint 1 thống nhất; chờ người dùng kiểm duyệt để commit Ngày 33)*
+- **Thực hiện:**
+  1. **Mở rộng Tầng Application Hợp đồng (`FR-10`, `FR-11`, `BR-11`):**
+     - Mở rộng [ContractDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/DTOs/ContractDtos.cs): bổ sung `PreviousContractCode`, `RenewedContractId`, `RenewedContractCode` vào `ContractDetailDto` và thêm `RenewContractRequestDto`, `TerminateContractRequestDto`, `TerminateContractResponseDto`.
+     - Mở rộng [IContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Interfaces/IContractService.cs) (`RenewContractAsync`, `TerminateContractAsync`) và [ContractValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Contracts/Validators/ContractValidators.cs) (`RenewContractRequestValidator`, `TerminateContractRequestValidator`).
+  2. **Backend APIs Gia hạn Nối tiếp & Chấm dứt Hợp đồng Quyết toán Cọc (`/api/contracts/{id}/renew`, `/terminate`):**
+     - Nâng cấp [ContractService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ContractService.cs) & [ContractsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ContractsController.cs):
+       - `POST /api/contracts/{id}/renew` (`OwnerOrManager`, `201 Created`): kiểm tra phạm vi dãy `BR-14` (`403`), chỉ cho phép gia hạn `ACTIVE`/`EXPIRED`, chặn gia hạn lặp (`409`), chặn ngày chồng lấn `NewStartDate <= oldContract.EndDate` (`400`), sinh hợp đồng kỳ mới `ACTIVE` trỏ `PreviousContractId`, sao chép `Members` khi `CopyMembers = true`, chuyển hợp đồng cũ sang `EXPIRED`, giữ `Room.Status = OCCUPIED` và tự động ghi `AuditLogs` (`INSERT` + `UPDATE` – `NFR-11`).
+       - `POST /api/contracts/{id}/terminate` (`OwnerOrManager`, `200 OK`): kiểm tra phạm vi dãy `BR-14` (`403`), chỉ chấm dứt hợp đồng `ACTIVE`, tính số ngày báo trước `ActualEndDate - NoticeDate` theo đúng `BR-11` (`>= 30` ngày hoàn `100%` tiền cọc; `< 30` ngày khấu trừ `50%` tiền cọc `MidpointRounding.AwayFromZero`), đồng bộ nguyên tử `Contract.Status = TERMINATED`, `RefundedDepositAmount`, `TerminationReason`, `ActualEndDate` và `Room.Status = EMPTY/MAINTENANCE` kèm tự ghi `AuditLog UPDATE` (`NFR-11`).
+  3. **Frontend Tích hợp Gia hạn, Chấm dứt & Quyết toán Cọc Thời gian thực (`/contracts`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`contractsApi.renew`, `contractsApi.terminate`).
+     - Nâng cấp [contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/contracts/page.tsx) tuân thủ nghiêm `.agent/rules/clean-ui-copy.md` (`0` chữ giải thích thừa trong ngoặc / `0` mã kỹ thuật nội bộ):
+       - Chi tiết hợp đồng hiển thị **Chuỗi lịch sử hợp đồng** (`Kỳ trước` / `Kỳ kế tiếp` bấm chuyển nhanh), thẻ **Quyết toán chấm dứt hợp đồng** cho hợp đồng `TERMINATED`, nút **Gia hạn** và **Chấm dứt**.
+       - **Dialog Gia hạn hợp đồng:** tự điền `Ngày bắt đầu kỳ mới = EndDate + 1 ngày`, nút chọn nhanh `6 tháng` / `12 tháng`, kế thừa giá thuê/cọc/số xe, tùy chọn `Giữ danh sách người ở cùng`.
+       - **Dialog Chấm dứt hợp đồng:** bảng quyết toán tiền cọc trực quan theo thời gian thực (`Số ngày báo trước`, badge `Hoàn 100% cọc` / `Khấu trừ 50% cọc`, `Tiền đặt cọc`, `Tiền khấu trừ`, `Tiền hoàn trả khách`).
+  4. **Bộ Kiểm thử Tự động [ContractRenewAndTerminateTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractRenewAndTerminateTests.cs) (`12` test cases) & cập nhật helper test cũ:**
+     - Cập nhật `CreateService` trong [ContractCreationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractCreationTests.cs) và [ContractPdfAndTenantReadTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Contracts/ContractPdfAndTenantReadTests.cs).
+     - Kiểm chứng đầy đủ gia hạn `ACTIVE`/`EXPIRED`, chuỗi `PreviousContractId`/`RenewedContractId`, sao chép thành viên, ghi `AuditLogs` (`INSERT` + `UPDATE`), chặn `DRAFT`/`TERMINATED`/chồng lấn ngày (`400`) & gia hạn lặp (`409`), chấm dứt báo trước đúng `30` ngày / `45` ngày hoàn `100%` cọc (`EMPTY`/`MAINTENANCE`), báo trước `29` ngày / `16` ngày phạt `50%` cọc (`BR-11`) & ghi `AuditLog UPDATE`, chặn input sai (`400`), chặn `Manager` chéo dãy (`403` – `BR-14`) và chặn `Tenant` (`403` – `NFR-05`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 125, Passed: 125, Failed: 0` — gồm `113` test cũ + `12` test cases Ngày 33).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 3.6s`, `Finished TypeScript in 6.3s`, `19/19` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` mã kỹ thuật nội bộ / chữ giải thích thừa trên UI `/contracts`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-033.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 34:** Hoàn thiện trọn vẹn vòng đời Hợp đồng (`FR-08` đến `FR-12`, `FR-14`, `BR-10` đến `BR-12`), sẵn sàng bước sang **Ngày 34 (Background Job tự động quét & nhắc Hợp đồng sắp hết hạn trước 30 ngày + Cổng Khách vãng lai Xem phòng trống `FR-13`, `UC-02`, `NOTE-05`)**.

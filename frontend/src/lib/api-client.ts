@@ -24,6 +24,7 @@ import type {
   PagedResponse,
   ProvisionTenantAccountRequest,
   ProvisionTenantAccountResponse,
+  RenewContractRequest,
   ResetPasswordRequest,
   ResetPasswordResponse,
   RoomDetailItem,
@@ -38,6 +39,8 @@ import type {
   TenantIdCardStatus,
   TenantListItem,
   TenantListQueryParams,
+  TerminateContractRequest,
+  TerminateContractResponse,
   UpdateBuildingRequest,
   UpdateManagerBuildingsRequest,
   UpdateManagerRequest,
@@ -473,6 +476,28 @@ export const contractsApi = {
   async getPdfUrl(contractId: string): Promise<ApiResponse<ContractPdfSignedUrlResponse>> {
     const response = await apiClient.get<ApiResponse<ContractPdfSignedUrlResponse>>(
       `/contracts/${contractId}/pdf-url`
+    );
+    return response.data;
+  },
+
+  async renew(
+    contractId: string,
+    payload: RenewContractRequest
+  ): Promise<ApiResponse<ContractDetail>> {
+    const response = await apiClient.post<ApiResponse<ContractDetail>>(
+      `/contracts/${contractId}/renew`,
+      payload
+    );
+    return response.data;
+  },
+
+  async terminate(
+    contractId: string,
+    payload: TerminateContractRequest
+  ): Promise<ApiResponse<TerminateContractResponse>> {
+    const response = await apiClient.post<ApiResponse<TerminateContractResponse>>(
+      `/contracts/${contractId}/terminate`,
+      payload
     );
     return response.data;
   },

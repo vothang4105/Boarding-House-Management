@@ -152,4 +152,50 @@ public class ContractsController : BaseApiController
             result,
             "Tạo liên kết bảo mật xem bản PDF hợp đồng thành công."));
     }
+
+    /// <summary>
+    /// Gia hạn hợp đồng nối tiếp giữ nguyên lịch sử liên kết PreviousContractId và sao chép thành viên (FR-10, BR-14, NFR-11).
+    /// </summary>
+    [HttpPost("{id:guid}/renew")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<ContractDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RenewContract(
+        Guid id,
+        [FromBody] RenewContractRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var renewed = await _contractService.RenewContractAsync(id, request, cancellationToken);
+        return CreatedAtAction(
+            nameof(GetContractById),
+            new { id = renewed.Id },
+            ApiResponse<ContractDetailDto>.SuccessResult(
+                renewed,
+                $"Gia hạn hợp đồng thành công. Mã hợp đồng kỳ mới: {renewed.ContractCode}."));
+    }
+
+    /// <summary>
+    /// Chấm dứt hợp đồng trước hạn, tự động quyết toán tiền cọc theo quy tắc 30 ngày và cập nhật trạng thái phòng (FR-11, BR-11, BR-14, NFR-11).
+    /// </summary>
+    [HttpPost("{id:guid}/terminate")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<TerminateContractResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> TerminateContract(
+        Guid id,
+        [FromBody] TerminateContractRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _contractService.TerminateContractAsync(id, request, cancellationToken);
+        var message = result.PenaltyApplied
+            ? $"Đã chấm dứt hợp đồng {result.ContractCode}. Khấu trừ 50% tiền cọc ({result.ForfeitedAmount:N0} VNĐ), hoàn trả {result.RefundedDepositAmount:N0} VNĐ."
+            : $"Đã chấm dứt hợp đồng {result.ContractCode}. Hoàn đủ 100% tiền cọc ({result.RefundedDepositAmount:N0} VNĐ).";
+
+        return Ok(ApiResponse<TerminateContractResponseDto>.SuccessResult(result, message));
+    }
 }

@@ -70,7 +70,14 @@ public class ContractCreationTests
             })
             .Build();
 
-        return new ContractService(db, currentUser, new StubStorageService(), config, new CreateContractRequestValidator());
+        return new ContractService(
+            db,
+            currentUser,
+            new StubStorageService(),
+            config,
+            new CreateContractRequestValidator(),
+            new RenewContractRequestValidator(),
+            new TerminateContractRequestValidator());
     }
 
     private sealed record SeededData(

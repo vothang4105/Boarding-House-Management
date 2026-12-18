@@ -86,7 +86,14 @@ public class ContractPdfAndTenantReadTests
             })
             .Build();
 
-        return new ContractService(db, currentUser, storage, config, new CreateContractRequestValidator());
+        return new ContractService(
+            db,
+            currentUser,
+            storage,
+            config,
+            new CreateContractRequestValidator(),
+            new RenewContractRequestValidator(),
+            new TerminateContractRequestValidator());
     }
 
     private static ContractPdfUploadItem MakePdf(string fileName = "hop-dong.pdf", string contentType = "application/pdf", long length = 2048)
