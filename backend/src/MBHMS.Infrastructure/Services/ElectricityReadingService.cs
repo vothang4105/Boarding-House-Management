@@ -1,0 +1,611 @@
+using System.Text.RegularExpressions;
+using FluentValidation;
+using MBHMS.Application.Common.Interfaces;
+using MBHMS.Application.Features.ElectricityReadings.DTOs;
+using MBHMS.Application.Features.ElectricityReadings.Interfaces;
+using MBHMS.Domain.Common;
+using MBHMS.Domain.Constants;
+using MBHMS.Domain.Entities;
+using MBHMS.Domain.Enums;
+using MBHMS.Domain.Exceptions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using ValidationException = MBHMS.Domain.Exceptions.ValidationException;
+
+namespace MBHMS.Infrastructure.Services;
+
+public class ElectricityReadingService : IElectricityReadingService
+{
+    private const string DefaultPrivateDocumentsBucket = "private-documents";
+
+    private static readonly Regex BillingMonthRegex = new(@"^\d{4}-(0[1-9]|1[0-2])$", RegexOptions.Compiled);
+
+    private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp"
+    };
+
+    private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/webp"
+    };
+
+    private static readonly HashSet<InvoiceStatus> LockedInvoiceStatuses = new()
+    {
+        InvoiceStatus.Sent,
+        InvoiceStatus.Paid,
+        InvoiceStatus.Overdue
+    };
+
+    private readonly IApplicationDbContext _dbContext;
+    private readonly ICurrentUserService _currentUserService;
+    private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly IStorageService _storageService;
+    private readonly IConfiguration _configuration;
+    private readonly IValidator<UpsertElectricityReadingRequestDto> _upsertValidator;
+
+    public ElectricityReadingService(
+        IApplicationDbContext dbContext,
+        ICurrentUserService currentUserService,
+        IDateTimeProvider dateTimeProvider,
+        IStorageService storageService,
+        IConfiguration configuration,
+        IValidator<UpsertElectricityReadingRequestDto> upsertValidator)
+    {
+        _dbContext = dbContext;
+        _currentUserService = currentUserService;
+        _dateTimeProvider = dateTimeProvider;
+        _storageService = storageService;
+        _configuration = configuration;
+        _upsertValidator = upsertValidator;
+    }
+
+    public async Task<ElectricityBuildingSheetDto> GetBuildingReadingsAsync(
+        ElectricityReadingsQueryDto query,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureOwnerOrManager();
+
+        var billingMonth = string.IsNullOrWhiteSpace(query.BillingMonth)
+            ? _dateTimeProvider.Today.ToString("yyyy-MM")
+            : query.BillingMonth.Trim();
+
+        if (!BillingMonthRegex.IsMatch(billingMonth))
+        {
+            throw new BusinessRuleException("FR-15", "Kỳ tháng chốt điện phải có định dạng YYYY-MM hợp lệ.");
+        }
+
+        Building? building;
+        if (query.BuildingId.HasValue)
+        {
+            building = await _dbContext.Buildings
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(b => !b.IsDeleted && b.Id == query.BuildingId.Value, cancellationToken);
+
+            if (building is null)
+            {
+                throw new NotFoundException("Dãy trọ", query.BuildingId.Value);
+            }
+
+            EnsureBuildingScope(building.Id);
+        }
+        else
+        {
+            // Lấy dãy đầu tiên thuộc quyền truy cập (Global Query Filter đã lọc theo BR-14)
+            building = await _dbContext.Buildings
+                .AsNoTracking()
+                .OrderBy(b => b.Name)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (building is null)
+            {
+                return new ElectricityBuildingSheetDto
+                {
+                    BillingMonth = billingMonth,
+                    UnitPricePerKwh = BusinessRulesConstants.ElectricityUnitPrice
+                };
+            }
+        }
+
+        var rooms = await _dbContext.Rooms
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(r => !r.IsDeleted && r.BuildingId == building.Id)
+            .OrderBy(r => r.RoomNumber)
+            .ToListAsync(cancellationToken);
+
+        var roomIds = rooms.Select(r => r.Id).ToList();
+
+        var activeContracts = await _dbContext.Contracts
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(c => !c.IsDeleted && c.Status == ContractStatus.Active && roomIds.Contains(c.RoomId))
+            .Include(c => c.RepresentativeTenant)
+            .ToListAsync(cancellationToken);
+
+        var repNameByRoomId = activeContracts
+            .GroupBy(c => c.RoomId)
+            .ToDictionary(g => g.Key, g => g.First().RepresentativeTenant.FullName);
+
+        var allReadings = await _dbContext.ElectricityReadings
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(er => roomIds.Contains(er.RoomId))
+            .ToListAsync(cancellationToken);
+
+        var readingsByRoomId = allReadings
+            .GroupBy(er => er.RoomId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var lockedInvoices = await _dbContext.Invoices
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted
+                        && i.BillingMonth == billingMonth
+                        && roomIds.Contains(i.RoomId)
+                        && LockedInvoiceStatuses.Contains(i.Status))
+            .Select(i => new { i.RoomId, i.Status })
+            .ToListAsync(cancellationToken);
+
+        var lockedStatusByRoomId = lockedInvoices
+            .GroupBy(i => i.RoomId)
+            .ToDictionary(g => g.Key, g => g.First().Status.ToString().ToUpperInvariant());
+
+        var rows = new List<ElectricityRoomReadingRowDto>(rooms.Count);
+        var recordedRoomsCount = 0;
+        var abnormalRoomsCount = 0;
+        var totalUsageKwh = 0;
+        var totalEstimatedAmount = 0m;
+
+        foreach (var room in rooms)
+        {
+            readingsByRoomId.TryGetValue(room.Id, out var roomReadings);
+            roomReadings ??= new List<ElectricityReading>();
+
+            var currentReading = roomReadings.FirstOrDefault(r =>
+                string.Equals(r.BillingMonth, billingMonth, StringComparison.Ordinal));
+
+            var priorReadings = roomReadings
+                .Where(r => string.CompareOrdinal(r.BillingMonth, billingMonth) < 0)
+                .OrderByDescending(r => r.BillingMonth, StringComparer.Ordinal)
+                .ToList();
+
+            var latestPrior = priorReadings.FirstOrDefault();
+            var hasPreviousReading = latestPrior is not null;
+            var oldIndex = currentReading?.OldIndex ?? latestPrior?.NewIndex ?? 0;
+
+            var (avg3, _, _) = ComputeHistoryMetrics(priorReadings, currentReading?.UsageKwh ?? 0);
+            var (statusCode, statusLabel) = GetRoomStatusMeta(room.Status);
+
+            ElectricityReadingCurrentDto? currentDto = null;
+            if (currentReading is not null)
+            {
+                var (_, abnormalPct, abnormalWarning) = EvaluateAnomaly(priorReadings, currentReading.UsageKwh);
+                var estimated = currentReading.UsageKwh * BusinessRulesConstants.ElectricityUnitPrice;
+
+                currentDto = new ElectricityReadingCurrentDto
+                {
+                    Id = currentReading.Id,
+                    NewIndex = currentReading.NewIndex,
+                    UsageKwh = currentReading.UsageKwh,
+                    EstimatedAmount = estimated,
+                    IsAbnormal = currentReading.IsAbnormal,
+                    AbnormalPercentage = abnormalPct,
+                    AbnormalWarningMessage = currentReading.IsAbnormal ? abnormalWarning : null,
+                    HasMeterPhoto = !string.IsNullOrWhiteSpace(currentReading.MeterPhotoKey),
+                    ClientSyncId = currentReading.ClientSyncId,
+                    RecordedAt = currentReading.RecordedAt
+                };
+
+                recordedRoomsCount++;
+                totalUsageKwh += currentReading.UsageKwh;
+                totalEstimatedAmount += estimated;
+                if (currentReading.IsAbnormal)
+                {
+                    abnormalRoomsCount++;
+                }
+            }
+
+            lockedStatusByRoomId.TryGetValue(room.Id, out var lockedStatus);
+
+            rows.Add(new ElectricityRoomReadingRowDto
+            {
+                RoomId = room.Id,
+                RoomNumber = room.RoomNumber,
+                RoomStatus = statusCode,
+                RoomStatusLabel = statusLabel,
+                RepresentativeName = repNameByRoomId.GetValueOrDefault(room.Id),
+                OldIndex = oldIndex,
+                HasPreviousReading = hasPreviousReading,
+                AvgUsageLast3MonthsKwh = avg3,
+                IsLockedByInvoice = lockedStatus is not null,
+                LockedInvoiceStatus = lockedStatus,
+                CurrentReading = currentDto
+            });
+        }
+
+        return new ElectricityBuildingSheetDto
+        {
+            BuildingId = building.Id,
+            BuildingName = building.Name,
+            BillingMonth = billingMonth,
+            UnitPricePerKwh = BusinessRulesConstants.ElectricityUnitPrice,
+            TotalRooms = rows.Count,
+            RecordedRoomsCount = recordedRoomsCount,
+            AbnormalRoomsCount = abnormalRoomsCount,
+            TotalUsageKwh = totalUsageKwh,
+            TotalEstimatedAmount = totalEstimatedAmount,
+            Rooms = rows
+        };
+    }
+
+    public async Task<UpsertElectricityReadingResponseDto> UpsertReadingAsync(
+        UpsertElectricityReadingRequestDto request,
+        MeterPhotoUploadItem? meterPhoto = null,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureOwnerOrManager();
+        await ValidateOrThrowAsync(_upsertValidator, request, cancellationToken);
+
+        var billingMonth = request.BillingMonth.Trim();
+
+        var room = await _dbContext.Rooms
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(r => !r.IsDeleted && r.Id == request.RoomId, cancellationToken);
+
+        if (room is null)
+        {
+            throw new NotFoundException("Phòng trọ", request.RoomId);
+        }
+
+        EnsureBuildingScope(room.BuildingId);
+
+        // Không cho sửa chỉ số điện nếu phòng đã có hóa đơn kỳ này ở trạng thái Đã gửi / Đã thanh toán / Quá hạn
+        var hasLockedInvoice = await _dbContext.Invoices
+            .IgnoreQueryFilters()
+            .AnyAsync(
+                i => !i.IsDeleted
+                     && i.RoomId == room.Id
+                     && i.BillingMonth == billingMonth
+                     && LockedInvoiceStatuses.Contains(i.Status),
+                cancellationToken);
+
+        if (hasLockedInvoice)
+        {
+            throw new BusinessRuleException(
+                "FR-15",
+                $"Phòng {room.RoomNumber} đã phát hành hóa đơn kỳ {billingMonth}, không thể chỉnh sửa chỉ số điện.");
+        }
+
+        var roomReadings = await _dbContext.ElectricityReadings
+            .IgnoreQueryFilters()
+            .Where(er => er.RoomId == room.Id)
+            .ToListAsync(cancellationToken);
+
+        var existingReading = roomReadings.FirstOrDefault(r =>
+            string.Equals(r.BillingMonth, billingMonth, StringComparison.Ordinal));
+
+        var priorReadings = roomReadings
+            .Where(r => string.CompareOrdinal(r.BillingMonth, billingMonth) < 0)
+            .OrderByDescending(r => r.BillingMonth, StringComparer.Ordinal)
+            .ToList();
+
+        var latestPrior = priorReadings.FirstOrDefault();
+        int oldIndex;
+        if (latestPrior is not null)
+        {
+            oldIndex = latestPrior.NewIndex;
+        }
+        else if (request.OldIndexOverride.HasValue)
+        {
+            oldIndex = request.OldIndexOverride.Value;
+        }
+        else if (existingReading is not null)
+        {
+            oldIndex = existingReading.OldIndex;
+        }
+        else
+        {
+            oldIndex = 0;
+        }
+
+        // BR-01: Chỉ số mới phải lớn hơn hoặc bằng chỉ số cũ
+        if (request.NewIndex < oldIndex)
+        {
+            throw new BusinessRuleException(
+                "BR-01",
+                $"Chỉ số điện mới ({request.NewIndex}) không được nhỏ hơn chỉ số cũ ({oldIndex}).");
+        }
+
+        // FR-16: Tính sản lượng tiêu thụ & tiền điện dự kiến
+        var usageKwh = request.NewIndex - oldIndex;
+        var estimatedAmount = usageKwh * BusinessRulesConstants.ElectricityUnitPrice;
+
+        // FR-17: Cảnh báo điện tăng bất thường (> 200% trung bình tối đa 3 tháng gần nhất)
+        var (isAbnormal, abnormalPercentage, abnormalWarning) = EvaluateAnomaly(priorReadings, usageKwh);
+
+        string? uploadedPhotoKey = null;
+        string? previousPhotoKey = existingReading?.MeterPhotoKey;
+        var privateBucket = GetPrivateDocumentsBucket();
+
+        if (meterPhoto is not null && meterPhoto.Length > 0)
+        {
+            ValidateMeterPhotoFile(meterPhoto);
+            var ext = Path.GetExtension(meterPhoto.FileName).ToLowerInvariant();
+            var safeRoom = Regex.Replace(room.RoomNumber.Trim().ToUpperInvariant(), @"[^A-Z0-9\-_]", string.Empty);
+            if (string.IsNullOrWhiteSpace(safeRoom))
+            {
+                safeRoom = room.Id.ToString("N");
+            }
+
+            var objectKey = $"meter-photos/{billingMonth}/{safeRoom}/{Guid.NewGuid():N}{ext}";
+            uploadedPhotoKey = await _storageService.UploadPrivateFileAsync(
+                privateBucket,
+                objectKey,
+                meterPhoto.Content,
+                meterPhoto.ContentType.Trim(),
+                cancellationToken);
+        }
+
+        var nowOffset = _dateTimeProvider.NowOffset;
+        var recordedAt = request.RecordedAt ?? nowOffset;
+        var recordedByUserId = _currentUserService.UserId!.Value;
+
+        ElectricityReading savedReading;
+        if (existingReading is null)
+        {
+            savedReading = new ElectricityReading
+            {
+                Id = Guid.CreateVersion7(),
+                RoomId = room.Id,
+                BillingMonth = billingMonth,
+                OldIndex = oldIndex,
+                NewIndex = request.NewIndex,
+                UsageKwh = usageKwh,
+                MeterPhotoKey = uploadedPhotoKey,
+                IsAbnormal = isAbnormal,
+                ClientSyncId = request.ClientSyncId ?? Guid.CreateVersion7(),
+                RecordedByUserId = recordedByUserId,
+                RecordedAt = recordedAt,
+                CreatedAt = nowOffset
+            };
+
+            await _dbContext.ElectricityReadings.AddAsync(savedReading, cancellationToken);
+        }
+        else
+        {
+            existingReading.OldIndex = oldIndex;
+            existingReading.NewIndex = request.NewIndex;
+            existingReading.UsageKwh = usageKwh;
+            existingReading.IsAbnormal = isAbnormal;
+            existingReading.RecordedByUserId = recordedByUserId;
+            existingReading.RecordedAt = recordedAt;
+
+            if (!string.IsNullOrWhiteSpace(uploadedPhotoKey))
+            {
+                existingReading.MeterPhotoKey = uploadedPhotoKey;
+            }
+
+            savedReading = existingReading;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(uploadedPhotoKey) && !string.IsNullOrWhiteSpace(previousPhotoKey))
+        {
+            await _storageService.DeleteFileAsync(privateBucket, previousPhotoKey, cancellationToken);
+        }
+
+        return new UpsertElectricityReadingResponseDto
+        {
+            Id = savedReading.Id,
+            RoomId = room.Id,
+            RoomNumber = room.RoomNumber,
+            BillingMonth = billingMonth,
+            OldIndex = savedReading.OldIndex,
+            NewIndex = savedReading.NewIndex,
+            UsageKwh = savedReading.UsageKwh,
+            EstimatedAmount = estimatedAmount,
+            IsAbnormal = savedReading.IsAbnormal,
+            AbnormalPercentage = abnormalPercentage,
+            AbnormalWarningMessage = isAbnormal ? abnormalWarning : null,
+            HasMeterPhoto = !string.IsNullOrWhiteSpace(savedReading.MeterPhotoKey),
+            ClientSyncId = savedReading.ClientSyncId,
+            RecordedAt = savedReading.RecordedAt
+        };
+    }
+
+    public async Task<MeterPhotoSignedUrlDto> GetMeterPhotoSignedUrlAsync(
+        Guid readingId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUserService.IsOwner && !_currentUserService.IsManager && !_currentUserService.IsTenant)
+        {
+            throw new ForbiddenAccessException("Bạn không có quyền xem ảnh công tơ điện.");
+        }
+
+        var reading = await _dbContext.ElectricityReadings
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(er => er.Id == readingId)
+            .Include(er => er.Room)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (reading is null || reading.Room.IsDeleted)
+        {
+            throw new NotFoundException("Chỉ số điện", readingId);
+        }
+
+        if (_currentUserService.IsManager)
+        {
+            EnsureBuildingScope(reading.Room.BuildingId);
+        }
+        else if (_currentUserService.IsTenant)
+        {
+            var currentUserId = _currentUserService.UserId;
+            var ownsRoom = currentUserId.HasValue && await _dbContext.Contracts
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .AnyAsync(
+                    c => !c.IsDeleted
+                         && c.RoomId == reading.RoomId
+                         && c.RepresentativeTenant.UserId == currentUserId.Value,
+                    cancellationToken);
+
+            if (!ownsRoom)
+            {
+                throw new ForbiddenAccessException("Bạn chỉ được phép xem ảnh công tơ của phòng mình đang thuê.");
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(reading.MeterPhotoKey))
+        {
+            throw new NotFoundException("Bản ghi chỉ số điện này chưa đính kèm ảnh công tơ.");
+        }
+
+        var expirySeconds = BusinessRulesConstants.DefaultSignedUrlExpirySeconds;
+        var signedUrl = await _storageService.GetSignedUrlAsync(
+            GetPrivateDocumentsBucket(),
+            reading.MeterPhotoKey,
+            expirySeconds,
+            cancellationToken);
+
+        return new MeterPhotoSignedUrlDto
+        {
+            ReadingId = reading.Id,
+            RoomNumber = reading.Room.RoomNumber,
+            BillingMonth = reading.BillingMonth,
+            SignedPhotoUrl = signedUrl,
+            ExpiresInSeconds = expirySeconds
+        };
+    }
+
+    private static (decimal? Avg3, decimal? ExactAvg, int HistoryCount) ComputeHistoryMetrics(
+        List<ElectricityReading> priorReadingsDescending,
+        int _)
+    {
+        var recentUsages = priorReadingsDescending
+            .Where(r => r.UsageKwh > 0)
+            .Take(BusinessRulesConstants.ElectricityAbnormalHistoryMonths)
+            .Select(r => r.UsageKwh)
+            .ToList();
+
+        if (recentUsages.Count == 0)
+        {
+            return (null, null, 0);
+        }
+
+        var exactAvg = (decimal)recentUsages.Average();
+        var roundedAvg = Math.Round(exactAvg, 1, MidpointRounding.AwayFromZero);
+        return (roundedAvg, exactAvg, recentUsages.Count);
+    }
+
+    private static (bool IsAbnormal, decimal? Percentage, string? WarningMessage) EvaluateAnomaly(
+        List<ElectricityReading> priorReadingsDescending,
+        int usageKwh)
+    {
+        var (roundedAvg, exactAvg, historyCount) = ComputeHistoryMetrics(priorReadingsDescending, usageKwh);
+        if (!exactAvg.HasValue || exactAvg.Value <= 0m)
+        {
+            return (false, null, null);
+        }
+
+        var percentage = Math.Round(usageKwh / exactAvg.Value * 100m, 1, MidpointRounding.AwayFromZero);
+        var isAbnormal = usageKwh > exactAvg.Value * BusinessRulesConstants.ElectricityAbnormalThresholdMultiplier;
+        var warning = isAbnormal
+            ? $"Cảnh báo: Sản lượng {usageKwh} kWh vượt {percentage:0.#}% trung bình {historyCount} tháng gần nhất ({roundedAvg!.Value:0.#} kWh)."
+            : null;
+
+        return (isAbnormal, percentage, warning);
+    }
+
+    private static void ValidateMeterPhotoFile(MeterPhotoUploadItem file)
+    {
+        if (file.Length > BusinessRulesConstants.MaxMeterPhotoSizeBytes)
+        {
+            throw new BusinessRuleException(
+                "FR-15",
+                $"Ảnh công tơ \"{file.FileName}\" vượt quá giới hạn tối đa 5MB.");
+        }
+
+        var ext = Path.GetExtension(file.FileName);
+        var isValidExt = !string.IsNullOrWhiteSpace(ext) && AllowedImageExtensions.Contains(ext);
+        var isValidMime = !string.IsNullOrWhiteSpace(file.ContentType)
+            && AllowedImageContentTypes.Contains(file.ContentType.Trim());
+
+        if (!isValidExt || !isValidMime)
+        {
+            throw new BusinessRuleException(
+                "FR-15",
+                $"Tệp \"{file.FileName}\" không hợp lệ. Chỉ chấp nhận ảnh JPG, PNG hoặc WebP.");
+        }
+    }
+
+    private string GetPrivateDocumentsBucket()
+    {
+        var configured = _configuration["Supabase:Storage:PrivateDocumentsBucket"];
+        return string.IsNullOrWhiteSpace(configured) ? DefaultPrivateDocumentsBucket : configured.Trim();
+    }
+
+    private void EnsureOwnerOrManager()
+    {
+        if (!_currentUserService.IsOwner && !_currentUserService.IsManager)
+        {
+            throw new ForbiddenAccessException("Bạn không có quyền ghi hoặc quản lý chỉ số điện.");
+        }
+    }
+
+    private void EnsureBuildingScope(Guid buildingId)
+    {
+        if (_currentUserService.IsOwner)
+        {
+            return;
+        }
+
+        if (_currentUserService.IsManager && _currentUserService.AssignedBuildingIds.Contains(buildingId))
+        {
+            return;
+        }
+
+        throw new ForbiddenAccessException("Bạn không có quyền truy cập chỉ số điện của dãy trọ khác.");
+    }
+
+    private static (string Code, string Label) GetRoomStatusMeta(RoomStatus status)
+    {
+        return status switch
+        {
+            RoomStatus.Empty => ("EMPTY", "Trống"),
+            RoomStatus.Occupied => ("OCCUPIED", "Đang thuê"),
+            RoomStatus.Deposited => ("DEPOSITED", "Đã đặt cọc"),
+            RoomStatus.Maintenance => ("MAINTENANCE", "Bảo trì"),
+            _ => ("UNKNOWN", "Không xác định")
+        };
+    }
+
+    private static async Task ValidateOrThrowAsync<T>(
+        IValidator<T> validator,
+        T model,
+        CancellationToken cancellationToken)
+    {
+        var result = await validator.ValidateAsync(model, cancellationToken);
+        if (result.IsValid)
+        {
+            return;
+        }
+
+        var errors = result.Errors
+            .GroupBy(e => e.PropertyName)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
+
+        throw new ValidationException(errors);
+    }
+}

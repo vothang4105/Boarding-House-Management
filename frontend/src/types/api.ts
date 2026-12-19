@@ -558,3 +558,81 @@ export interface ContractExpiryReminderRunResult {
   processedAt: string;
   expiringContracts: ExpiringContractSummary[];
 }
+
+// ==========================================
+// Module 3: Chỉ số Điện & Ảnh Công tơ (FR-15..FR-20, BR-01, NOTE-06)
+// ==========================================
+
+export interface ElectricityReadingCurrent {
+  id: string;
+  newIndex: number;
+  usageKwh: number;
+  estimatedAmount: number;
+  isAbnormal: boolean;
+  abnormalPercentage: number | null;
+  abnormalWarningMessage: string | null;
+  hasMeterPhoto: boolean;
+  clientSyncId: string;
+  recordedAt: string;
+}
+
+export interface ElectricityRoomReadingRow {
+  roomId: string;
+  roomNumber: string;
+  roomStatus: RoomStatusCode;
+  roomStatusLabel: string;
+  representativeName: string | null;
+  oldIndex: number;
+  hasPreviousReading: boolean;
+  avgUsageLast3MonthsKwh: number | null;
+  isLockedByInvoice: boolean;
+  lockedInvoiceStatus: string | null;
+  currentReading: ElectricityReadingCurrent | null;
+}
+
+export interface ElectricityBuildingSheet {
+  buildingId: string;
+  buildingName: string;
+  billingMonth: string;
+  unitPricePerKwh: number;
+  totalRooms: number;
+  recordedRoomsCount: number;
+  abnormalRoomsCount: number;
+  totalUsageKwh: number;
+  totalEstimatedAmount: number;
+  rooms: ElectricityRoomReadingRow[];
+}
+
+export interface UpsertElectricityReadingRequest {
+  roomId: string;
+  billingMonth: string;
+  newIndex: number;
+  oldIndexOverride?: number | null;
+  clientSyncId?: string | null;
+  recordedAt?: string | null;
+}
+
+export interface UpsertElectricityReadingResponse {
+  id: string;
+  roomId: string;
+  roomNumber: string;
+  billingMonth: string;
+  oldIndex: number;
+  newIndex: number;
+  usageKwh: number;
+  estimatedAmount: number;
+  isAbnormal: boolean;
+  abnormalPercentage: number | null;
+  abnormalWarningMessage: string | null;
+  hasMeterPhoto: boolean;
+  clientSyncId: string;
+  recordedAt: string;
+}
+
+export interface MeterPhotoSignedUrlResponse {
+  readingId: string;
+  roomNumber: string;
+  billingMonth: string;
+  signedPhotoUrl: string;
+  expiresInSeconds: number;
+}

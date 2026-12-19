@@ -16,6 +16,7 @@ import type {
   CreateManagerRequest,
   CreateRoomRequest,
   CreateTenantRequest,
+  ElectricityBuildingSheet,
   ExpiringContractSummary,
   ForgotPasswordRequest,
   HealthCheckData,
@@ -23,6 +24,7 @@ import type {
   LoginResponse,
   ManagerAccount,
   ManagerListResponse,
+  MeterPhotoSignedUrlResponse,
   PagedResponse,
   ProvisionTenantAccountRequest,
   ProvisionTenantAccountResponse,
@@ -49,6 +51,8 @@ import type {
   UpdateProfileRequest,
   UpdateRoomRequest,
   UpdateTenantRequest,
+  UpsertElectricityReadingRequest,
+  UpsertElectricityReadingResponse,
   UserProfile,
 } from "@/types/api";
 import type { AuthUser } from "@/types/domain";
@@ -518,6 +522,70 @@ export const contractsApi = {
     const response = await apiClient.post<ApiResponse<ContractExpiryReminderRunResult>>(
       "/contracts/run-expiry-reminders",
       {}
+    );
+    return response.data;
+  },
+};
+
+export const electricityApi = {
+  async getSheet(params?: {
+    buildingId?: string;
+    billingMonth?: string;
+  }): Promise<ApiResponse<ElectricityBuildingSheet>> {
+    const cleanParams: Record<string, string> = {};
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params?.billingMonth) cleanParams.billingMonth = params.billingMonth;
+
+    const response = await apiClient.get<ApiResponse<ElectricityBuildingSheet>>(
+      "/electricity-readings",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async upsert(
+    payload: UpsertElectricityReadingRequest
+  ): Promise<ApiResponse<UpsertElectricityReadingResponse>> {
+    const response = await apiClient.post<ApiResponse<UpsertElectricityReadingResponse>>(
+      "/electricity-readings",
+      payload
+    );
+    return response.data;
+  },
+
+  async upsertWithPhoto(
+    payload: UpsertElectricityReadingRequest,
+    meterPhoto: File
+  ): Promise<ApiResponse<UpsertElectricityReadingResponse>> {
+    const formData = new FormData();
+    formData.append("roomId", payload.roomId);
+    formData.append("billingMonth", payload.billingMonth);
+    formData.append("newIndex", String(payload.newIndex));
+    if (typeof payload.oldIndexOverride === "number") {
+      formData.append("oldIndexOverride", String(payload.oldIndexOverride));
+    }
+    if (payload.clientSyncId) {
+      formData.append("clientSyncId", payload.clientSyncId);
+    }
+    if (payload.recordedAt) {
+      formData.append("recordedAt", payload.recordedAt);
+    }
+    formData.append("meterPhoto", meterPhoto);
+
+    const response = await apiClient.post<ApiResponse<UpsertElectricityReadingResponse>>(
+      "/electricity-readings/with-photo",
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 30000,
+      }
+    );
+    return response.data;
+  },
+
+  async getPhotoUrl(readingId: string): Promise<ApiResponse<MeterPhotoSignedUrlResponse>> {
+    const response = await apiClient.get<ApiResponse<MeterPhotoSignedUrlResponse>>(
+      `/electricity-readings/${readingId}/photo-url`
     );
     return response.data;
   },

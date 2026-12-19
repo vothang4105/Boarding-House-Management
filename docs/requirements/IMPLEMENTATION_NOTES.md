@@ -15,7 +15,7 @@
 | **`NOTE-03`** | **Tự động đăng xuất khi không thao tác (`Idle Session Timeout`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-04`** | **Mã hóa mật khẩu an toàn (`BCrypt` / `Argon2id`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-05`** | **Hiển thị trực tiếp các nhắc nhở trên màn hình (`On-Screen Reminders`)** | Giai đoạn 5 (Sprint 3) — **Ngày 48–50** *(và tích hợp sớm Sprint 1 Ngày 34)* | 🔄 Đã triển khai Sprint 1: nhắc HĐ sắp hết hạn `ExpiringContractsBanner` trên `/contracts`, `/dashboard`, `/my-contracts`, `/portal` (Ngày 34) |
-| **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 45**) | 🔄 Hoàn tất Sprint 1: ảnh phòng (29), CCCD Signed URL (30) & PDF Hợp đồng (32) |
+| **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 45**) | 🔄 Đã triển khai: ảnh phòng (29), CCCD Signed URL (30), PDF Hợp đồng inline (32) & ảnh công tơ điện Signed URL (36) |
 
 ---
 

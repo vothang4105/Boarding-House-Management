@@ -2036,3 +2036,33 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 | **DAY-035** | Kiểm thử Tích hợp E2E toàn Sprint 1 & Tổng duyệt Cuối Giai đoạn 3 (`v0.3-phase3`) | Toàn bộ `19/19` FRs Sprint 1 | **`141/141 PASS`** |
 
 - **Đánh giá sẵn sàng cho Giai đoạn 4 (Sprint 2 — Ngày 36):** Toàn bộ Sprint 1 đã vượt qua Definition of Done 100%, sẵn sàng Release **`v0.3-phase3`** lên `main` và bước sang **Ngày 36 (Nhập chỉ số điện hàng tháng, tính kWh & cảnh báo vượt 200% TB 3 tháng — `FR-15`, `FR-16`, `FR-17`, `BR-01`)**.
+
+
+
+---
+
+## [DAY-036] - 2026-12-25: Nhập Chỉ số Điện Hàng tháng, Tính kWh Tự động, Cảnh báo Bất thường > 200% TB 3 Tháng & Ảnh Công tơ (FR-15, FR-16, FR-17, BR-01, NOTE-06)
+
+- **Daily Plan:** [DAY-036.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-036.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(nhánh Sprint 2 mới tách từ `develop`; chờ người dùng kiểm duyệt để commit Ngày 36)*
+- **Thực hiện:**
+  1. **Mở rộng Hằng số & Tầng Application Chỉ số Điện (`FR-15`, `FR-16`, `FR-17`, `BR-01`):**
+     - Bổ sung `ElectricityAbnormalThresholdMultiplier = 2.0m`, `ElectricityAbnormalHistoryMonths = 3`, `MaxMeterPhotoSizeBytes = 5MB` vào [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Xây dựng [ElectricityReadingDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/DTOs/ElectricityReadingDtos.cs), [IElectricityReadingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Interfaces/IElectricityReadingService.cs) và [ElectricityReadingValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Validators/ElectricityReadingValidators.cs).
+  2. **Backend APIs Ghi Chỉ số Điện & Ảnh Công tơ (`/api/electricity-readings`):**
+     - Triển khai [ElectricityReadingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ElectricityReadingService.cs), đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs) và xây dựng [ElectricityReadingsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ElectricityReadingsController.cs):
+       - `GET /api/electricity-readings`: nạp bảng phòng theo Dãy & Tháng (`BR-14`), tự kế thừa `OldIndex` từ kỳ gần nhất trước đó, trả `AvgUsageLast3MonthsKwh`, `IsLockedByInvoice` và KPI tổng hợp.
+       - `POST /api/electricity-readings` & `POST /api/electricity-readings/with-photo`: cưỡng chế `NewIndex >= OldIndex` (`400`, `BR-01`), tính `UsageKwh` & thành tiền `3.500đ/kWh` (`FR-16`), cảnh báo bất thường `IsAbnormal = true` khi `UsageKwh > 200%` TB tối đa 3 kỳ trước (`FR-17`), chặn sửa khi hóa đơn kỳ đó đã phát hành (`SENT`/`PAID`/`OVERDUE`), hỗ trợ upload ảnh công tơ `<= 5MB` vào `private-documents` & tự xóa ảnh cũ khi ghi đè.
+       - `GET /api/electricity-readings/{id}/photo-url`: cấp Signed URL `900s` (`NFR-06`, `NOTE-06`) cho `Owner`, `Manager` đúng dãy (`BR-14`) và `Tenant` chính chủ phòng.
+  3. **Frontend Màn hình Ghi Chỉ số Điện (`/electricity`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`electricityApi`) và cập nhật [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) nối mục **Ghi điện nước** sang `/electricity`.
+     - Xây dựng [electricity/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/electricity/page.tsx) chuẩn `.agent/rules/clean-ui-copy.md` (`0` mã nội bộ/chữ thừa), responsive `360px` (`NFR-08`): chọn Dãy/Tháng, 4 KPI, nhập chỉ số tính kWh & VNĐ theo thời gian thực, huy hiệu cảnh báo vượt `200%` TB, tải & xem trực tiếp ảnh công tơ qua `FilePreviewModal` (`NOTE-06`), nút **Lưu** từng phòng & **Lưu tất cả phòng đã sửa**.
+  4. **Bộ Kiểm thử Tự động [ElectricityReadingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Electricity/ElectricityReadingTests.cs) (`12` test cases):**
+     - Kiểm chứng tháng đầu tiên có `OldIndexOverride`, tự kế thừa `OldIndex` kỳ trước, chặn `NewIndex < OldIndex` (`BR-01`), biên bất thường `201%` vs `200%` (`FR-17`), cho sửa khi hóa đơn `DRAFT` & chặn khi `SENT`, upload/xóa ảnh cũ/Signed URL `900s`, chặn ảnh sai định dạng/`> 5MB`, chặn định dạng tháng sai, `GetBuildingReadingsAsync`, cô lập `Manager` chéo dãy (`BR-14`) và phân quyền `Tenant` (`NFR-05`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 153, Passed: 153, Failed: 0` — gồm `141` test cũ + `12` test cases Ngày 36).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 13.6s`, `Finished TypeScript in 35.8s`, `20/20` static pages bao gồm `/electricity`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` mã nội bộ / chữ giải thích thừa trên UI `/electricity`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-036.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 37:** Toàn bộ luồng ghi chỉ số điện trực tuyến (`FR-15`–`FR-17`, `BR-01`) và ảnh công tơ (`NOTE-06`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 37 (Offline-First với `Dexie.js` `IndexedDB` + API Đồng bộ lô Idempotent `POST /api/electricity-readings/sync-batch` qua `ClientSyncId` — `FR-18`, `NFR-09`)**.
