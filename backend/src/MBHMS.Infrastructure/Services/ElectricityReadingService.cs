@@ -49,6 +49,7 @@ public class ElectricityReadingService : IElectricityReadingService
     private readonly IStorageService _storageService;
     private readonly IConfiguration _configuration;
     private readonly IValidator<UpsertElectricityReadingRequestDto> _upsertValidator;
+    private readonly IValidator<SyncElectricityReadingsBatchRequestDto> _syncBatchValidator;
 
     public ElectricityReadingService(
         IApplicationDbContext dbContext,
@@ -56,7 +57,8 @@ public class ElectricityReadingService : IElectricityReadingService
         IDateTimeProvider dateTimeProvider,
         IStorageService storageService,
         IConfiguration configuration,
-        IValidator<UpsertElectricityReadingRequestDto> upsertValidator)
+        IValidator<UpsertElectricityReadingRequestDto> upsertValidator,
+        IValidator<SyncElectricityReadingsBatchRequestDto> syncBatchValidator)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
@@ -64,6 +66,7 @@ public class ElectricityReadingService : IElectricityReadingService
         _storageService = storageService;
         _configuration = configuration;
         _upsertValidator = upsertValidator;
+        _syncBatchValidator = syncBatchValidator;
     }
 
     public async Task<ElectricityBuildingSheetDto> GetBuildingReadingsAsync(
@@ -484,6 +487,231 @@ public class ElectricityReadingService : IElectricityReadingService
             BillingMonth = reading.BillingMonth,
             SignedPhotoUrl = signedUrl,
             ExpiresInSeconds = expirySeconds
+        };
+    }
+
+    public async Task<SyncElectricityReadingsBatchResponseDto> SyncBatchAsync(
+        SyncElectricityReadingsBatchRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureOwnerOrManager();
+        await ValidateOrThrowAsync(_syncBatchValidator, request, cancellationToken);
+
+        var items = request.Readings;
+        var distinctRoomIds = items.Select(i => i.RoomId).Distinct().ToList();
+        var distinctSyncIds = items.Select(i => i.ClientSyncId).Distinct().ToList();
+
+        var rooms = await _dbContext.Rooms
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(r => !r.IsDeleted && distinctRoomIds.Contains(r.Id))
+            .ToListAsync(cancellationToken);
+
+        // BR-14: Kiểm tra quyền dãy cho toàn bộ phòng hợp lệ trong lô trước khi ghi bất kỳ bản ghi nào
+        foreach (var room in rooms)
+        {
+            EnsureBuildingScope(room.BuildingId);
+        }
+
+        var roomsById = rooms.ToDictionary(r => r.Id);
+
+        var existingSyncIdsList = await _dbContext.ElectricityReadings
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(er => distinctSyncIds.Contains(er.ClientSyncId))
+            .Select(er => er.ClientSyncId)
+            .ToListAsync(cancellationToken);
+        var existingSyncIdSet = existingSyncIdsList.ToHashSet();
+
+        var existingRoomReadings = await _dbContext.ElectricityReadings
+            .IgnoreQueryFilters()
+            .Where(er => distinctRoomIds.Contains(er.RoomId))
+            .ToListAsync(cancellationToken);
+
+        var readingsByRoomId = existingRoomReadings
+            .GroupBy(er => er.RoomId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var lockedInvoices = await _dbContext.Invoices
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted
+                        && distinctRoomIds.Contains(i.RoomId)
+                        && LockedInvoiceStatuses.Contains(i.Status))
+            .Select(i => new { i.RoomId, i.BillingMonth })
+            .ToListAsync(cancellationToken);
+        var lockedInvoiceSet = lockedInvoices
+            .Select(i => (i.RoomId, i.BillingMonth))
+            .ToHashSet();
+
+        var syncedIds = new List<Guid>();
+        var alreadySyncedIds = new List<Guid>();
+        var failedItems = new List<SyncBatchFailedItemDto>();
+        var abnormalAlerts = new List<SyncBatchAbnormalAlertDto>();
+        var seenInBatch = new HashSet<Guid>();
+
+        var nowOffset = _dateTimeProvider.NowOffset;
+        var recordedByUserId = _currentUserService.UserId!.Value;
+
+        // Sắp xếp tăng dần theo BillingMonth để nhiều tháng nối tiếp của cùng phòng tự kế thừa đúng OldIndex
+        var orderedItems = items
+            .Select((item, idx) => new { Item = item, Index = idx })
+            .OrderBy(x => x.Item.BillingMonth.Trim(), StringComparer.Ordinal)
+            .ThenBy(x => x.Index)
+            .Select(x => x.Item)
+            .ToList();
+
+        foreach (var item in orderedItems)
+        {
+            var billingMonth = item.BillingMonth.Trim();
+
+            // NFR-09 Idempotency: ClientSyncId đã tồn tại trên Server hoặc lặp trong cùng lô -> xếp vào AlreadySyncedIds
+            if (existingSyncIdSet.Contains(item.ClientSyncId) || !seenInBatch.Add(item.ClientSyncId))
+            {
+                alreadySyncedIds.Add(item.ClientSyncId);
+                continue;
+            }
+
+            if (!roomsById.TryGetValue(item.RoomId, out var room))
+            {
+                failedItems.Add(new SyncBatchFailedItemDto
+                {
+                    ClientSyncId = item.ClientSyncId,
+                    RoomId = item.RoomId,
+                    BillingMonth = billingMonth,
+                    ErrorCode = "NOT_FOUND",
+                    ErrorMessage = "Không tìm thấy phòng trọ tương ứng."
+                });
+                continue;
+            }
+
+            if (lockedInvoiceSet.Contains((room.Id, billingMonth)))
+            {
+                failedItems.Add(new SyncBatchFailedItemDto
+                {
+                    ClientSyncId = item.ClientSyncId,
+                    RoomId = room.Id,
+                    RoomNumber = room.RoomNumber,
+                    BillingMonth = billingMonth,
+                    ErrorCode = "FR-15",
+                    ErrorMessage = $"Phòng {room.RoomNumber} đã phát hành hóa đơn kỳ {billingMonth}, không thể đồng bộ đè chỉ số điện."
+                });
+                continue;
+            }
+
+            if (!readingsByRoomId.TryGetValue(room.Id, out var roomHistory))
+            {
+                roomHistory = new List<ElectricityReading>();
+                readingsByRoomId[room.Id] = roomHistory;
+            }
+
+            var existingReading = roomHistory.FirstOrDefault(r =>
+                string.Equals(r.BillingMonth, billingMonth, StringComparison.Ordinal));
+
+            var priorReadings = roomHistory
+                .Where(r => string.CompareOrdinal(r.BillingMonth, billingMonth) < 0)
+                .OrderByDescending(r => r.BillingMonth, StringComparer.Ordinal)
+                .ToList();
+
+            var latestPrior = priorReadings.FirstOrDefault();
+            int oldIndex;
+            if (latestPrior is not null)
+            {
+                oldIndex = latestPrior.NewIndex;
+            }
+            else if (item.OldIndexOverride.HasValue)
+            {
+                oldIndex = item.OldIndexOverride.Value;
+            }
+            else if (existingReading is not null)
+            {
+                oldIndex = existingReading.OldIndex;
+            }
+            else
+            {
+                oldIndex = 0;
+            }
+
+            // BR-01: Kiểm tra NewIndex >= OldIndex
+            if (item.NewIndex < oldIndex)
+            {
+                failedItems.Add(new SyncBatchFailedItemDto
+                {
+                    ClientSyncId = item.ClientSyncId,
+                    RoomId = room.Id,
+                    RoomNumber = room.RoomNumber,
+                    BillingMonth = billingMonth,
+                    ErrorCode = "BR-01",
+                    ErrorMessage = $"Chỉ số điện mới ({item.NewIndex}) không được nhỏ hơn chỉ số cũ ({oldIndex})."
+                });
+                continue;
+            }
+
+            var usageKwh = item.NewIndex - oldIndex;
+            var (avg3, _, _) = ComputeHistoryMetrics(priorReadings, usageKwh);
+            var (isAbnormal, abnormalPct, _) = EvaluateAnomaly(priorReadings, usageKwh);
+            var recordedAt = item.RecordedAt ?? nowOffset;
+
+            if (existingReading is null)
+            {
+                var created = new ElectricityReading
+                {
+                    Id = Guid.CreateVersion7(),
+                    RoomId = room.Id,
+                    BillingMonth = billingMonth,
+                    OldIndex = oldIndex,
+                    NewIndex = item.NewIndex,
+                    UsageKwh = usageKwh,
+                    IsAbnormal = isAbnormal,
+                    ClientSyncId = item.ClientSyncId,
+                    RecordedByUserId = recordedByUserId,
+                    RecordedAt = recordedAt,
+                    CreatedAt = nowOffset
+                };
+
+                await _dbContext.ElectricityReadings.AddAsync(created, cancellationToken);
+                roomHistory.Add(created);
+            }
+            else
+            {
+                existingReading.OldIndex = oldIndex;
+                existingReading.NewIndex = item.NewIndex;
+                existingReading.UsageKwh = usageKwh;
+                existingReading.IsAbnormal = isAbnormal;
+                existingReading.ClientSyncId = item.ClientSyncId;
+                existingReading.RecordedByUserId = recordedByUserId;
+                existingReading.RecordedAt = recordedAt;
+            }
+
+            syncedIds.Add(item.ClientSyncId);
+
+            if (isAbnormal && avg3.HasValue && abnormalPct.HasValue)
+            {
+                abnormalAlerts.Add(new SyncBatchAbnormalAlertDto
+                {
+                    RoomId = room.Id,
+                    RoomNumber = room.RoomNumber,
+                    BillingMonth = billingMonth,
+                    UsageKwh = usageKwh,
+                    AvgLast3MonthsKwh = avg3.Value,
+                    AbnormalPercentage = abnormalPct.Value
+                });
+            }
+        }
+
+        if (syncedIds.Count > 0)
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return new SyncElectricityReadingsBatchResponseDto
+        {
+            TotalReceived = items.Count,
+            SyncedCount = syncedIds.Count,
+            SyncedIds = syncedIds,
+            AlreadySyncedIds = alreadySyncedIds,
+            FailedItems = failedItems,
+            AbnormalAlerts = abnormalAlerts
         };
     }
 

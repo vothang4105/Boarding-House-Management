@@ -636,3 +636,43 @@ export interface MeterPhotoSignedUrlResponse {
   signedPhotoUrl: string;
   expiresInSeconds: number;
 }
+
+export interface SyncElectricityReadingItem {
+  clientSyncId: string;
+  roomId: string;
+  billingMonth: string;
+  newIndex: number;
+  oldIndexOverride?: number | null;
+  recordedAt?: string | null;
+}
+
+export interface SyncElectricityReadingsBatchRequest {
+  readings: SyncElectricityReadingItem[];
+}
+
+export interface SyncBatchFailedItem {
+  clientSyncId: string;
+  roomId: string;
+  roomNumber: string | null;
+  billingMonth: string;
+  errorCode: string;
+  errorMessage: string;
+}
+
+export interface SyncBatchAbnormalAlert {
+  roomId: string;
+  roomNumber: string;
+  billingMonth: string;
+  usageKwh: number;
+  avgLast3MonthsKwh: number;
+  abnormalPercentage: number;
+}
+
+export interface SyncElectricityReadingsBatchResponse {
+  totalReceived: number;
+  syncedCount: number;
+  syncedIds: string[];
+  alreadySyncedIds: string[];
+  failedItems: SyncBatchFailedItem[];
+  abnormalAlerts: SyncBatchAbnormalAlert[];
+}

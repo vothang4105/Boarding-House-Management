@@ -16,4 +16,8 @@ public interface IElectricityReadingService
     Task<MeterPhotoSignedUrlDto> GetMeterPhotoSignedUrlAsync(
         Guid readingId,
         CancellationToken cancellationToken = default);
+
+    Task<SyncElectricityReadingsBatchResponseDto> SyncBatchAsync(
+        SyncElectricityReadingsBatchRequestDto request,
+        CancellationToken cancellationToken = default);
 }

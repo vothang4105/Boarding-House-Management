@@ -93,7 +93,8 @@ public class ElectricityReadingTests
             clock,
             storage,
             config,
-            new UpsertElectricityReadingRequestValidator());
+            new UpsertElectricityReadingRequestValidator(),
+            new SyncElectricityReadingsBatchRequestValidator());
     }
 
     private static MeterPhotoUploadItem MakePhoto(string fileName = "cong-to.jpg", string contentType = "image/jpeg", long length = 4096)

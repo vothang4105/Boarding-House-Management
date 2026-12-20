@@ -2,11 +2,14 @@
 
 import * as React from "react";
 import axios from "axios";
+import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
 import {
   AlertTriangle,
   Camera,
   CheckCircle2,
+  CloudOff,
+  CloudUpload,
   Eye,
   Gauge,
   Loader2,
@@ -14,6 +17,7 @@ import {
   RefreshCw,
   Save,
   Search,
+  WifiOff,
   Zap,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
@@ -30,6 +34,16 @@ import {
   electricityApi,
   resolveMediaUrl,
 } from "@/lib/api-client";
+import {
+  cacheBuildingSheet,
+  getCachedBuildingSheet,
+  getPendingReadings,
+  markPendingReadingFailed,
+  offlineDb,
+  removePendingByClientSyncIds,
+  upsertPendingElectricityReading,
+  type PendingElectricityReading,
+} from "@/lib/offline-db";
 import { formatVND } from "@/lib/formatters";
 import type {
   ApiResponse,
@@ -118,6 +132,16 @@ function computeRowPreview(
   };
 }
 
+function isNetworkFailure(error: unknown): boolean {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return true;
+  }
+  if (axios.isAxiosError(error)) {
+    return !error.response || error.code === "ERR_NETWORK" || error.code === "ECONNABORTED";
+  }
+  return false;
+}
+
 function ElectricityContent() {
   const [buildings, setBuildings] = React.useState<BuildingItem[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = React.useState("");
@@ -131,6 +155,29 @@ function ElectricityContent() {
   const [savingRoomId, setSavingRoomId] = React.useState<string | null>(null);
   const [savingAll, setSavingAll] = React.useState(false);
 
+  // Trạng thái mạng & hàng đợi đồng bộ ngoại tuyến
+  const [isOnline, setIsOnline] = React.useState(true);
+  const [loadedFromCache, setLoadedFromCache] = React.useState(false);
+  const [syncingQueue, setSyncingQueue] = React.useState(false);
+  const syncingRef = React.useRef(false);
+
+  const pendingReadings = useLiveQuery(
+    () =>
+      offlineDb.pendingElectricityReadings
+        .where("syncStatus")
+        .anyOf(["PENDING", "FAILED"])
+        .toArray(),
+    []
+  );
+
+  const pendingByRoomMonth = React.useMemo(() => {
+    const map = new Map<string, PendingElectricityReading>();
+    for (const item of pendingReadings ?? []) {
+      map.set(`${item.roomId}::${item.month}`, item);
+    }
+    return map;
+  }, [pendingReadings]);
+
   // Xem ảnh công tơ trực tiếp qua Signed URL 15 phút
   const [openingPhotoId, setOpeningPhotoId] = React.useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = React.useState(false);
@@ -140,6 +187,9 @@ function ElectricityContent() {
 
   React.useEffect(() => {
     setBillingMonth(getCurrentMonthLocal());
+    if (typeof navigator !== "undefined") {
+      setIsOnline(navigator.onLine);
+    }
   }, []);
 
   React.useEffect(() => {
@@ -149,6 +199,11 @@ function ElectricityContent() {
       .then((res) => {
         if (!active || !res.success || !res.data) return;
         setBuildings(res.data);
+        try {
+          window.localStorage.setItem("mbhms_cached_buildings", JSON.stringify(res.data));
+        } catch {
+          // Bỏ qua nếu bộ nhớ trình duyệt bị giới hạn
+        }
         if (res.data.length > 0) {
           setSelectedBuildingId((prev) => prev || res.data![0].id);
         } else {
@@ -156,26 +211,63 @@ function ElectricityContent() {
         }
       })
       .catch(() => {
-        if (active) setLoading(false);
+        if (!active) return;
+        try {
+          const cachedRaw = window.localStorage.getItem("mbhms_cached_buildings");
+          if (cachedRaw) {
+            const cachedList = JSON.parse(cachedRaw) as BuildingItem[];
+            if (Array.isArray(cachedList) && cachedList.length > 0) {
+              setBuildings(cachedList);
+              setSelectedBuildingId((prev) => prev || cachedList[0].id);
+              return;
+            }
+          }
+        } catch {
+          // Bỏ qua lỗi đọc cache
+        }
+        setLoading(false);
       });
     return () => {
       active = false;
     };
   }, []);
 
-  const hydrateDraftsFromSheet = React.useCallback((data: ElectricityBuildingSheet) => {
-    const next: Record<string, RowDraft> = {};
-    for (const row of data.rooms) {
-      next[row.roomId] = {
-        oldIndexInput: String(row.oldIndex),
-        newIndexInput:
-          row.currentReading !== null ? String(row.currentReading.newIndex) : "",
-        photoFile: null,
-        dirty: false,
-      };
-    }
-    setDrafts(next);
-  }, []);
+  const hydrateDraftsFromSheet = React.useCallback(
+    async (data: ElectricityBuildingSheet) => {
+      const queued = await getPendingReadings();
+      const queuedMap = new Map<string, PendingElectricityReading>();
+      for (const item of queued) {
+        if (item.month === data.billingMonth) {
+          queuedMap.set(item.roomId, item);
+        }
+      }
+
+      const next: Record<string, RowDraft> = {};
+      for (const row of data.rooms) {
+        const pendingItem = queuedMap.get(row.roomId);
+        if (pendingItem) {
+          next[row.roomId] = {
+            oldIndexInput: String(
+              pendingItem.oldIndexOverride ?? pendingItem.oldIndex ?? row.oldIndex
+            ),
+            newIndexInput: String(pendingItem.newIndex),
+            photoFile: null,
+            dirty: false,
+          };
+        } else {
+          next[row.roomId] = {
+            oldIndexInput: String(row.oldIndex),
+            newIndexInput:
+              row.currentReading !== null ? String(row.currentReading.newIndex) : "",
+            photoFile: null,
+            dirty: false,
+          };
+        }
+      }
+      setDrafts(next);
+    },
+    []
+  );
 
   const loadSheet = React.useCallback(async () => {
     if (!billingMonth) return;
@@ -187,9 +279,21 @@ function ElectricityContent() {
       });
       if (res.success && res.data) {
         setSheet(res.data);
-        hydrateDraftsFromSheet(res.data);
+        setLoadedFromCache(false);
+        await cacheBuildingSheet(res.data);
+        await hydrateDraftsFromSheet(res.data);
       }
     } catch (error) {
+      if (isNetworkFailure(error) && selectedBuildingId) {
+        const cached = await getCachedBuildingSheet(selectedBuildingId, billingMonth);
+        if (cached) {
+          setSheet(cached);
+          setLoadedFromCache(true);
+          await hydrateDraftsFromSheet(cached);
+          return;
+        }
+      }
+
       if (axios.isAxiosError<ApiResponse<null>>(error)) {
         toast.error(error.response?.data?.message || "Không thể tải bảng ghi chỉ số điện.");
       } else {
@@ -199,6 +303,156 @@ function ElectricityContent() {
       setLoading(false);
     }
   }, [selectedBuildingId, billingMonth, hydrateDraftsFromSheet]);
+
+  const syncPendingQueue = React.useCallback(
+    async (silentIfEmpty = false) => {
+      if (syncingRef.current) return;
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        if (!silentIfEmpty) {
+          toast.error("Thiết bị đang ngoại tuyến. Vui lòng thử lại khi có mạng.");
+        }
+        return;
+      }
+
+      const queue = await getPendingReadings();
+      if (queue.length === 0) {
+        if (!silentIfEmpty) {
+          toast.info("Không có chỉ số điện nào đang chờ đồng bộ.");
+        }
+        return;
+      }
+
+      syncingRef.current = true;
+      setSyncingQueue(true);
+
+      let totalSynced = 0;
+      let totalFailed = 0;
+      const abnormalMessages: string[] = [];
+
+      try {
+        const withoutPhoto = queue.filter((item) => !item.photoBlob);
+        const withPhoto = queue.filter((item) => Boolean(item.photoBlob));
+
+        // 1. Đồng bộ lô qua POST /api/electricity-readings/sync-batch (tối đa 100 bản ghi/lô)
+        for (let i = 0; i < withoutPhoto.length; i += 100) {
+          const chunk = withoutPhoto.slice(i, i + 100);
+          const res = await electricityApi.syncBatch({
+            readings: chunk.map((item) => ({
+              clientSyncId: item.clientSyncId,
+              roomId: item.roomId,
+              billingMonth: item.month,
+              newIndex: item.newIndex,
+              oldIndexOverride: item.oldIndexOverride ?? null,
+              recordedAt: item.recordedAt,
+            })),
+          });
+
+          if (res.success && res.data) {
+            const toRemove = [
+              ...res.data.syncedIds,
+              ...res.data.alreadySyncedIds,
+            ];
+            await removePendingByClientSyncIds(toRemove);
+            totalSynced += res.data.syncedCount + res.data.alreadySyncedIds.length;
+
+            for (const failed of res.data.failedItems) {
+              totalFailed++;
+              await markPendingReadingFailed(failed.clientSyncId, failed.errorMessage);
+            }
+
+            for (const alert of res.data.abnormalAlerts) {
+              abnormalMessages.push(
+                `Phòng ${alert.roomNumber}: ${alert.usageKwh} kWh (${alert.abnormalPercentage}% TB)`
+              );
+            }
+          }
+        }
+
+        // 2. Đồng bộ riêng các bản ghi có đính kèm ảnh công tơ
+        for (const item of withPhoto) {
+          try {
+            const fileName = item.photoName || `cong-to-${item.roomNumber}.jpg`;
+            const fileType = item.photoBlob?.type || "image/jpeg";
+            const file = new File([item.photoBlob!], fileName, { type: fileType });
+            const res = await electricityApi.upsertWithPhoto(
+              {
+                roomId: item.roomId,
+                billingMonth: item.month,
+                newIndex: item.newIndex,
+                oldIndexOverride: item.oldIndexOverride ?? null,
+                clientSyncId: item.clientSyncId,
+                recordedAt: item.recordedAt,
+              },
+              file
+            );
+
+            if (res.success && res.data) {
+              await removePendingByClientSyncIds([item.clientSyncId]);
+              totalSynced++;
+              if (res.data.isAbnormal && res.data.abnormalWarningMessage) {
+                abnormalMessages.push(res.data.abnormalWarningMessage);
+              }
+            }
+          } catch (error) {
+            if (isNetworkFailure(error)) {
+              throw error;
+            }
+            totalFailed++;
+            const errMsg = axios.isAxiosError<ApiResponse<null>>(error)
+              ? error.response?.data?.message || "Đồng bộ thất bại."
+              : "Đồng bộ thất bại.";
+            await markPendingReadingFailed(item.clientSyncId, errMsg);
+          }
+        }
+
+        if (totalSynced > 0 && totalFailed === 0) {
+          toast.success(`Đã đồng bộ thành công ${totalSynced} chỉ số điện.`);
+        } else if (totalSynced > 0 && totalFailed > 0) {
+          toast.warning(
+            `Đã đồng bộ ${totalSynced} chỉ số điện, còn ${totalFailed} bản ghi cần kiểm tra lại.`
+          );
+        } else if (totalFailed > 0) {
+          toast.error(`Có ${totalFailed} chỉ số điện đồng bộ thất bại. Vui lòng kiểm tra lại.`);
+        }
+
+        if (abnormalMessages.length > 0) {
+          toast.warning(`Phát hiện bất thường: ${abnormalMessages.join("; ")}`);
+        }
+
+        await loadSheet();
+      } catch (error) {
+        if (isNetworkFailure(error)) {
+          toast.error("Mất kết nối trong lúc đồng bộ. Dữ liệu vẫn được giữ an toàn trên thiết bị.");
+        } else if (axios.isAxiosError<ApiResponse<null>>(error)) {
+          toast.error(error.response?.data?.message || "Đồng bộ chỉ số điện thất bại.");
+        } else {
+          toast.error("Đồng bộ chỉ số điện thất bại.");
+        }
+      } finally {
+        syncingRef.current = false;
+        setSyncingQueue(false);
+      }
+    },
+    [loadSheet]
+  );
+
+  React.useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      void syncPendingQueue(true);
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      toast.warning("Đã chuyển sang chế độ ngoại tuyến. Chỉ số điện sẽ được lưu tạm trên thiết bị.");
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [syncPendingQueue]);
 
   React.useEffect(() => {
     if (!billingMonth) return;
@@ -290,13 +544,49 @@ function ElectricityContent() {
       oldIndexOverride: !row.hasPreviousReading ? effectiveOld : null,
     };
 
+    const queueOffline = async () => {
+      await upsertPendingElectricityReading({
+        buildingId: sheet.buildingId,
+        roomId: row.roomId,
+        roomNumber: row.roomNumber,
+        month: sheet.billingMonth,
+        oldIndex: effectiveOld,
+        oldIndexOverride: !row.hasPreviousReading ? effectiveOld : null,
+        newIndex: parsedNew,
+        photoBlob: draft.photoFile ?? undefined,
+        photoName: draft.photoFile?.name,
+        recordedAt: new Date().toISOString(),
+      });
+      setDrafts((prev) => {
+        const cur = prev[row.roomId];
+        if (!cur) return prev;
+        return {
+          ...prev,
+          [row.roomId]: { ...cur, photoFile: null, dirty: false },
+        };
+      });
+      if (!silentReload) {
+        toast.info(`Đã lưu tạm chỉ số phòng ${row.roomNumber}. Sẽ tự đồng bộ khi có mạng.`);
+      }
+      return true;
+    };
+
     setSavingRoomId(row.roomId);
     try {
+      if (!isOnline) {
+        return await queueOffline();
+      }
+
       const res = draft.photoFile
         ? await electricityApi.upsertWithPhoto(payload, draft.photoFile)
         : await electricityApi.upsert(payload);
 
       if (res.success && res.data) {
+        const pendingItem = pendingByRoomMonth.get(`${row.roomId}::${sheet.billingMonth}`);
+        if (pendingItem) {
+          await removePendingByClientSyncIds([pendingItem.clientSyncId]);
+        }
+
         if (!silentReload) {
           if (res.data.isAbnormal && res.data.abnormalWarningMessage) {
             toast.warning(res.data.abnormalWarningMessage);
@@ -311,6 +601,11 @@ function ElectricityContent() {
       }
       return false;
     } catch (error) {
+      if (isNetworkFailure(error)) {
+        setIsOnline(false);
+        return await queueOffline();
+      }
+
       if (axios.isAxiosError<ApiResponse<null>>(error)) {
         toast.error(
           error.response?.data?.message ||
@@ -344,8 +639,12 @@ function ElectricityContent() {
         if (ok) successCount++;
       }
       if (successCount > 0) {
-        toast.success(`Đã lưu chỉ số điện cho ${successCount}/${dirtyRows.length} phòng.`);
-        await loadSheet();
+        if (!isOnline) {
+          toast.info(`Đã lưu tạm ${successCount} phòng trên thiết bị. Sẽ tự đồng bộ khi có mạng.`);
+        } else {
+          toast.success(`Đã lưu chỉ số điện cho ${successCount}/${dirtyRows.length} phòng.`);
+          await loadSheet();
+        }
       }
     } finally {
       setSavingAll(false);
@@ -392,15 +691,24 @@ function ElectricityContent() {
   }, [sheet, searchKeyword, onlyOccupied]);
 
   const unitPrice = sheet?.unitPricePerKwh ?? 3500;
+  const pendingCount = pendingReadings?.length ?? 0;
 
   return (
     <AppShell title="Ghi chỉ số điện">
       <div className="space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Ghi chỉ số điện
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              Ghi chỉ số điện
+            </h1>
+            {!isOnline && (
+              <Badge variant="warning" className="gap-1">
+                <WifiOff className="h-3.5 w-3.5" />
+                Đang ngoại tuyến
+              </Badge>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -430,6 +738,57 @@ function ElectricityContent() {
             )}
           </div>
         </div>
+
+        {/* Thanh nhắc bản ghi ngoại tuyến chờ đồng bộ */}
+        {(!isOnline || pendingCount > 0 || loadedFromCache) && (
+          <section
+            aria-label="Trạng thái đồng bộ chỉ số điện"
+            className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs ${
+              !isOnline
+                ? "border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25"
+                : "border-primary/30 bg-primary/5"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-background border border-border shrink-0">
+                {!isOnline ? (
+                  <CloudOff className="h-4 w-4 text-amber-600" />
+                ) : (
+                  <CloudUpload className="h-4 w-4 text-primary" />
+                )}
+              </div>
+              <div className="space-y-0.5">
+                <div className="font-semibold text-sm text-foreground">
+                  {pendingCount > 0
+                    ? `${pendingCount} chỉ số điện đang chờ đồng bộ`
+                    : "Đang làm việc bằng dữ liệu lưu tạm trên thiết bị"}
+                </div>
+                {!isOnline && (
+                  <div className="text-muted-foreground">
+                    Hệ thống sẽ tự động đồng bộ ngay khi thiết bị có kết nối mạng trở lại.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {pendingCount > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={!isOnline || syncingQueue}
+                onClick={() => void syncPendingQueue(false)}
+                className="min-h-[38px] gap-1.5 shrink-0"
+              >
+                {syncingQueue ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CloudUpload className="h-4 w-4" />
+                )}
+                {syncingQueue ? "Đang đồng bộ..." : "Đồng bộ ngay"}
+              </Button>
+            )}
+          </section>
+        )}
 
         {/* KPI Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -582,6 +941,9 @@ function ElectricityContent() {
                       const draft = drafts[row.roomId];
                       const preview = computeRowPreview(row, draft, unitPrice);
                       const isRowSaving = savingRoomId === row.roomId;
+                      const pendingItem = sheet
+                        ? pendingByRoomMonth.get(`${row.roomId}::${sheet.billingMonth}`)
+                        : undefined;
 
                       return (
                         <tr
@@ -593,7 +955,7 @@ function ElectricityContent() {
                           }`}
                         >
                           <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-bold text-foreground">Phòng {row.roomNumber}</span>
                               {row.isLockedByInvoice && (
                                 <Badge variant="outline" className="gap-1 text-[11px]">
@@ -601,10 +963,26 @@ function ElectricityContent() {
                                   Đã chốt HĐ
                                 </Badge>
                               )}
+                              {pendingItem?.syncStatus === "PENDING" && (
+                                <Badge variant="warning" className="gap-1 text-[11px]">
+                                  <CloudUpload className="h-3 w-3" />
+                                  Chờ đồng bộ
+                                </Badge>
+                              )}
+                              {pendingItem?.syncStatus === "FAILED" && (
+                                <Badge variant="destructive" className="text-[11px]">
+                                  Đồng bộ lỗi
+                                </Badge>
+                              )}
                             </div>
                             <div className="text-xs text-muted-foreground mt-0.5">
                               {row.representativeName || row.roomStatusLabel}
                             </div>
+                            {pendingItem?.syncStatus === "FAILED" && pendingItem.errorMessage && (
+                              <div className="text-[11px] text-rose-600 mt-0.5">
+                                {pendingItem.errorMessage}
+                              </div>
+                            )}
                           </td>
 
                           <td className="px-4 py-3 tabular-nums">
@@ -753,6 +1131,9 @@ function ElectricityContent() {
                 const draft = drafts[row.roomId];
                 const preview = computeRowPreview(row, draft, unitPrice);
                 const isRowSaving = savingRoomId === row.roomId;
+                const pendingItem = sheet
+                  ? pendingByRoomMonth.get(`${row.roomId}::${sheet.billingMonth}`)
+                  : undefined;
 
                 return (
                   <div
@@ -777,6 +1158,13 @@ function ElectricityContent() {
                           <Lock className="h-3 w-3" />
                           Đã chốt HĐ
                         </Badge>
+                      ) : pendingItem?.syncStatus === "FAILED" ? (
+                        <Badge variant="destructive">Đồng bộ lỗi</Badge>
+                      ) : pendingItem?.syncStatus === "PENDING" ? (
+                        <Badge variant="warning" className="gap-1">
+                          <CloudUpload className="h-3 w-3" />
+                          Chờ đồng bộ
+                        </Badge>
                       ) : preview.isAbnormal ? (
                         <Badge variant="warning" className="gap-1">
                           <AlertTriangle className="h-3 w-3" />
@@ -788,6 +1176,12 @@ function ElectricityContent() {
                         <Badge variant="outline">Chưa ghi</Badge>
                       )}
                     </div>
+
+                    {pendingItem?.syncStatus === "FAILED" && pendingItem.errorMessage && (
+                      <div className="text-xs text-rose-600">
+                        {pendingItem.errorMessage}
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">

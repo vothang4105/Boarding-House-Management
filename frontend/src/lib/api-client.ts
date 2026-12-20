@@ -38,6 +38,8 @@ import type {
   RoomItem,
   RoomQueryParams,
   RoomStatusCode,
+  SyncElectricityReadingsBatchRequest,
+  SyncElectricityReadingsBatchResponse,
   TenantDetail,
   TenantIdCardSignedUrlResponse,
   TenantIdCardStatus,
@@ -586,6 +588,16 @@ export const electricityApi = {
   async getPhotoUrl(readingId: string): Promise<ApiResponse<MeterPhotoSignedUrlResponse>> {
     const response = await apiClient.get<ApiResponse<MeterPhotoSignedUrlResponse>>(
       `/electricity-readings/${readingId}/photo-url`
+    );
+    return response.data;
+  },
+
+  async syncBatch(
+    payload: SyncElectricityReadingsBatchRequest
+  ): Promise<ApiResponse<SyncElectricityReadingsBatchResponse>> {
+    const response = await apiClient.post<ApiResponse<SyncElectricityReadingsBatchResponse>>(
+      "/electricity-readings/sync-batch",
+      payload
     );
     return response.data;
   },

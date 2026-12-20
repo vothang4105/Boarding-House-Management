@@ -93,3 +93,48 @@ public class MeterPhotoSignedUrlDto
     public string SignedPhotoUrl { get; set; } = string.Empty;
     public int ExpiresInSeconds { get; set; }
 }
+
+public class SyncElectricityReadingItemDto
+{
+    public Guid ClientSyncId { get; set; }
+    public Guid RoomId { get; set; }
+    public string BillingMonth { get; set; } = string.Empty;
+    public int NewIndex { get; set; }
+    public int? OldIndexOverride { get; set; }
+    public DateTimeOffset? RecordedAt { get; set; }
+}
+
+public class SyncElectricityReadingsBatchRequestDto
+{
+    public List<SyncElectricityReadingItemDto> Readings { get; set; } = new();
+}
+
+public class SyncBatchFailedItemDto
+{
+    public Guid ClientSyncId { get; set; }
+    public Guid RoomId { get; set; }
+    public string? RoomNumber { get; set; }
+    public string BillingMonth { get; set; } = string.Empty;
+    public string ErrorCode { get; set; } = string.Empty;
+    public string ErrorMessage { get; set; } = string.Empty;
+}
+
+public class SyncBatchAbnormalAlertDto
+{
+    public Guid RoomId { get; set; }
+    public string RoomNumber { get; set; } = string.Empty;
+    public string BillingMonth { get; set; } = string.Empty;
+    public int UsageKwh { get; set; }
+    public decimal AvgLast3MonthsKwh { get; set; }
+    public decimal AbnormalPercentage { get; set; }
+}
+
+public class SyncElectricityReadingsBatchResponseDto
+{
+    public int TotalReceived { get; set; }
+    public int SyncedCount { get; set; }
+    public IReadOnlyList<Guid> SyncedIds { get; set; } = Array.Empty<Guid>();
+    public IReadOnlyList<Guid> AlreadySyncedIds { get; set; } = Array.Empty<Guid>();
+    public IReadOnlyList<SyncBatchFailedItemDto> FailedItems { get; set; } = Array.Empty<SyncBatchFailedItemDto>();
+    public IReadOnlyList<SyncBatchAbnormalAlertDto> AbnormalAlerts { get; set; } = Array.Empty<SyncBatchAbnormalAlertDto>();
+}

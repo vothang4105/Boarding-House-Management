@@ -99,6 +99,30 @@ export default function AdminDashboardPage() {
 
           <ExpiringContractsBanner items={expiringContracts} mode="staff" />
 
+          {offlineReadings && offlineReadings.some((r) => r.syncStatus === "PENDING" || r.syncStatus === "FAILED") && (
+            <section
+              aria-label="Nhắc nhở đồng bộ chỉ số điện"
+              className="rounded-xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
+            >
+              <div className="flex items-center gap-2 font-semibold text-foreground">
+                <Zap className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  {
+                    offlineReadings.filter(
+                      (r) => r.syncStatus === "PENDING" || r.syncStatus === "FAILED"
+                    ).length
+                  }{" "}
+                  chỉ số điện đang chờ đồng bộ
+                </span>
+              </div>
+              <Link href="/electricity">
+                <Button size="sm" variant="outline" className="min-h-[36px] text-xs bg-background">
+                  Đồng bộ ngay
+                </Button>
+              </Link>
+            </section>
+          )}
+
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <Card>
               <CardHeader className="p-4 pb-2">

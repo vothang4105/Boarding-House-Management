@@ -2066,3 +2066,33 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: `0` mã nội bộ / chữ giải thích thừa trên UI `/electricity`.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-036.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 37:** Toàn bộ luồng ghi chỉ số điện trực tuyến (`FR-15`–`FR-17`, `BR-01`) và ảnh công tơ (`NOTE-06`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 37 (Offline-First với `Dexie.js` `IndexedDB` + API Đồng bộ lô Idempotent `POST /api/electricity-readings/sync-batch` qua `ClientSyncId` — `FR-18`, `NFR-09`)**.
+
+
+
+---
+
+## [DAY-037] - 2026-12-26: Ghi Chỉ số Điện Ngoại tuyến Offline-First & Đồng bộ Lô Tự động Idempotent qua ClientSyncId (FR-18, NFR-09, BR-14, NOTE-05)
+
+- **Daily Plan:** [DAY-037.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-037.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 37)*
+- **Thực hiện:**
+  1. **Mở rộng Tầng Application & Backend API `POST /api/electricity-readings/sync-batch` (`FR-18`, `NFR-09`, `BR-14`):**
+     - Mở rộng [ElectricityReadingDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/DTOs/ElectricityReadingDtos.cs), [IElectricityReadingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Interfaces/IElectricityReadingService.cs) và [ElectricityReadingValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Validators/ElectricityReadingValidators.cs) (`SyncElectricityReadingsBatchRequestValidator` giới hạn `1..100` bản ghi/lần).
+     - Triển khai `SyncBatchAsync` trong [ElectricityReadingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ElectricityReadingService.cs) và thêm `[HttpPost("sync-batch")]` trong [ElectricityReadingsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ElectricityReadingsController.cs):
+       - Kiểm tra phân quyền `BR-14` cho **toàn bộ lô trước khi ghi** (nếu chứa phòng ngoài dãy Manager $\rightarrow$ `403 Forbidden` toàn lô).
+       - Chống trùng Idempotent qua `ClientSyncId` (`AlreadySyncedIds`, gồm cả trường hợp lặp ngay trong cùng payload).
+       - Sắp xếp tăng dần theo `BillingMonth` để các tháng nối tiếp trong cùng lô tự kế thừa đúng `OldIndex`, tách lỗi từng phần tử (`BR-01`, `FR-15` hóa đơn đã chốt, `NOT_FOUND`) vào `FailedItems` và gom cảnh báo `> 200%` vào `AbnormalAlerts`.
+  2. **Frontend Offline-First Storage & Auto-Sync (`FR-18`, `NFR-09`, `NOTE-05`):**
+     - Nâng cấp [offline-db.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/offline-db.ts) (Dexie v2): thêm bảng `cachedElectricitySheets` và mở rộng `PendingElectricityReading` (`clientSyncId`, `buildingId`, `oldIndexOverride`, `photoName`) cùng các helper `upsertPendingElectricityReading`, `removePendingByClientSyncIds`, `markPendingReadingFailed`, `cacheBuildingSheet`, `getCachedBuildingSheet`.
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`electricityApi.syncBatch`).
+     - Nâng cấp [electricity/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/electricity/page.tsx): nhận biết trạng thái mạng `online`/`offline`, tự cache bảng điện khi online và nạp cache khi ngoại tuyến, lưu hàng đợi kèm `clientSyncId`/`photoBlob` khi mất mạng hoặc lỗi kết nối, hiển thị huy hiệu **Chờ đồng bộ** / **Đồng bộ lỗi**, banner nhắc đồng bộ & tự động Auto-Sync khi mạng khôi phục.
+     - Bổ sung thanh nhắc chỉ số điện chờ đồng bộ trên [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx) (`NOTE-05`), tuân thủ `.agent/rules/clean-ui-copy.md` (`0` tên thư viện/mã nội bộ trên UI).
+  3. **Bộ Kiểm thử Tự động [ElectricitySyncBatchTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Electricity/ElectricitySyncBatchTests.cs) (`10` test cases) & cập nhật [ElectricityReadingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Electricity/ElectricityReadingTests.cs):**
+     - Kiểm chứng đồng bộ lô 3 phòng thành công, chống trùng Idempotent khi gửi lại lô và khi lặp trong cùng payload, lô hỗn hợp (thành công + trùng + vi phạm `BR-01`), phòng đã chốt hóa đơn `SENT`, cảnh báo bất thường `AbnormalAlerts`, nối chuỗi `OldIndex` nhiều tháng liên tiếp trong 1 lô, chặn mảng rỗng/`101` phần tử (`400`), chặn `Manager` chéo dãy toàn lô (`403` – `BR-14`) và chặn `Tenant` (`403` – `NFR-05`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 163, Passed: 163, Failed: 0` — gồm `153` test cũ + `10` test cases Ngày 37).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 13.9s`, `Finished TypeScript in 38.0s`, `20/20` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/electricity` và `/dashboard`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-037.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 38:** Luồng ghi chỉ số điện Offline-First & Auto-Sync Idempotent (`FR-18`, `NFR-09`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 38 (Tính toán tiền Dịch vụ Nước/Internet/Rác/Xe tự động `BR-01`–`BR-05` & Biểu đồ Lịch sử Tiêu thụ Điện 12 Tháng cho Quản lý và Khách thuê — `FR-19`, `FR-20`)**.

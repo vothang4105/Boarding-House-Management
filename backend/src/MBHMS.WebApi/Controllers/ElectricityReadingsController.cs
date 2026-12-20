@@ -131,4 +131,24 @@ public class ElectricityReadingsController : BaseApiController
             result,
             "Tạo liên kết bảo mật xem ảnh công tơ điện thành công."));
     }
+
+    /// <summary>
+    /// Đồng bộ lô chỉ số điện ghi ngoại tuyến theo cơ chế chống trùng Idempotent qua ClientSyncId (FR-18, NFR-09, BR-14).
+    /// </summary>
+    [HttpPost("sync-batch")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<SyncElectricityReadingsBatchResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> SyncBatch(
+        [FromBody] SyncElectricityReadingsBatchRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _electricityReadingService.SyncBatchAsync(request, cancellationToken);
+        var message = result.FailedItems.Count > 0
+            ? $"Đã đồng bộ {result.SyncedCount}/{result.TotalReceived} bản ghi chỉ số điện ({result.FailedItems.Count} bản ghi cần kiểm tra lại)."
+            : $"Đã đồng bộ thành công {result.SyncedCount} bản ghi chỉ số điện.";
+
+        return Ok(ApiResponse<SyncElectricityReadingsBatchResponseDto>.SuccessResult(result, message));
+    }
 }
