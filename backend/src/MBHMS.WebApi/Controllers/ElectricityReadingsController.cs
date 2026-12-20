@@ -151,4 +151,41 @@ public class ElectricityReadingsController : BaseApiController
 
         return Ok(ApiResponse<SyncElectricityReadingsBatchResponseDto>.SuccessResult(result, message));
     }
+
+    /// <summary>
+    /// Lấy lịch sử tiêu thụ điện 12 tháng gần nhất của một phòng phục vụ biểu đồ đối chiếu (FR-20, BR-14).
+    /// </summary>
+    [HttpGet("/api/rooms/{id:guid}/electricity-history")]
+    [ProducesResponseType(typeof(ApiResponse<RoomElectricityHistoryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetRoomElectricityHistory(
+        Guid id,
+        [FromQuery] int months = 12,
+        CancellationToken cancellationToken = default)
+    {
+        var history = await _electricityReadingService.GetRoomElectricityHistoryAsync(id, months, cancellationToken);
+        return Ok(ApiResponse<RoomElectricityHistoryDto>.SuccessResult(
+            history,
+            "Lấy lịch sử tiêu thụ điện của phòng thành công."));
+    }
+
+    /// <summary>
+    /// Xem trước bảng phân rã chi phí phòng và dịch vụ (Điện, Nước, Internet, Rác, Giữ xe) theo đơn giá hiện hành (FR-19, BR-01..BR-05).
+    /// </summary>
+    [HttpGet("rooms/{roomId:guid}/utility-preview")]
+    [ProducesResponseType(typeof(ApiResponse<RoomUtilityPreviewDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetRoomUtilityPreview(
+        Guid roomId,
+        [FromQuery] string? billingMonth,
+        CancellationToken cancellationToken = default)
+    {
+        var preview = await _electricityReadingService.GetRoomUtilityPreviewAsync(roomId, billingMonth, cancellationToken);
+        return Ok(ApiResponse<RoomUtilityPreviewDto>.SuccessResult(
+            preview,
+            "Tính dự toán chi phí dịch vụ thành công."));
+    }
 }

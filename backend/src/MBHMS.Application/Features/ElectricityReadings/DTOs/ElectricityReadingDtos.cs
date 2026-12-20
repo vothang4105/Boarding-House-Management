@@ -138,3 +138,82 @@ public class SyncElectricityReadingsBatchResponseDto
     public IReadOnlyList<SyncBatchFailedItemDto> FailedItems { get; set; } = Array.Empty<SyncBatchFailedItemDto>();
     public IReadOnlyList<SyncBatchAbnormalAlertDto> AbnormalAlerts { get; set; } = Array.Empty<SyncBatchAbnormalAlertDto>();
 }
+
+public class UtilityPricesDto
+{
+    public decimal ElectricityUnitPrice { get; set; }
+    public decimal WaterUnitPricePerPerson { get; set; }
+    public decimal InternetUnitPricePerPerson { get; set; }
+    public decimal WasteUnitPricePerRoom { get; set; }
+    public decimal ParkingUnitPricePerVehicle { get; set; }
+    public bool IsCustomized { get; set; }
+    public DateTimeOffset? UpdatedAt { get; set; }
+}
+
+public class UpdateUtilityPricesRequestDto
+{
+    public decimal ElectricityUnitPrice { get; set; }
+    public decimal WaterUnitPricePerPerson { get; set; }
+    public decimal InternetUnitPricePerPerson { get; set; }
+    public decimal WasteUnitPricePerRoom { get; set; }
+    public decimal ParkingUnitPricePerVehicle { get; set; }
+}
+
+public class RoomElectricityHistoryItemDto
+{
+    public Guid ReadingId { get; set; }
+    public string BillingMonth { get; set; } = string.Empty;
+    public int OldIndex { get; set; }
+    public int NewIndex { get; set; }
+    public int UsageKwh { get; set; }
+    public decimal UnitPricePerKwh { get; set; }
+    public decimal Amount { get; set; }
+    public bool IsAbnormal { get; set; }
+    public bool HasMeterPhoto { get; set; }
+    public DateTimeOffset RecordedAt { get; set; }
+}
+
+public class RoomElectricityHistoryDto
+{
+    public Guid RoomId { get; set; }
+    public string RoomNumber { get; set; } = string.Empty;
+    public string BuildingName { get; set; } = string.Empty;
+    public int RequestedMonths { get; set; }
+    public decimal CurrentElectricityUnitPrice { get; set; }
+    public decimal AverageMonthlyKwh { get; set; }
+    public int MaxMonthlyKwh { get; set; }
+    public int TotalKwh { get; set; }
+    public decimal TotalAmount { get; set; }
+    public int AbnormalMonthsCount { get; set; }
+    public IReadOnlyList<RoomElectricityHistoryItemDto> Items { get; set; } = Array.Empty<RoomElectricityHistoryItemDto>();
+}
+
+public class RoomUtilityPreviewDto
+{
+    public Guid RoomId { get; set; }
+    public string RoomNumber { get; set; } = string.Empty;
+    public string BuildingName { get; set; } = string.Empty;
+    public string BillingMonth { get; set; } = string.Empty;
+    public bool HasActiveContract { get; set; }
+    public string? ContractCode { get; set; }
+    public string? RepresentativeName { get; set; }
+    public bool HasElectricityReading { get; set; }
+    public int ElectricityOldIndex { get; set; }
+    public int ElectricityNewIndex { get; set; }
+    public decimal RoomPrice { get; set; }
+    public int ElectricityUsageKwh { get; set; }
+    public decimal ElectricityUnitPrice { get; set; }
+    public decimal ElectricityAmount { get; set; }
+    public int OccupantsCount { get; set; }
+    public decimal WaterUnitPricePerPerson { get; set; }
+    public decimal WaterAmount { get; set; }
+    public decimal InternetUnitPricePerPerson { get; set; }
+    public decimal InternetAmount { get; set; }
+    public decimal WasteUnitPricePerRoom { get; set; }
+    public decimal WasteAmount { get; set; }
+    public int VehicleCount { get; set; }
+    public decimal ParkingUnitPricePerVehicle { get; set; }
+    public decimal ParkingAmount { get; set; }
+    public decimal TotalUtilitiesAmount { get; set; }
+    public decimal TotalMonthlyEstimate { get; set; }
+}

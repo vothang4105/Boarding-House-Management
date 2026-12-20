@@ -43,7 +43,8 @@ public static class DependencyInjection
         services.AddScoped<IContractService, ContractService>();
         services.AddScoped<IContractExpiryReminderService, ContractExpiryReminderService>();
 
-        // 5. Module 3: Quản lý Chỉ số Điện & Dịch vụ (FR-15..20, BR-01, BR-14, NFR-06)
+        // 5. Module 3: Quản lý Chỉ số Điện & Dịch vụ (FR-15..20, BR-01, BR-14, NFR-06, NOTE-07)
+        services.AddScoped<IUtilityPriceService, UtilityPriceService>();
         services.AddScoped<IElectricityReadingService, ElectricityReadingService>();
 
         // 3. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)

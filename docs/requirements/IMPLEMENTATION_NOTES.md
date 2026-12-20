@@ -6,7 +6,7 @@
 
 ---
 
-## Bảng Tổng Hợp 6 Lưu Ý & Mốc Thực Hiện
+## Bảng Tổng Hợp 7 Lưu Ý & Mốc Thực Hiện
 
 | Mã | Yêu Cầu Cốt Lõi | Giai Đoạn / Ngày Áp Dụng | Trạng Thái |
 | :--- | :--- | :--- | :---: |
@@ -15,7 +15,8 @@
 | **`NOTE-03`** | **Tự động đăng xuất khi không thao tác (`Idle Session Timeout`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-04`** | **Mã hóa mật khẩu an toàn (`BCrypt` / `Argon2id`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-05`** | **Hiển thị trực tiếp các nhắc nhở trên màn hình (`On-Screen Reminders`)** | Giai đoạn 5 (Sprint 3) — **Ngày 48–50** *(và tích hợp sớm Sprint 1–2)* | 🔄 Đã triển khai: nhắc HĐ sắp hết hạn `ExpiringContractsBanner` (34) & nhắc đồng bộ chỉ số điện ngoại tuyến trên `/electricity`, `/dashboard` (37) |
-| **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 45**) | 🔄 Đã triển khai: ảnh phòng (29), CCCD Signed URL (30), PDF Hợp đồng inline (32) & ảnh công tơ điện Signed URL (36) |
+| **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 38, 45**) | 🔄 Đã triển khai: ảnh phòng (29), CCCD Signed URL (30), PDF Hợp đồng inline (32) & ảnh công tơ điện Signed URL (36, 38) |
+| **`NOTE-07`** | **Chủ nhà chủ động tùy chỉnh Đơn giá Dịch vụ (`Điện, Nước, Internet, Rác, Giữ xe`)** | Giai đoạn 4 (Sprint 2) — **Ngày 38** *(và áp dụng vào Cronjob Hóa đơn Ngày 39)* | ✅ Đã triển khai (Ngày 38) |
 
 ---
 
@@ -67,3 +68,10 @@
 - **Quy cách triển khai:**
   - **PDF (Hợp đồng PDF, Hóa đơn PDF):** Hiển thị **nhúng trực tiếp ngay trên màn hình hiện tại** (`<iframe>` tự động nạp khi mở trang/chi tiết hợp đồng, không ép người dùng phải bấm thêm nút mở modal hay tự tải file về máy), đi kèm thanh công cụ gọn phía trên gồm **"Toàn màn hình"**, **"Tải xuống"** và **"Mở tab mới"**.
   - **Thư viện ảnh (Ảnh phòng, Ảnh CCCD, Ảnh công tơ, Ảnh sự cố):** Hỗ trợ xem độ phân giải cao kèm zoom/xoay/chuyển ảnh trái-phải qua component dùng chung **`FilePreviewModal`**; với tệp nhạy cảm (CCCD, Hợp đồng PDF) luôn sử dụng **Signed URL thời hạn ngắn (15 phút)** từ Supabase Storage (`NFR-06`).
+
+### 7. `NOTE-07` — Chủ nhà chủ động tùy chỉnh Đơn giá Dịch vụ (`UtilityPriceSettings`)
+- **Mốc áp dụng:** Giai đoạn 4 (Sprint 2) — **Ngày 38** (và tái sử dụng trực tiếp trong Cronjob sinh hóa đơn Ngày 39).
+- **Quy cách triển khai:**
+  - **Cơ sở dữ liệu:** Lưu 5 đơn giá hiện hành trong bảng `UtilityPriceSettings` (`numeric(12,0)`): Điện (`VNĐ/kWh`), Nước (`VNĐ/người`), Internet (`VNĐ/người`), Thu gom rác (`VNĐ/phòng`) và Giữ xe máy (`VNĐ/xe`); mặc định khởi tạo theo `BusinessRulesConstants` (`3.500`, `100.000`, `50.000`, `20.000`, `100.000`) khi chưa tùy chỉnh.
+  - **Phân quyền:** `GET /api/utility-prices` mở cho mọi vai trò đã đăng nhập để minh bạch đơn giá; `PUT /api/utility-prices` khóa cứng `[Authorize(Policy = "OwnerOnly")]` + kiểm tra `IsOwner` ở Service (`403 Forbidden` với `Manager` & `Tenant`). Trên Frontend `/electricity`, nút **Đơn giá dịch vụ** chỉ hiển thị với tài khoản `OWNER`.
+  - **Bảo toàn dữ liệu lịch sử (`FR-22`):** Khi Chủ nhà điều chỉnh đơn giá mới, đơn giá mới tự động áp dụng cho các kỳ chốt điện và hóa đơn phát sinh về sau; toàn bộ hóa đơn lịch sử đã phát hành giữ nguyên 17 cột Snapshot bất biến.

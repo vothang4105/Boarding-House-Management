@@ -6,6 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  BarChart3,
   Camera,
   CheckCircle2,
   CloudOff,
@@ -17,22 +18,34 @@ import {
   RefreshCw,
   Save,
   Search,
+  SlidersHorizontal,
   WifiOff,
   Zap,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { useAuth } from "@/providers/AuthProvider";
 import {
   FilePreviewModal,
   type PreviewFileItem,
 } from "@/components/common/FilePreviewModal";
+import { RoomElectricityHistoryPanel } from "@/components/electricity/RoomElectricityHistoryPanel";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   buildingsApi,
   electricityApi,
   resolveMediaUrl,
+  utilityPricesApi,
 } from "@/lib/api-client";
 import {
   cacheBuildingSheet,
@@ -50,6 +63,7 @@ import type {
   BuildingItem,
   ElectricityBuildingSheet,
   ElectricityRoomReadingRow,
+  UtilityPrices,
 } from "@/types/api";
 
 interface RowDraft {
@@ -143,6 +157,9 @@ function isNetworkFailure(error: unknown): boolean {
 }
 
 function ElectricityContent() {
+  const { user } = useAuth();
+  const isOwner = user?.role === "OWNER";
+
   const [buildings, setBuildings] = React.useState<BuildingItem[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] = React.useState("");
   const [billingMonth, setBillingMonth] = React.useState("");
@@ -154,6 +171,22 @@ function ElectricityContent() {
   const [loading, setLoading] = React.useState(true);
   const [savingRoomId, setSavingRoomId] = React.useState<string | null>(null);
   const [savingAll, setSavingAll] = React.useState(false);
+
+  // Đơn giá dịch vụ do Chủ nhà cấu hình (Điện, Nước, Internet, Rác, Giữ xe)
+  const [utilityPrices, setUtilityPrices] = React.useState<UtilityPrices | null>(null);
+  const [priceDialogOpen, setPriceDialogOpen] = React.useState(false);
+  const [priceElectricity, setPriceElectricity] = React.useState("3500");
+  const [priceWater, setPriceWater] = React.useState("100000");
+  const [priceInternet, setPriceInternet] = React.useState("50000");
+  const [priceWaste, setPriceWaste] = React.useState("20000");
+  const [priceParking, setPriceParking] = React.useState("100000");
+  const [savingPrices, setSavingPrices] = React.useState(false);
+
+  // Dialog Lịch sử tiêu thụ điện 12 tháng & dự toán dịch vụ của 1 phòng
+  const [historyTargetRoom, setHistoryTargetRoom] = React.useState<{
+    roomId: string;
+    roomNumber: string;
+  } | null>(null);
 
   // Trạng thái mạng & hàng đợi đồng bộ ngoại tuyến
   const [isOnline, setIsOnline] = React.useState(true);
@@ -191,6 +224,69 @@ function ElectricityContent() {
       setIsOnline(navigator.onLine);
     }
   }, []);
+
+  const loadUtilityPrices = React.useCallback(async () => {
+    try {
+      const res = await utilityPricesApi.get();
+      if (res.success && res.data) {
+        setUtilityPrices(res.data);
+      }
+    } catch {
+      // Giữ nguyên giá mặc định khi ngoại tuyến
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void loadUtilityPrices();
+  }, [loadUtilityPrices]);
+
+  const openPriceDialog = () => {
+    setPriceElectricity(String(utilityPrices?.electricityUnitPrice ?? sheet?.unitPricePerKwh ?? 3500));
+    setPriceWater(String(utilityPrices?.waterUnitPricePerPerson ?? 100000));
+    setPriceInternet(String(utilityPrices?.internetUnitPricePerPerson ?? 50000));
+    setPriceWaste(String(utilityPrices?.wasteUnitPricePerRoom ?? 20000));
+    setPriceParking(String(utilityPrices?.parkingUnitPricePerVehicle ?? 100000));
+    setPriceDialogOpen(true);
+  };
+
+  const handleSaveUtilityPrices = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const values = {
+      electricityUnitPrice: Number(priceElectricity),
+      waterUnitPricePerPerson: Number(priceWater),
+      internetUnitPricePerPerson: Number(priceInternet),
+      wasteUnitPricePerRoom: Number(priceWaste),
+      parkingUnitPricePerVehicle: Number(priceParking),
+    };
+
+    if (
+      Object.values(values).some(
+        (v) => !Number.isInteger(v) || v < 0 || v > 10_000_000
+      )
+    ) {
+      toast.error("Tất cả đơn giá phải là số nguyên không âm hợp lệ.");
+      return;
+    }
+
+    setSavingPrices(true);
+    try {
+      const res = await utilityPricesApi.update(values);
+      if (res.success && res.data) {
+        setUtilityPrices(res.data);
+        setPriceDialogOpen(false);
+        toast.success(res.message || "Cập nhật đơn giá dịch vụ thành công.");
+        await loadSheet();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể cập nhật đơn giá dịch vụ.");
+      } else {
+        toast.error("Không thể cập nhật đơn giá dịch vụ.");
+      }
+    } finally {
+      setSavingPrices(false);
+    }
+  };
 
   React.useEffect(() => {
     let active = true;
@@ -710,6 +806,17 @@ function ElectricityContent() {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {isOwner && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={openPriceDialog}
+                className="min-h-[44px] gap-1.5 text-xs"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                Đơn giá dịch vụ
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -902,9 +1009,27 @@ function ElectricityContent() {
               />
               <span>Chỉ hiện phòng đang thuê</span>
             </label>
-            <span className="text-muted-foreground tabular-nums">
-              Đơn giá áp dụng: <strong className="text-foreground">{formatVND(unitPrice)}/kWh</strong>
-            </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground tabular-nums">
+              <span>
+                Điện: <strong className="text-foreground">{formatVND(unitPrice)}/kWh</strong>
+              </span>
+              {utilityPrices && (
+                <>
+                  <span>
+                    Nước: <strong className="text-foreground">{formatVND(utilityPrices.waterUnitPricePerPerson)}/người</strong>
+                  </span>
+                  <span>
+                    Internet: <strong className="text-foreground">{formatVND(utilityPrices.internetUnitPricePerPerson)}/người</strong>
+                  </span>
+                  <span>
+                    Rác: <strong className="text-foreground">{formatVND(utilityPrices.wasteUnitPricePerRoom)}/phòng</strong>
+                  </span>
+                  <span>
+                    Xe: <strong className="text-foreground">{formatVND(utilityPrices.parkingUnitPricePerVehicle)}/xe</strong>
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -1095,27 +1220,44 @@ function ElectricityContent() {
                           </td>
 
                           <td className="px-4 py-3 text-right">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant={draft?.dirty ? "default" : "outline"}
-                              disabled={
-                                row.isLockedByInvoice ||
-                                isRowSaving ||
-                                savingAll ||
-                                !preview.hasValue ||
-                                preview.invalid
-                              }
-                              onClick={() => void saveSingleRoom(row)}
-                              className="h-8 gap-1 text-xs"
-                            >
-                              {isRowSaving ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <Save className="h-3.5 w-3.5" />
-                              )}
-                              Lưu
-                            </Button>
+                            <div className="flex items-center justify-end gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  setHistoryTargetRoom({
+                                    roomId: row.roomId,
+                                    roomNumber: row.roomNumber,
+                                  })
+                                }
+                                className="h-8 gap-1 text-xs"
+                              >
+                                <BarChart3 className="h-3.5 w-3.5" />
+                                Lịch sử
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={draft?.dirty ? "default" : "outline"}
+                                disabled={
+                                  row.isLockedByInvoice ||
+                                  isRowSaving ||
+                                  savingAll ||
+                                  !preview.hasValue ||
+                                  preview.invalid
+                                }
+                                onClick={() => void saveSingleRoom(row)}
+                                className="h-8 gap-1 text-xs"
+                              >
+                                {isRowSaving ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Save className="h-3.5 w-3.5" />
+                                )}
+                                Lưu
+                              </Button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -1242,6 +1384,20 @@ function ElectricityContent() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          setHistoryTargetRoom({
+                            roomId: row.roomId,
+                            roomNumber: row.roomNumber,
+                          })
+                        }
+                        className="min-h-[42px] gap-1.5 text-xs"
+                      >
+                        <BarChart3 className="h-4 w-4" />
+                        Lịch sử
+                      </Button>
                       {!row.isLockedByInvoice && (
                         <Button
                           type="button"
@@ -1314,6 +1470,165 @@ function ElectricityContent() {
         files={previewFiles}
         initialIndex={0}
       />
+
+      {/* Dialog Cấu hình Đơn giá Dịch vụ dành cho Chủ nhà */}
+      <Dialog open={priceDialogOpen} onOpenChange={setPriceDialogOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[92vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Đơn giá dịch vụ</DialogTitle>
+            <DialogDescription className="sr-only">
+              Điều chỉnh đơn giá điện, nước, Internet, thu gom rác và giữ xe máy
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveUtilityPrices} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <label htmlFor="price-elec" className="text-sm font-medium text-foreground">
+                  Đơn giá điện · VNĐ/kWh *
+                </label>
+                <Input
+                  id="price-elec"
+                  type="number"
+                  min={0}
+                  step={100}
+                  required
+                  value={priceElectricity}
+                  onChange={(e) => setPriceElectricity(e.target.value)}
+                  className="tabular-nums font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="price-water" className="text-sm font-medium text-foreground">
+                  Đơn giá nước · VNĐ/người *
+                </label>
+                <Input
+                  id="price-water"
+                  type="number"
+                  min={0}
+                  step={5000}
+                  required
+                  value={priceWater}
+                  onChange={(e) => setPriceWater(e.target.value)}
+                  className="tabular-nums font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="price-internet" className="text-sm font-medium text-foreground">
+                  Internet · VNĐ/người *
+                </label>
+                <Input
+                  id="price-internet"
+                  type="number"
+                  min={0}
+                  step={5000}
+                  required
+                  value={priceInternet}
+                  onChange={(e) => setPriceInternet(e.target.value)}
+                  className="tabular-nums font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="price-waste" className="text-sm font-medium text-foreground">
+                  Thu gom rác · VNĐ/phòng *
+                </label>
+                <Input
+                  id="price-waste"
+                  type="number"
+                  min={0}
+                  step={5000}
+                  required
+                  value={priceWaste}
+                  onChange={(e) => setPriceWaste(e.target.value)}
+                  className="tabular-nums font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label htmlFor="price-parking" className="text-sm font-medium text-foreground">
+                  Giữ xe máy · VNĐ/xe *
+                </label>
+                <Input
+                  id="price-parking"
+                  type="number"
+                  min={0}
+                  step={10000}
+                  required
+                  value={priceParking}
+                  onChange={(e) => setPriceParking(e.target.value)}
+                  className="tabular-nums font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs space-y-1.5 tabular-nums">
+              <div className="font-semibold text-foreground">Ví dụ áp dụng · Phòng đôi 2 người · 100 kWh · 2 xe</div>
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span>Tổng dịch vụ dự kiến</span>
+                <strong className="text-sm text-primary">
+                  {formatVND(
+                    Math.max(0, Number(priceElectricity) || 0) * 100 +
+                      Math.max(0, Number(priceWater) || 0) * 2 +
+                      Math.max(0, Number(priceInternet) || 0) * 2 +
+                      Math.max(0, Number(priceWaste) || 0) +
+                      Math.max(0, Number(priceParking) || 0) * 2
+                  )}
+                </strong>
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPriceDialogOpen(false)}
+                className="min-h-[42px]"
+              >
+                Hủy
+              </Button>
+              <Button
+                type="submit"
+                disabled={savingPrices}
+                className="min-h-[42px] gap-1.5"
+              >
+                {savingPrices && <Loader2 className="h-4 w-4 animate-spin" />}
+                Lưu đơn giá
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Lịch sử Tiêu thụ Điện 12 Tháng & Dự toán Dịch vụ */}
+      <Dialog
+        open={Boolean(historyTargetRoom)}
+        onOpenChange={(open) => {
+          if (!open) setHistoryTargetRoom(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl max-h-[92vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {historyTargetRoom
+                ? `Lịch sử điện & dịch vụ · Phòng ${historyTargetRoom.roomNumber}`
+                : "Lịch sử điện"}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Biểu đồ tiêu thụ điện 12 tháng và dự toán chi phí dịch vụ của phòng
+            </DialogDescription>
+          </DialogHeader>
+
+          {historyTargetRoom && (
+            <RoomElectricityHistoryPanel
+              roomId={historyTargetRoom.roomId}
+              billingMonth={sheet?.billingMonth}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }

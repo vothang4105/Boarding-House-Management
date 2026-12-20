@@ -20,4 +20,14 @@ public interface IElectricityReadingService
     Task<SyncElectricityReadingsBatchResponseDto> SyncBatchAsync(
         SyncElectricityReadingsBatchRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task<RoomElectricityHistoryDto> GetRoomElectricityHistoryAsync(
+        Guid roomId,
+        int months = 12,
+        CancellationToken cancellationToken = default);
+
+    Task<RoomUtilityPreviewDto> GetRoomUtilityPreviewAsync(
+        Guid roomId,
+        string? billingMonth = null,
+        CancellationToken cancellationToken = default);
 }

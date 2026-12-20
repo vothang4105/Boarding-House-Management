@@ -73,12 +73,14 @@ public class ElectricitySyncBatchTests
             })
             .Build();
 
+        var priceService = new UtilityPriceService(db, currentUser, new UpdateUtilityPricesRequestValidator());
         return new ElectricityReadingService(
             db,
             currentUser,
             clock,
             new StubStorageService(),
             config,
+            priceService,
             new UpsertElectricityReadingRequestValidator(),
             new SyncElectricityReadingsBatchRequestValidator());
     }

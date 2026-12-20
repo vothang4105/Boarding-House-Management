@@ -67,3 +67,41 @@ public class SyncElectricityReadingsBatchRequestValidator : AbstractValidator<Sy
         RuleForEach(x => x.Readings).SetValidator(new SyncElectricityReadingItemValidator());
     }
 }
+
+public class UpdateUtilityPricesRequestValidator : AbstractValidator<UpdateUtilityPricesRequestDto>
+{
+    private const decimal MaxReasonableUnitPrice = 10_000_000m;
+
+    public UpdateUtilityPricesRequestValidator()
+    {
+        RuleFor(x => x.ElectricityUnitPrice)
+            .InclusiveBetween(0m, MaxReasonableUnitPrice)
+            .WithMessage("Đơn giá điện phải nằm trong khoảng từ 0 đến 10.000.000 VNĐ.")
+            .Must(v => decimal.Truncate(v) == v)
+            .WithMessage("Đơn giá điện phải là số nguyên VNĐ.");
+
+        RuleFor(x => x.WaterUnitPricePerPerson)
+            .InclusiveBetween(0m, MaxReasonableUnitPrice)
+            .WithMessage("Đơn giá nước phải nằm trong khoảng từ 0 đến 10.000.000 VNĐ.")
+            .Must(v => decimal.Truncate(v) == v)
+            .WithMessage("Đơn giá nước phải là số nguyên VNĐ.");
+
+        RuleFor(x => x.InternetUnitPricePerPerson)
+            .InclusiveBetween(0m, MaxReasonableUnitPrice)
+            .WithMessage("Đơn giá Internet phải nằm trong khoảng từ 0 đến 10.000.000 VNĐ.")
+            .Must(v => decimal.Truncate(v) == v)
+            .WithMessage("Đơn giá Internet phải là số nguyên VNĐ.");
+
+        RuleFor(x => x.WasteUnitPricePerRoom)
+            .InclusiveBetween(0m, MaxReasonableUnitPrice)
+            .WithMessage("Đơn giá thu gom rác phải nằm trong khoảng từ 0 đến 10.000.000 VNĐ.")
+            .Must(v => decimal.Truncate(v) == v)
+            .WithMessage("Đơn giá thu gom rác phải là số nguyên VNĐ.");
+
+        RuleFor(x => x.ParkingUnitPricePerVehicle)
+            .InclusiveBetween(0m, MaxReasonableUnitPrice)
+            .WithMessage("Đơn giá giữ xe phải nằm trong khoảng từ 0 đến 10.000.000 VNĐ.")
+            .Must(v => decimal.Truncate(v) == v)
+            .WithMessage("Đơn giá giữ xe phải là số nguyên VNĐ.");
+    }
+}

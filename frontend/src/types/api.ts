@@ -676,3 +676,77 @@ export interface SyncElectricityReadingsBatchResponse {
   failedItems: SyncBatchFailedItem[];
   abnormalAlerts: SyncBatchAbnormalAlert[];
 }
+
+export interface UtilityPrices {
+  electricityUnitPrice: number;
+  waterUnitPricePerPerson: number;
+  internetUnitPricePerPerson: number;
+  wasteUnitPricePerRoom: number;
+  parkingUnitPricePerVehicle: number;
+  isCustomized: boolean;
+  updatedAt: string | null;
+}
+
+export interface UpdateUtilityPricesRequest {
+  electricityUnitPrice: number;
+  waterUnitPricePerPerson: number;
+  internetUnitPricePerPerson: number;
+  wasteUnitPricePerRoom: number;
+  parkingUnitPricePerVehicle: number;
+}
+
+export interface RoomElectricityHistoryItem {
+  readingId: string;
+  billingMonth: string;
+  oldIndex: number;
+  newIndex: number;
+  usageKwh: number;
+  unitPricePerKwh: number;
+  amount: number;
+  isAbnormal: boolean;
+  hasMeterPhoto: boolean;
+  recordedAt: string;
+}
+
+export interface RoomElectricityHistory {
+  roomId: string;
+  roomNumber: string;
+  buildingName: string;
+  requestedMonths: number;
+  currentElectricityUnitPrice: number;
+  averageMonthlyKwh: number;
+  maxMonthlyKwh: number;
+  totalKwh: number;
+  totalAmount: number;
+  abnormalMonthsCount: number;
+  items: RoomElectricityHistoryItem[];
+}
+
+export interface RoomUtilityPreview {
+  roomId: string;
+  roomNumber: string;
+  buildingName: string;
+  billingMonth: string;
+  hasActiveContract: boolean;
+  contractCode: string | null;
+  representativeName: string | null;
+  hasElectricityReading: boolean;
+  electricityOldIndex: number;
+  electricityNewIndex: number;
+  roomPrice: number;
+  electricityUsageKwh: number;
+  electricityUnitPrice: number;
+  electricityAmount: number;
+  occupantsCount: number;
+  waterUnitPricePerPerson: number;
+  waterAmount: number;
+  internetUnitPricePerPerson: number;
+  internetAmount: number;
+  wasteUnitPricePerRoom: number;
+  wasteAmount: number;
+  vehicleCount: number;
+  parkingUnitPricePerVehicle: number;
+  parkingAmount: number;
+  totalUtilitiesAmount: number;
+  totalMonthlyEstimate: number;
+}

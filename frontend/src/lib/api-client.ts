@@ -32,12 +32,14 @@ import type {
   ResetPasswordRequest,
   ResetPasswordResponse,
   RoomDetailItem,
+  RoomElectricityHistory,
   RoomGridQueryParams,
   RoomGridResponse,
   RoomImageItem,
   RoomItem,
   RoomQueryParams,
   RoomStatusCode,
+  RoomUtilityPreview,
   SyncElectricityReadingsBatchRequest,
   SyncElectricityReadingsBatchResponse,
   TenantDetail,
@@ -53,9 +55,11 @@ import type {
   UpdateProfileRequest,
   UpdateRoomRequest,
   UpdateTenantRequest,
+  UpdateUtilityPricesRequest,
   UpsertElectricityReadingRequest,
   UpsertElectricityReadingResponse,
   UserProfile,
+  UtilityPrices,
 } from "@/types/api";
 import type { AuthUser } from "@/types/domain";
 
@@ -599,6 +603,40 @@ export const electricityApi = {
       "/electricity-readings/sync-batch",
       payload
     );
+    return response.data;
+  },
+
+  async getRoomHistory(
+    roomId: string,
+    months = 12
+  ): Promise<ApiResponse<RoomElectricityHistory>> {
+    const response = await apiClient.get<ApiResponse<RoomElectricityHistory>>(
+      `/rooms/${roomId}/electricity-history`,
+      { params: { months } }
+    );
+    return response.data;
+  },
+
+  async getRoomUtilityPreview(
+    roomId: string,
+    billingMonth?: string
+  ): Promise<ApiResponse<RoomUtilityPreview>> {
+    const response = await apiClient.get<ApiResponse<RoomUtilityPreview>>(
+      `/electricity-readings/rooms/${roomId}/utility-preview`,
+      { params: billingMonth ? { billingMonth } : undefined }
+    );
+    return response.data;
+  },
+};
+
+export const utilityPricesApi = {
+  async get(): Promise<ApiResponse<UtilityPrices>> {
+    const response = await apiClient.get<ApiResponse<UtilityPrices>>("/utility-prices");
+    return response.data;
+  },
+
+  async update(payload: UpdateUtilityPricesRequest): Promise<ApiResponse<UtilityPrices>> {
+    const response = await apiClient.put<ApiResponse<UtilityPrices>>("/utility-prices", payload);
     return response.data;
   },
 };

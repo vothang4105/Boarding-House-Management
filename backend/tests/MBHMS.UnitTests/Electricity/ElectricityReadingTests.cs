@@ -87,12 +87,14 @@ public class ElectricityReadingTests
             })
             .Build();
 
+        var priceService = new UtilityPriceService(db, currentUser, new UpdateUtilityPricesRequestValidator());
         return new ElectricityReadingService(
             db,
             currentUser,
             clock,
             storage,
             config,
+            priceService,
             new UpsertElectricityReadingRequestValidator(),
             new SyncElectricityReadingsBatchRequestValidator());
     }
