@@ -25,19 +25,22 @@ public class InvoiceService : IInvoiceService
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IUtilityPriceService _utilityPriceService;
     private readonly IValidator<GenerateMonthlyInvoicesRequestDto> _generateValidator;
+    private readonly IValidator<UpsertInvoiceExtraFeeRequestDto> _extraFeeValidator;
 
     public InvoiceService(
         IApplicationDbContext dbContext,
         ICurrentUserService currentUserService,
         IDateTimeProvider dateTimeProvider,
         IUtilityPriceService utilityPriceService,
-        IValidator<GenerateMonthlyInvoicesRequestDto> generateValidator)
+        IValidator<GenerateMonthlyInvoicesRequestDto> generateValidator,
+        IValidator<UpsertInvoiceExtraFeeRequestDto> extraFeeValidator)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
         _dateTimeProvider = dateTimeProvider;
         _utilityPriceService = utilityPriceService;
         _generateValidator = generateValidator;
+        _extraFeeValidator = extraFeeValidator;
     }
 
     public async Task<GenerateMonthlyInvoicesResultDto> GenerateMonthlyInvoicesAsync(
@@ -486,6 +489,233 @@ public class InvoiceService : IInvoiceService
             PaymentMethod = FormatPaymentMethod(invoice.PaymentMethod),
             PaidAt = invoice.PaidAt,
             CreatedAt = invoice.CreatedAt
+        };
+    }
+
+    public async Task<InvoiceExtraFeesMutationResponseDto> AddExtraFeeAsync(
+        Guid invoiceId,
+        UpsertInvoiceExtraFeeRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = await ValidateExtraFeeRequestAsync(request, cancellationToken);
+        var invoice = await LoadMutableDraftInvoiceAsync(invoiceId, cancellationToken);
+
+        var newExtraFeesAmount = invoice.ExtraFees.Sum(f => f.Amount) + normalized.Amount;
+        var newTotalAmount = CalculateBaseAmount(invoice) + newExtraFeesAmount;
+
+        if (newTotalAmount < 0m)
+        {
+            throw new BusinessRuleException(
+                "FR-23",
+                "Khoản giảm trừ vượt quá tổng tiền hóa đơn (tổng thanh toán không được nhỏ hơn 0 VNĐ).");
+        }
+
+        var extraFee = new InvoiceExtraFee
+        {
+            Id = Guid.CreateVersion7(),
+            InvoiceId = invoice.Id,
+            FeeName = normalized.FeeName,
+            Amount = normalized.Amount,
+            Description = normalized.Description,
+            CreatedAt = _dateTimeProvider.NowOffset
+        };
+
+        await _dbContext.InvoiceExtraFees.AddAsync(extraFee, cancellationToken);
+        invoice.ExtraFeesAmount = newExtraFeesAmount;
+        invoice.TotalAmount = newTotalAmount;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var orderedFees = invoice.ExtraFees
+            .Append(extraFee)
+            .DistinctBy(f => f.Id)
+            .OrderBy(f => f.CreatedAt)
+            .Select(MapExtraFee)
+            .ToList();
+
+        return new InvoiceExtraFeesMutationResponseDto
+        {
+            InvoiceId = invoice.Id,
+            InvoiceCode = invoice.InvoiceCode,
+            ExtraFeesAmount = invoice.ExtraFeesAmount,
+            TotalAmount = invoice.TotalAmount,
+            ExtraFees = orderedFees
+        };
+    }
+
+    public async Task<InvoiceExtraFeesMutationResponseDto> UpdateExtraFeeAsync(
+        Guid invoiceId,
+        Guid feeId,
+        UpsertInvoiceExtraFeeRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = await ValidateExtraFeeRequestAsync(request, cancellationToken);
+        var invoice = await LoadMutableDraftInvoiceAsync(invoiceId, cancellationToken);
+
+        var targetFee = invoice.ExtraFees.FirstOrDefault(f => f.Id == feeId);
+        if (targetFee is null)
+        {
+            throw new NotFoundException("Khoản phụ thu", feeId);
+        }
+
+        var newExtraFeesAmount = invoice.ExtraFees
+            .Where(f => f.Id != feeId)
+            .Sum(f => f.Amount) + normalized.Amount;
+        var newTotalAmount = CalculateBaseAmount(invoice) + newExtraFeesAmount;
+
+        if (newTotalAmount < 0m)
+        {
+            throw new BusinessRuleException(
+                "FR-23",
+                "Khoản giảm trừ vượt quá tổng tiền hóa đơn (tổng thanh toán không được nhỏ hơn 0 VNĐ).");
+        }
+
+        targetFee.FeeName = normalized.FeeName;
+        targetFee.Amount = normalized.Amount;
+        targetFee.Description = normalized.Description;
+
+        invoice.ExtraFeesAmount = newExtraFeesAmount;
+        invoice.TotalAmount = newTotalAmount;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return new InvoiceExtraFeesMutationResponseDto
+        {
+            InvoiceId = invoice.Id,
+            InvoiceCode = invoice.InvoiceCode,
+            ExtraFeesAmount = invoice.ExtraFeesAmount,
+            TotalAmount = invoice.TotalAmount,
+            ExtraFees = invoice.ExtraFees
+                .OrderBy(f => f.CreatedAt)
+                .Select(MapExtraFee)
+                .ToList()
+        };
+    }
+
+    public async Task<InvoiceExtraFeesMutationResponseDto> DeleteExtraFeeAsync(
+        Guid invoiceId,
+        Guid feeId,
+        CancellationToken cancellationToken = default)
+    {
+        var invoice = await LoadMutableDraftInvoiceAsync(invoiceId, cancellationToken);
+
+        var targetFee = invoice.ExtraFees.FirstOrDefault(f => f.Id == feeId);
+        if (targetFee is null)
+        {
+            throw new NotFoundException("Khoản phụ thu", feeId);
+        }
+
+        var remainingFees = invoice.ExtraFees.Where(f => f.Id != feeId).ToList();
+        var newExtraFeesAmount = remainingFees.Sum(f => f.Amount);
+        var newTotalAmount = CalculateBaseAmount(invoice) + newExtraFeesAmount;
+
+        if (newTotalAmount < 0m)
+        {
+            throw new BusinessRuleException(
+                "FR-23",
+                "Không thể xóa khoản phụ thu này vì sẽ khiến tổng thanh toán hóa đơn nhỏ hơn 0 VNĐ.");
+        }
+
+        _dbContext.InvoiceExtraFees.Remove(targetFee);
+        invoice.ExtraFeesAmount = newExtraFeesAmount;
+        invoice.TotalAmount = newTotalAmount;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return new InvoiceExtraFeesMutationResponseDto
+        {
+            InvoiceId = invoice.Id,
+            InvoiceCode = invoice.InvoiceCode,
+            ExtraFeesAmount = invoice.ExtraFeesAmount,
+            TotalAmount = invoice.TotalAmount,
+            ExtraFees = remainingFees
+                .OrderBy(f => f.CreatedAt)
+                .Select(MapExtraFee)
+                .ToList()
+        };
+    }
+
+    private async Task<UpsertInvoiceExtraFeeRequestDto> ValidateExtraFeeRequestAsync(
+        UpsertInvoiceExtraFeeRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var normalized = request with
+        {
+            FeeName = (request.FeeName ?? string.Empty).Trim(),
+            Description = string.IsNullOrWhiteSpace(request.Description)
+                ? null
+                : request.Description.Trim()
+        };
+
+        var validationResult = await _extraFeeValidator.ValidateAsync(normalized, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
+            throw new ValidationException(errors);
+        }
+
+        return normalized;
+    }
+
+    private async Task<Invoice> LoadMutableDraftInvoiceAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken)
+    {
+        if (!_currentUserService.IsOwner && !_currentUserService.IsManager)
+        {
+            throw new ForbiddenAccessException("Chỉ Chủ nhà hoặc Quản lý dãy mới có quyền điều chỉnh phụ thu hóa đơn.");
+        }
+
+        var invoice = await _dbContext.Invoices
+            .IgnoreQueryFilters()
+            .Include(i => i.Room)
+                .ThenInclude(r => r.Building)
+            .Include(i => i.ExtraFees)
+            .FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted, cancellationToken);
+
+        if (invoice is null)
+        {
+            throw new NotFoundException("Hóa đơn", invoiceId);
+        }
+
+        if (_currentUserService.IsManager && invoice.Room.Building.ManagerId != _currentUserService.UserId)
+        {
+            throw new ForbiddenAccessException("Bạn không có quyền điều chỉnh hóa đơn thuộc dãy trọ khác.");
+        }
+
+        if (invoice.Status != InvoiceStatus.Draft)
+        {
+            throw new BusinessRuleException(
+                "FR-23",
+                "Chỉ được phép thêm, sửa hoặc xóa khoản phụ thu khi hóa đơn đang ở trạng thái Nháp.");
+        }
+
+        return invoice;
+    }
+
+    private static decimal CalculateBaseAmount(Invoice invoice)
+    {
+        return invoice.RoomPriceSnapshot
+            + invoice.ElectricityAmount
+            + invoice.WaterAmount
+            + invoice.InternetAmount
+            + invoice.WasteAmount
+            + invoice.ParkingAmount;
+    }
+
+    private static InvoiceExtraFeeItemDto MapExtraFee(InvoiceExtraFee ef)
+    {
+        return new InvoiceExtraFeeItemDto
+        {
+            Id = ef.Id,
+            FeeName = ef.FeeName,
+            Amount = ef.Amount,
+            Description = ef.Description,
+            CreatedAt = ef.CreatedAt
         };
     }
 

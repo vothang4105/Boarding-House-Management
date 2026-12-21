@@ -2164,3 +2164,32 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/invoices`.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-039.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 40:** Toàn bộ nền tảng sinh hóa đơn tự động ngày 28, Snapshot 17 cột bất biến & giao diện `/invoices` đã hoàn chỉnh, sẵn sàng bước sang **Ngày 40 (Quản lý Phụ thu / Giảm trừ Hóa đơn Nháp `DRAFT` — `POST/PUT/DELETE /api/invoices/{id}/extra-fees` — `FR-23`, `NFR-11`)**.
+
+
+
+---
+
+## [DAY-040] - 2026-12-29: Quản lý Phụ thu / Giảm trừ trên Hóa đơn Nháp DRAFT, Tự động Tính lại Tổng tiền & Ghi vết AuditLogs (FR-23, BR-14, NFR-11)
+
+- **Daily Plan:** [DAY-040.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-040.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 40)*
+- **Thực hiện:**
+  1. **Mở rộng Tầng Application & Backend API Phụ thu / Giảm trừ (`FR-23`, `BR-14`, `NFR-11`):**
+     - Bổ sung `UpsertInvoiceExtraFeeRequestDto`, `InvoiceExtraFeesMutationResponseDto`, `AddExtraFeeAsync`/`UpdateExtraFeeAsync`/`DeleteExtraFeeAsync` và `UpsertInvoiceExtraFeeRequestValidator` vào [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs), [IInvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoiceService.cs) và [InvoiceValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Validators/InvoiceValidators.cs).
+     - Triển khai logic CRUD phụ thu/giảm trừ trên [InvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs) và 3 endpoints `POST / PUT / DELETE /api/invoices/{id}/extra-fees` trong [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs):
+       - Hỗ trợ cả **Phụ thu** (`Amount > 0`) và **Giảm trừ** (`Amount < 0`), chặn `Amount == 0` (`400`), chặn khoản giảm trừ khiến `TotalAmount < 0` (`400` `FR-23`), và khóa cứng chỉ cho sửa khi `Status == DRAFT` (`400` cho `SENT`/`PAID`/`OVERDUE`/`CANCELLED`).
+       - Tự động tính lại `ExtraFeesAmount` và `TotalAmount` nguyên tử trong cùng transaction `SaveChangesAsync`, tự kích hoạt `AuditLogSaveChangesInterceptor` ghi `AuditLogs` `UPDATE` (`NFR-11`).
+       - Khóa chặt phân quyền: `Owner` toàn bộ dãy, `Manager` chỉ dãy phụ trách (`BR-14`, chặn `403` dãy khác), `Tenant` chặn `403`.
+  2. **Frontend Quản lý Phụ thu & Giảm trừ trên `/invoices`:**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`invoicesApi.addExtraFee`, `updateExtraFee`, `deleteExtraFee`).
+     - Nâng cấp Dialog **Chi tiết hóa đơn** trong [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) chuẩn `.agent/rules/clean-ui-copy.md` (`0` vi phạm), responsive `360px`: với hóa đơn `Nháp` hiển thị form thêm/sửa inline chọn chế độ **Phụ thu** / **Giảm trừ**, nút **Sửa** / **Xóa** từng dòng, cập nhật tức thì bảng 7 khoản mục, Tổng thanh toán và 4 KPI; với hóa đơn đã phát hành hiển thị chỉ đọc.
+  3. **Bộ Kiểm thử Tự động [InvoiceExtraFeesTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceExtraFeesTests.cs) (`+14` lượt kiểm thử) & cập nhật [InvoiceGenerationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceGenerationTests.cs):**
+     - Kiểm chứng thêm phụ thu dương + `AuditLogs` `UPDATE`, thêm giảm trừ âm, sửa khoản phụ thu, xóa khoản phụ thu, chặn `Amount == 0` & tên rỗng, chặn tổng tiền âm không làm biến đổi DB, chặn toàn bộ 4 trạng thái `SENT`/`PAID`/`OVERDUE`/`CANCELLED`, phạm vi `Manager` `BR-14`, chặn `Tenant` `403`, `404` chéo hóa đơn & kết hợp nhiều khoản phụ thu/giảm trừ nối tiếp.
+     - Đồng bộ `FR-23` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 204, Passed: 204, Failed: 0` — gồm `190` test cũ + `14` lượt kiểm thử Ngày 40).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 11.3s`, `Finished TypeScript in 4.5s`, `21/21` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/invoices`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-040.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 41:** Toàn bộ luồng hoàn thiện Hóa đơn Nháp (`FR-21`–`FR-23`) đã xong, sẵn sàng bước sang **Ngày 41 (Phát hành Hóa đơn `DRAFT -> SENT` đơn lẻ & hàng loạt kèm gửi Email HTML qua Resend + Thông báo In-app — `FR-24`, `FR-37`)**.

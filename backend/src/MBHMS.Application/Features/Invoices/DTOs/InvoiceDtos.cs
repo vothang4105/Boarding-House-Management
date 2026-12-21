@@ -142,3 +142,19 @@ public sealed record InvoiceDetailDto
     public DateTimeOffset? PaidAt { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
 }
+
+public sealed record UpsertInvoiceExtraFeeRequestDto
+{
+    public string FeeName { get; init; } = string.Empty;
+    public decimal Amount { get; init; }
+    public string? Description { get; init; }
+}
+
+public sealed record InvoiceExtraFeesMutationResponseDto
+{
+    public Guid InvoiceId { get; init; }
+    public string InvoiceCode { get; init; } = string.Empty;
+    public decimal ExtraFeesAmount { get; init; }
+    public decimal TotalAmount { get; init; }
+    public IReadOnlyList<InvoiceExtraFeeItemDto> ExtraFees { get; init; } = Array.Empty<InvoiceExtraFeeItemDto>();
+}

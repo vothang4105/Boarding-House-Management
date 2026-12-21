@@ -881,3 +881,17 @@ export interface InvoiceDetail {
   paidAt: string | null;
   createdAt: string;
 }
+
+export interface UpsertInvoiceExtraFeeRequest {
+  feeName: string;
+  amount: number;
+  description?: string | null;
+}
+
+export interface InvoiceExtraFeesMutationResponse {
+  invoiceId: string;
+  invoiceCode: string;
+  extraFeesAmount: number;
+  totalAmount: number;
+  extraFees: InvoiceExtraFeeItem[];
+}

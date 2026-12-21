@@ -89,4 +89,67 @@ public class InvoicesController : BaseApiController
 
         return Ok(ApiResponse<GenerateMonthlyInvoicesResultDto>.SuccessResult(result, message));
     }
+
+    /// <summary>
+    /// Thêm khoản phụ thu hoặc giảm trừ trên hóa đơn nháp DRAFT (FR-23, BR-14, NFR-11).
+    /// </summary>
+    [HttpPost("{id:guid}/extra-fees")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<InvoiceExtraFeesMutationResponseDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AddExtraFee(
+        Guid id,
+        [FromBody] UpsertInvoiceExtraFeeRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _invoiceService.AddExtraFeeAsync(id, request, cancellationToken);
+        return StatusCode(
+            StatusCodes.Status201Created,
+            ApiResponse<InvoiceExtraFeesMutationResponseDto>.SuccessResult(
+                result,
+                "Thêm khoản phụ thu vào hóa đơn thành công."));
+    }
+
+    /// <summary>
+    /// Cập nhật khoản phụ thu hoặc giảm trừ trên hóa đơn nháp DRAFT (FR-23, BR-14, NFR-11).
+    /// </summary>
+    [HttpPut("{id:guid}/extra-fees/{feeId:guid}")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<InvoiceExtraFeesMutationResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateExtraFee(
+        Guid id,
+        Guid feeId,
+        [FromBody] UpsertInvoiceExtraFeeRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _invoiceService.UpdateExtraFeeAsync(id, feeId, request, cancellationToken);
+        return Ok(ApiResponse<InvoiceExtraFeesMutationResponseDto>.SuccessResult(
+            result,
+            "Cập nhật khoản phụ thu thành công."));
+    }
+
+    /// <summary>
+    /// Xóa khoản phụ thu hoặc giảm trừ trên hóa đơn nháp DRAFT (FR-23, BR-14, NFR-11).
+    /// </summary>
+    [HttpDelete("{id:guid}/extra-fees/{feeId:guid}")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<InvoiceExtraFeesMutationResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteExtraFee(
+        Guid id,
+        Guid feeId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _invoiceService.DeleteExtraFeeAsync(id, feeId, cancellationToken);
+        return Ok(ApiResponse<InvoiceExtraFeesMutationResponseDto>.SuccessResult(
+            result,
+            "Xóa khoản phụ thu thành công."));
+    }
 }

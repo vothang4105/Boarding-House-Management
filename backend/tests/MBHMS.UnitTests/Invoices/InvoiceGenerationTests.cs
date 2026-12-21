@@ -62,7 +62,8 @@ public class InvoiceGenerationTests
             currentUser,
             clock,
             priceService,
-            new GenerateMonthlyInvoicesRequestValidator());
+            new GenerateMonthlyInvoicesRequestValidator(),
+            new UpsertInvoiceExtraFeeRequestValidator());
 
         return (priceService, invoiceService);
     }

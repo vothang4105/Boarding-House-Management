@@ -25,4 +25,29 @@ public interface IInvoiceService
     Task<InvoiceDetailDto> GetInvoiceByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Thêm khoản phụ thu hoặc giảm trừ trên hóa đơn nháp DRAFT (FR-23, BR-14, NFR-11).
+    /// </summary>
+    Task<InvoiceExtraFeesMutationResponseDto> AddExtraFeeAsync(
+        Guid invoiceId,
+        UpsertInvoiceExtraFeeRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cập nhật khoản phụ thu hoặc giảm trừ trên hóa đơn nháp DRAFT (FR-23, BR-14, NFR-11).
+    /// </summary>
+    Task<InvoiceExtraFeesMutationResponseDto> UpdateExtraFeeAsync(
+        Guid invoiceId,
+        Guid feeId,
+        UpsertInvoiceExtraFeeRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Xóa khoản phụ thu hoặc giảm trừ trên hóa đơn nháp DRAFT (FR-23, BR-14, NFR-11).
+    /// </summary>
+    Task<InvoiceExtraFeesMutationResponseDto> DeleteExtraFeeAsync(
+        Guid invoiceId,
+        Guid feeId,
+        CancellationToken cancellationToken = default);
 }

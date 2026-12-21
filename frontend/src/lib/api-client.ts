@@ -23,6 +23,7 @@ import type {
   GenerateMonthlyInvoicesResult,
   HealthCheckData,
   InvoiceDetail,
+  InvoiceExtraFeesMutationResponse,
   InvoiceListQueryParams,
   InvoiceListResult,
   LoginRequest,
@@ -63,6 +64,7 @@ import type {
   UpdateUtilityPricesRequest,
   UpsertElectricityReadingRequest,
   UpsertElectricityReadingResponse,
+  UpsertInvoiceExtraFeeRequest,
   UserProfile,
   UtilityPrices,
 } from "@/types/api";
@@ -673,6 +675,39 @@ export const invoicesApi = {
     const response = await apiClient.post<ApiResponse<GenerateMonthlyInvoicesResult>>(
       "/invoices/generate-monthly",
       payload
+    );
+    return response.data;
+  },
+
+  async addExtraFee(
+    invoiceId: string,
+    payload: UpsertInvoiceExtraFeeRequest
+  ): Promise<ApiResponse<InvoiceExtraFeesMutationResponse>> {
+    const response = await apiClient.post<ApiResponse<InvoiceExtraFeesMutationResponse>>(
+      `/invoices/${invoiceId}/extra-fees`,
+      payload
+    );
+    return response.data;
+  },
+
+  async updateExtraFee(
+    invoiceId: string,
+    feeId: string,
+    payload: UpsertInvoiceExtraFeeRequest
+  ): Promise<ApiResponse<InvoiceExtraFeesMutationResponse>> {
+    const response = await apiClient.put<ApiResponse<InvoiceExtraFeesMutationResponse>>(
+      `/invoices/${invoiceId}/extra-fees/${feeId}`,
+      payload
+    );
+    return response.data;
+  },
+
+  async deleteExtraFee(
+    invoiceId: string,
+    feeId: string
+  ): Promise<ApiResponse<InvoiceExtraFeesMutationResponse>> {
+    const response = await apiClient.delete<ApiResponse<InvoiceExtraFeesMutationResponse>>(
+      `/invoices/${invoiceId}/extra-fees/${feeId}`
     );
     return response.data;
   },

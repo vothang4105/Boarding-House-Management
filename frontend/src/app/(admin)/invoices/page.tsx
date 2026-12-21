@@ -14,9 +14,12 @@ import {
   FilePlus2,
   FileText,
   Loader2,
+  Pencil,
+  Plus,
   Receipt,
   RefreshCw,
   Search,
+  Trash2,
   Wallet,
   Zap,
 } from "lucide-react";
@@ -41,6 +44,7 @@ import type {
   BuildingItem,
   GenerateMonthlyInvoicesResult,
   InvoiceDetail,
+  InvoiceExtraFeeItem,
   InvoiceListResult,
   InvoiceStatusCode,
   PaymentMethodCode,
@@ -108,10 +112,17 @@ function InvoicesContent() {
   const [genErrorMessage, setGenErrorMessage] = React.useState<string | null>(null);
   const [genResult, setGenResult] = React.useState<GenerateMonthlyInvoicesResult | null>(null);
 
-  // Dialog Chi tiết Hóa đơn 7 khoản mục
+  // Dialog Chi tiết Hóa đơn 7 khoản mục & Quản lý Phụ thu/Giảm trừ Nháp
   const [detailDialogOpen, setDetailDialogOpen] = React.useState(false);
   const [detailLoading, setDetailLoading] = React.useState(false);
   const [selectedDetail, setSelectedDetail] = React.useState<InvoiceDetail | null>(null);
+  const [editingFeeId, setEditingFeeId] = React.useState<string | null>(null);
+  const [feeMode, setFeeMode] = React.useState<"CHARGE" | "DISCOUNT">("CHARGE");
+  const [feeName, setFeeName] = React.useState("");
+  const [feeAmountInput, setFeeAmountInput] = React.useState("");
+  const [feeDescription, setFeeDescription] = React.useState("");
+  const [submittingFee, setSubmittingFee] = React.useState(false);
+  const [deletingFeeId, setDeletingFeeId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const curMonth = getCurrentMonthLocal();
@@ -232,10 +243,19 @@ function InvoicesContent() {
     }
   };
 
+  const resetExtraFeeForm = () => {
+    setEditingFeeId(null);
+    setFeeMode("CHARGE");
+    setFeeName("");
+    setFeeAmountInput("");
+    setFeeDescription("");
+  };
+
   const handleOpenDetail = async (invoiceId: string) => {
     setDetailDialogOpen(true);
     setDetailLoading(true);
     setSelectedDetail(null);
+    resetExtraFeeForm();
 
     try {
       const res = await invoicesApi.getById(invoiceId);
@@ -251,6 +271,111 @@ function InvoicesContent() {
       setDetailDialogOpen(false);
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const handleStartEditFee = (fee: InvoiceExtraFeeItem) => {
+    setEditingFeeId(fee.id);
+    setFeeMode(fee.amount < 0 ? "DISCOUNT" : "CHARGE");
+    setFeeName(fee.feeName);
+    setFeeAmountInput(String(Math.abs(fee.amount)));
+    setFeeDescription(fee.description ?? "");
+  };
+
+  const handleSubmitExtraFee = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedDetail || selectedDetail.status !== "DRAFT") return;
+
+    const trimmedName = feeName.trim();
+    const rawAmount = Number(feeAmountInput);
+    if (!trimmedName) {
+      toast.error("Vui lòng nhập tên khoản phụ thu hoặc giảm trừ.");
+      return;
+    }
+    if (!Number.isInteger(rawAmount) || rawAmount <= 0) {
+      toast.error("Số tiền phải là số nguyên dương hợp lệ.");
+      return;
+    }
+
+    const signedAmount = feeMode === "DISCOUNT" ? -rawAmount : rawAmount;
+    const payload = {
+      feeName: trimmedName,
+      amount: signedAmount,
+      description: feeDescription.trim() || null,
+    };
+
+    setSubmittingFee(true);
+    try {
+      const res = editingFeeId
+        ? await invoicesApi.updateExtraFee(selectedDetail.id, editingFeeId, payload)
+        : await invoicesApi.addExtraFee(selectedDetail.id, payload);
+
+      if (res.success && res.data) {
+        const updated = res.data;
+        setSelectedDetail((prev) =>
+          prev
+            ? {
+                ...prev,
+                extraFees: updated.extraFees,
+                totalAmount: updated.totalAmount,
+                lineItems: {
+                  ...prev.lineItems,
+                  extraFeesAmount: updated.extraFeesAmount,
+                },
+              }
+            : prev
+        );
+        resetExtraFeeForm();
+        toast.success(
+          res.message || (editingFeeId ? "Cập nhật khoản phụ thu thành công." : "Thêm khoản phụ thu thành công.")
+        );
+        void loadInvoices();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể lưu khoản phụ thu.");
+      } else {
+        toast.error("Không thể lưu khoản phụ thu.");
+      }
+    } finally {
+      setSubmittingFee(false);
+    }
+  };
+
+  const handleDeleteExtraFee = async (feeId: string) => {
+    if (!selectedDetail || selectedDetail.status !== "DRAFT") return;
+    setDeletingFeeId(feeId);
+    try {
+      const res = await invoicesApi.deleteExtraFee(selectedDetail.id, feeId);
+      if (res.success && res.data) {
+        const updated = res.data;
+        setSelectedDetail((prev) =>
+          prev
+            ? {
+                ...prev,
+                extraFees: updated.extraFees,
+                totalAmount: updated.totalAmount,
+                lineItems: {
+                  ...prev.lineItems,
+                  extraFeesAmount: updated.extraFeesAmount,
+                },
+              }
+            : prev
+        );
+        if (editingFeeId === feeId) {
+          resetExtraFeeForm();
+        }
+        toast.success(res.message || "Xóa khoản phụ thu thành công.");
+        void loadInvoices();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể xóa khoản phụ thu.");
+      } else {
+        toast.error("Không thể xóa khoản phụ thu.");
+      }
+    } finally {
+      setDeletingFeeId(null);
     }
   };
 
@@ -904,25 +1029,193 @@ function InvoicesContent() {
                 </table>
               </div>
 
-              {selectedDetail.extraFees.length > 0 && (
-                <div className="rounded-xl border border-border p-3.5 space-y-2 text-xs">
-                  <div className="font-semibold text-foreground">Danh sách khoản phụ thu</div>
-                  <div className="divide-y divide-border">
-                    {selectedDetail.extraFees.map((fee) => (
-                      <div key={fee.id} className="py-1.5 flex items-center justify-between gap-2">
-                        <div>
-                          <div className="font-medium text-foreground">{fee.feeName}</div>
-                          {fee.description && (
-                            <div className="text-muted-foreground">{fee.description}</div>
-                          )}
-                        </div>
-                        <span className="font-semibold text-foreground">
-                          {formatVND(fee.amount)}
-                        </span>
-                      </div>
-                    ))}
+              {selectedDetail.status === "DRAFT" ? (
+                <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-3.5 text-xs">
+                  <div className="font-semibold text-sm text-foreground">
+                    Phụ thu &amp; Giảm trừ
                   </div>
+
+                  {selectedDetail.extraFees.length > 0 && (
+                    <div className="divide-y divide-border rounded-lg border border-border bg-card px-3">
+                      {selectedDetail.extraFees.map((fee) => (
+                        <div
+                          key={fee.id}
+                          className="py-2.5 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="font-semibold text-foreground">{fee.feeName}</div>
+                            {fee.description && (
+                              <div className="text-muted-foreground mt-0.5">{fee.description}</div>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span
+                              className={`font-bold tabular-nums ${
+                                fee.amount < 0 ? "text-emerald-600" : "text-foreground"
+                              }`}
+                            >
+                              {fee.amount < 0
+                                ? `-${formatVND(Math.abs(fee.amount))}`
+                                : `+${formatVND(fee.amount)}`}
+                            </span>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              aria-label={`Sửa khoản ${fee.feeName}`}
+                              onClick={() => handleStartEditFee(fee)}
+                              className="h-8 w-8"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              aria-label={`Xóa khoản ${fee.feeName}`}
+                              disabled={deletingFeeId === fee.id}
+                              onClick={() => void handleDeleteExtraFee(fee.id)}
+                              className="h-8 w-8 text-rose-600 hover:text-rose-700"
+                            >
+                              {deletingFeeId === fee.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" />
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={handleSubmitExtraFee}
+                    className="rounded-lg border border-border bg-card p-3 space-y-3"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={feeMode === "CHARGE" ? "default" : "outline"}
+                        onClick={() => setFeeMode("CHARGE")}
+                        className="h-8 text-xs flex-1"
+                      >
+                        Phụ thu
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={feeMode === "DISCOUNT" ? "default" : "outline"}
+                        onClick={() => setFeeMode("DISCOUNT")}
+                        className="h-8 text-xs flex-1"
+                      >
+                        Giảm trừ
+                      </Button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label htmlFor="fee-name" className="font-medium text-foreground">
+                          Tên khoản *
+                        </label>
+                        <Input
+                          id="fee-name"
+                          required
+                          maxLength={150}
+                          value={feeName}
+                          onChange={(e) => setFeeName(e.target.value)}
+                          placeholder="Làm thêm thẻ từ, sửa khóa..."
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label htmlFor="fee-amount" className="font-medium text-foreground">
+                          Số tiền · VNĐ *
+                        </label>
+                        <Input
+                          id="fee-amount"
+                          type="number"
+                          min={1}
+                          step={1000}
+                          required
+                          value={feeAmountInput}
+                          onChange={(e) => setFeeAmountInput(e.target.value)}
+                          placeholder="50000"
+                          className="h-9 text-xs font-mono tabular-nums"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="fee-desc" className="font-medium text-foreground">
+                        Ghi chú
+                      </label>
+                      <Input
+                        id="fee-desc"
+                        maxLength={500}
+                        value={feeDescription}
+                        onChange={(e) => setFeeDescription(e.target.value)}
+                        placeholder="Nhập lý do hoặc ngày phát sinh..."
+                        className="h-9 text-xs"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2">
+                      {editingFeeId && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={resetExtraFeeForm}
+                          className="h-9 text-xs"
+                        >
+                          Hủy sửa
+                        </Button>
+                      )}
+                      <Button
+                        type="submit"
+                        size="sm"
+                        disabled={submittingFee}
+                        className="h-9 gap-1.5 text-xs"
+                      >
+                        {submittingFee ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5" />
+                        )}
+                        {editingFeeId ? "Lưu thay đổi" : "Thêm khoản"}
+                      </Button>
+                    </div>
+                  </form>
                 </div>
+              ) : (
+                selectedDetail.extraFees.length > 0 && (
+                  <div className="rounded-xl border border-border p-3.5 space-y-2 text-xs">
+                    <div className="font-semibold text-foreground">Danh sách khoản phụ thu</div>
+                    <div className="divide-y divide-border">
+                      {selectedDetail.extraFees.map((fee) => (
+                        <div key={fee.id} className="py-1.5 flex items-center justify-between gap-2">
+                          <div>
+                            <div className="font-medium text-foreground">{fee.feeName}</div>
+                            {fee.description && (
+                              <div className="text-muted-foreground">{fee.description}</div>
+                            )}
+                          </div>
+                          <span
+                            className={`font-semibold ${
+                              fee.amount < 0 ? "text-emerald-600" : "text-foreground"
+                            }`}
+                          >
+                            {fee.amount < 0
+                              ? `-${formatVND(Math.abs(fee.amount))}`
+                              : `+${formatVND(fee.amount)}`}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
               )}
             </div>
           ) : null}
