@@ -1,0 +1,553 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using FluentValidation;
+using MBHMS.Application.Common.Interfaces;
+using MBHMS.Application.Common.Models;
+using MBHMS.Application.Features.ElectricityReadings.Interfaces;
+using MBHMS.Application.Features.ElectricityReadings.Services;
+using MBHMS.Application.Features.Invoices.DTOs;
+using MBHMS.Application.Features.Invoices.Interfaces;
+using MBHMS.Domain.Common;
+using MBHMS.Domain.Constants;
+using MBHMS.Domain.Entities;
+using MBHMS.Domain.Enums;
+using MBHMS.Domain.Exceptions;
+using Microsoft.EntityFrameworkCore;
+using ValidationException = MBHMS.Domain.Exceptions.ValidationException;
+
+namespace MBHMS.Infrastructure.Services;
+
+public class InvoiceService : IInvoiceService
+{
+    private readonly IApplicationDbContext _dbContext;
+    private readonly ICurrentUserService _currentUserService;
+    private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly IUtilityPriceService _utilityPriceService;
+    private readonly IValidator<GenerateMonthlyInvoicesRequestDto> _generateValidator;
+
+    public InvoiceService(
+        IApplicationDbContext dbContext,
+        ICurrentUserService currentUserService,
+        IDateTimeProvider dateTimeProvider,
+        IUtilityPriceService utilityPriceService,
+        IValidator<GenerateMonthlyInvoicesRequestDto> generateValidator)
+    {
+        _dbContext = dbContext;
+        _currentUserService = currentUserService;
+        _dateTimeProvider = dateTimeProvider;
+        _utilityPriceService = utilityPriceService;
+        _generateValidator = generateValidator;
+    }
+
+    public async Task<GenerateMonthlyInvoicesResultDto> GenerateMonthlyInvoicesAsync(
+        GenerateMonthlyInvoicesRequestDto request,
+        bool isSystemCronjob = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (!isSystemCronjob && !_currentUserService.IsOwner)
+        {
+            throw new ForbiddenAccessException("Chỉ Chủ nhà mới có quyền kích hoạt sinh hóa đơn hàng loạt.");
+        }
+
+        var normalizedRequest = request with
+        {
+            BillingMonth = (request.BillingMonth ?? string.Empty).Trim()
+        };
+
+        var validationResult = await _generateValidator.ValidateAsync(normalizedRequest, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
+            throw new ValidationException(errors);
+        }
+
+        var stopwatch = Stopwatch.StartNew();
+        var billingMonth = normalizedRequest.BillingMonth;
+
+        if (normalizedRequest.BuildingId.HasValue)
+        {
+            var buildingExists = await _dbContext.Buildings
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .AnyAsync(b => b.Id == normalizedRequest.BuildingId.Value && !b.IsDeleted, cancellationToken);
+
+            if (!buildingExists)
+            {
+                throw new NotFoundException("Dãy trọ", normalizedRequest.BuildingId.Value);
+            }
+        }
+
+        // 1. Nạp đơn giá dịch vụ hiện hành do Chủ nhà cấu hình (NOTE-07)
+        var currentRates = await _utilityPriceService.GetCurrentRatesAsync(cancellationToken);
+
+        // 2. Nạp toàn bộ hợp đồng ACTIVE theo lô (không N+1 queries - NFR-02)
+        var contractsQuery = _dbContext.Contracts
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(c => c.Room)
+                .ThenInclude(r => r.Building)
+            .Include(c => c.Members)
+            .Where(c => !c.IsDeleted
+                && c.Status == ContractStatus.Active
+                && !c.Room.IsDeleted
+                && !c.Room.Building.IsDeleted);
+
+        if (normalizedRequest.BuildingId.HasValue)
+        {
+            contractsQuery = contractsQuery.Where(c => c.Room.BuildingId == normalizedRequest.BuildingId.Value);
+        }
+
+        var activeContracts = await contractsQuery
+            .OrderBy(c => c.Room.Building.Name)
+            .ThenBy(c => c.Room.RoomNumber)
+            .ToListAsync(cancellationToken);
+
+        if (activeContracts.Count == 0)
+        {
+            stopwatch.Stop();
+            return new GenerateMonthlyInvoicesResultDto
+            {
+                BillingMonth = billingMonth,
+                GeneratedCount = 0,
+                SkippedExistingCount = 0,
+                MissingElectricityReadingRooms = Array.Empty<MissingElectricityRoomDto>(),
+                ExecutionTimeMs = stopwatch.ElapsedMilliseconds
+            };
+        }
+
+        var contractIds = activeContracts.Select(c => c.Id).ToList();
+        var roomIds = activeContracts.Select(c => c.RoomId).Distinct().ToList();
+
+        // 3. Nạp các hóa đơn đã tồn tại trong kỳ để đảm bảo Idempotency & duy nhất InvoiceCode
+        var existingInvoicesInMonth = await _dbContext.Invoices
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(i => i.BillingMonth == billingMonth)
+            .Select(i => new { i.ContractId, i.Status, i.IsDeleted, i.InvoiceCode })
+            .ToListAsync(cancellationToken);
+
+        var existingActiveContractIds = existingInvoicesInMonth
+            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled && contractIds.Contains(i.ContractId))
+            .Select(i => i.ContractId)
+            .ToHashSet();
+
+        var usedInvoiceCodes = existingInvoicesInMonth
+            .Select(i => i.InvoiceCode)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // 4. Nạp toàn bộ chỉ số điện kỳ tương ứng trong 1 truy vấn
+        var readingsByRoomId = await _dbContext.ElectricityReadings
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(er => er.BillingMonth == billingMonth && roomIds.Contains(er.RoomId))
+            .ToDictionaryAsync(er => er.RoomId, cancellationToken);
+
+        var dueDate = CalculateDueDate(billingMonth);
+        var compactMonth = billingMonth.Replace("-", string.Empty);
+
+        var missingRooms = new List<MissingElectricityRoomDto>();
+        var skippedExistingCount = 0;
+        var invoicesToInsert = new List<Invoice>();
+
+        foreach (var contract in activeContracts)
+        {
+            if (existingActiveContractIds.Contains(contract.Id))
+            {
+                skippedExistingCount++;
+                continue;
+            }
+
+            if (!readingsByRoomId.TryGetValue(contract.RoomId, out var reading))
+            {
+                missingRooms.Add(new MissingElectricityRoomDto
+                {
+                    RoomId = contract.RoomId,
+                    RoomNumber = contract.Room.RoomNumber,
+                    BuildingName = contract.Room.Building.Name
+                });
+                continue;
+            }
+
+            var occupantsCount = 1 + contract.Members.Count;
+            var breakdown = UtilityFeeCalculator.Calculate(
+                new UtilityFeeCalculationInput
+                {
+                    RoomPrice = contract.MonthlyRent,
+                    ElectricityUsageKwh = reading.UsageKwh,
+                    OccupantsCount = occupantsCount,
+                    VehicleCount = contract.VehicleCount,
+                    ExtraFeesAmount = 0m
+                },
+                currentRates);
+
+            var invoiceCode = BuildUniqueInvoiceCode(compactMonth, contract.Room.RoomNumber, usedInvoiceCodes);
+
+            invoicesToInsert.Add(new Invoice
+            {
+                Id = Guid.CreateVersion7(),
+                InvoiceCode = invoiceCode,
+                ContractId = contract.Id,
+                RoomId = contract.RoomId,
+                BillingMonth = billingMonth,
+                RoomPriceSnapshot = breakdown.RoomPriceSnapshot,
+                ElectricityUsageKwh = breakdown.ElectricityUsageKwh,
+                ElectricityPriceSnapshot = breakdown.ElectricityPriceSnapshot,
+                ElectricityAmount = breakdown.ElectricityAmount,
+                WaterOccupantsCount = breakdown.WaterOccupantsCount,
+                WaterPriceSnapshot = breakdown.WaterPriceSnapshot,
+                WaterAmount = breakdown.WaterAmount,
+                InternetOccupantsCount = breakdown.InternetOccupantsCount,
+                InternetPriceSnapshot = breakdown.InternetPriceSnapshot,
+                InternetAmount = breakdown.InternetAmount,
+                WastePriceSnapshot = breakdown.WastePriceSnapshot,
+                WasteAmount = breakdown.WasteAmount,
+                VehicleCountSnapshot = breakdown.VehicleCountSnapshot,
+                ParkingPriceSnapshot = breakdown.ParkingPriceSnapshot,
+                ParkingAmount = breakdown.ParkingAmount,
+                ExtraFeesAmount = 0m,
+                TotalAmount = breakdown.TotalAmount,
+                Status = InvoiceStatus.Draft,
+                DueDate = dueDate,
+                PaymentMethod = null,
+                PaidAt = null
+            });
+        }
+
+        // Chế độ thủ công nghiêm ngặt (docs/04_api_contract.md §7.2): chặn 400 nếu thiếu chỉ số điện
+        if (!isSystemCronjob && !normalizedRequest.AllowPartial && missingRooms.Count > 0)
+        {
+            var missingRoomLabels = string.Join(", ", missingRooms.Select(m => m.RoomNumber));
+            throw new BusinessRuleException(
+                "FR-21",
+                $"Còn {missingRooms.Count} phòng đang thuê chưa chốt chỉ số điện kỳ {billingMonth}: {missingRoomLabels}.");
+        }
+
+        if (invoicesToInsert.Count > 0)
+        {
+            await _dbContext.Invoices.AddRangeAsync(invoicesToInsert, cancellationToken);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        stopwatch.Stop();
+
+        return new GenerateMonthlyInvoicesResultDto
+        {
+            BillingMonth = billingMonth,
+            GeneratedCount = invoicesToInsert.Count,
+            SkippedExistingCount = skippedExistingCount,
+            MissingElectricityReadingRooms = missingRooms,
+            ExecutionTimeMs = stopwatch.ElapsedMilliseconds
+        };
+    }
+
+    public async Task<InvoiceListResponseDto> GetInvoicesAsync(
+        InvoiceListFilterDto filter,
+        CancellationToken cancellationToken = default)
+    {
+        var page = Math.Max(1, filter.Page);
+        var pageSize = Math.Clamp(filter.PageSize, 1, 100);
+
+        if (!string.IsNullOrWhiteSpace(filter.BillingMonth))
+        {
+            var monthTrimmed = filter.BillingMonth.Trim();
+            if (!DateTime.TryParseExact(monthTrimmed, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+            {
+                throw new BusinessRuleException("FR-22", "Kỳ hóa đơn phải đúng định dạng YYYY-MM.");
+            }
+        }
+
+        // Base query đã được bảo vệ bởi EF Core Global Query Filter (BR-14 cho Manager, ẩn DRAFT & cô lập Tenant)
+        var baseQuery = _dbContext.Invoices
+            .AsNoTracking()
+            .Include(i => i.Room)
+                .ThenInclude(r => r.Building)
+            .Include(i => i.Contract)
+                .ThenInclude(c => c.RepresentativeTenant)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.BillingMonth))
+        {
+            var month = filter.BillingMonth.Trim();
+            baseQuery = baseQuery.Where(i => i.BillingMonth == month);
+        }
+
+        if (filter.BuildingId.HasValue)
+        {
+            baseQuery = baseQuery.Where(i => i.Room.BuildingId == filter.BuildingId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var kw = filter.Search.Trim().ToLower();
+            baseQuery = baseQuery.Where(i =>
+                i.InvoiceCode.ToLower().Contains(kw) ||
+                i.Room.RoomNumber.ToLower().Contains(kw) ||
+                i.Contract.RepresentativeTenant.FullName.ToLower().Contains(kw) ||
+                i.Contract.RepresentativeTenant.PhoneNumber.Contains(kw));
+        }
+
+        // Tính KPI tổng hợp trên phạm vi (kỳ tháng / dãy / từ khóa) trước khi lọc theo 1 trạng thái cụ thể
+        var kpiRows = await baseQuery
+            .Select(i => new { i.Status, i.TotalAmount })
+            .ToListAsync(cancellationToken);
+
+        var summary = new InvoiceKpiSummaryDto
+        {
+            TotalInvoices = kpiRows.Count,
+            DraftCount = kpiRows.Count(x => x.Status == InvoiceStatus.Draft),
+            SentCount = kpiRows.Count(x => x.Status == InvoiceStatus.Sent),
+            PaidCount = kpiRows.Count(x => x.Status == InvoiceStatus.Paid),
+            OverdueCount = kpiRows.Count(x => x.Status == InvoiceStatus.Overdue),
+            TotalExpectedAmount = kpiRows
+                .Where(x => x.Status != InvoiceStatus.Cancelled)
+                .Sum(x => x.TotalAmount),
+            TotalPaidAmount = kpiRows
+                .Where(x => x.Status == InvoiceStatus.Paid)
+                .Sum(x => x.TotalAmount),
+            TotalUnpaidAmount = kpiRows
+                .Where(x => x.Status == InvoiceStatus.Sent || x.Status == InvoiceStatus.Overdue)
+                .Sum(x => x.TotalAmount)
+        };
+
+        var filteredQuery = baseQuery;
+        if (!string.IsNullOrWhiteSpace(filter.Status))
+        {
+            if (!Enum.TryParse<InvoiceStatus>(filter.Status.Trim(), true, out var parsedStatus))
+            {
+                throw new BusinessRuleException("FR-27", "Trạng thái hóa đơn lọc không hợp lệ.");
+            }
+
+            if (_currentUserService.IsTenant && parsedStatus == InvoiceStatus.Draft)
+            {
+                return new InvoiceListResponseDto
+                {
+                    Invoices = new PagedResponse<InvoiceSummaryDto>(Array.Empty<InvoiceSummaryDto>(), 0, page, pageSize),
+                    Summary = summary
+                };
+            }
+
+            filteredQuery = filteredQuery.Where(i => i.Status == parsedStatus);
+        }
+
+        var totalCount = await filteredQuery.CountAsync(cancellationToken);
+        var todayLocal = _dateTimeProvider.Today;
+
+        var items = await filteredQuery
+            .OrderByDescending(i => i.BillingMonth)
+            .ThenBy(i => i.Room.Building.Name)
+            .ThenBy(i => i.Room.RoomNumber)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var mapped = items.Select(i => new InvoiceSummaryDto
+        {
+            Id = i.Id,
+            InvoiceCode = i.InvoiceCode,
+            ContractId = i.ContractId,
+            BillingMonth = i.BillingMonth,
+            Status = FormatStatus(i.Status),
+            DueDate = i.DueDate,
+            OverdueDays = CalculateOverdueDays(i.Status, i.DueDate, todayLocal),
+            RoomId = i.RoomId,
+            RoomNumber = i.Room.RoomNumber,
+            BuildingId = i.Room.BuildingId,
+            BuildingName = i.Room.Building.Name,
+            RepresentativeTenantName = i.Contract.RepresentativeTenant.FullName,
+            RepresentativeTenantPhone = i.Contract.RepresentativeTenant.PhoneNumber,
+            RoomPriceSnapshot = i.RoomPriceSnapshot,
+            TotalUtilitiesAmount = i.ElectricityAmount + i.WaterAmount + i.InternetAmount + i.WasteAmount + i.ParkingAmount,
+            ExtraFeesAmount = i.ExtraFeesAmount,
+            TotalAmount = i.TotalAmount,
+            PaymentMethod = FormatPaymentMethod(i.PaymentMethod),
+            PaidAt = i.PaidAt,
+            CreatedAt = i.CreatedAt
+        }).ToList();
+
+        return new InvoiceListResponseDto
+        {
+            Invoices = new PagedResponse<InvoiceSummaryDto>(mapped, totalCount, page, pageSize),
+            Summary = summary
+        };
+    }
+
+    public async Task<InvoiceDetailDto> GetInvoiceByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var invoice = await _dbContext.Invoices
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(i => i.Room)
+                .ThenInclude(r => r.Building)
+            .Include(i => i.Contract)
+                .ThenInclude(c => c.RepresentativeTenant)
+            .Include(i => i.ExtraFees)
+            .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted, cancellationToken);
+
+        if (invoice is null)
+        {
+            throw new NotFoundException("Hóa đơn", id);
+        }
+
+        if (_currentUserService.IsManager)
+        {
+            if (invoice.Room.Building.ManagerId != _currentUserService.UserId)
+            {
+                throw new ForbiddenAccessException("Bạn không có quyền xem hóa đơn thuộc dãy trọ khác.");
+            }
+        }
+        else if (_currentUserService.IsTenant)
+        {
+            if (invoice.Contract.RepresentativeTenant.UserId != _currentUserService.UserId)
+            {
+                throw new ForbiddenAccessException("Bạn không có quyền xem hóa đơn của phòng khác.");
+            }
+
+            if (invoice.Status == InvoiceStatus.Draft)
+            {
+                throw new NotFoundException("Hóa đơn", id);
+            }
+        }
+        else if (!_currentUserService.IsOwner)
+        {
+            throw new ForbiddenAccessException("Bạn không có quyền truy cập hóa đơn này.");
+        }
+
+        var reading = await _dbContext.ElectricityReadings
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(er => er.RoomId == invoice.RoomId && er.BillingMonth == invoice.BillingMonth)
+            .Select(er => new { er.OldIndex, er.NewIndex })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var todayLocal = _dateTimeProvider.Today;
+
+        return new InvoiceDetailDto
+        {
+            Id = invoice.Id,
+            InvoiceCode = invoice.InvoiceCode,
+            ContractId = invoice.ContractId,
+            BillingMonth = invoice.BillingMonth,
+            Status = FormatStatus(invoice.Status),
+            DueDate = invoice.DueDate,
+            OverdueDays = CalculateOverdueDays(invoice.Status, invoice.DueDate, todayLocal),
+            Room = new InvoiceRoomBriefDto
+            {
+                Id = invoice.RoomId,
+                RoomNumber = invoice.Room.RoomNumber,
+                BuildingId = invoice.Room.BuildingId,
+                BuildingName = invoice.Room.Building.Name
+            },
+            RepresentativeTenant = new InvoiceTenantBriefDto
+            {
+                Id = invoice.Contract.RepresentativeTenantId,
+                FullName = invoice.Contract.RepresentativeTenant.FullName,
+                PhoneNumber = invoice.Contract.RepresentativeTenant.PhoneNumber
+            },
+            LineItems = new InvoiceLineItemsDto
+            {
+                RoomPriceSnapshot = invoice.RoomPriceSnapshot,
+                ElectricityOldIndex = reading?.OldIndex,
+                ElectricityNewIndex = reading?.NewIndex,
+                ElectricityUsageKwh = invoice.ElectricityUsageKwh,
+                ElectricityPriceSnapshot = invoice.ElectricityPriceSnapshot,
+                ElectricityAmount = invoice.ElectricityAmount,
+                WaterOccupantsCount = invoice.WaterOccupantsCount,
+                WaterPriceSnapshot = invoice.WaterPriceSnapshot,
+                WaterAmount = invoice.WaterAmount,
+                InternetOccupantsCount = invoice.InternetOccupantsCount,
+                InternetPriceSnapshot = invoice.InternetPriceSnapshot,
+                InternetAmount = invoice.InternetAmount,
+                WastePriceSnapshot = invoice.WastePriceSnapshot,
+                WasteAmount = invoice.WasteAmount,
+                VehicleCountSnapshot = invoice.VehicleCountSnapshot,
+                ParkingPriceSnapshot = invoice.ParkingPriceSnapshot,
+                ParkingAmount = invoice.ParkingAmount,
+                ExtraFeesAmount = invoice.ExtraFeesAmount
+            },
+            ExtraFees = invoice.ExtraFees
+                .OrderBy(ef => ef.CreatedAt)
+                .Select(ef => new InvoiceExtraFeeItemDto
+                {
+                    Id = ef.Id,
+                    FeeName = ef.FeeName,
+                    Amount = ef.Amount,
+                    Description = ef.Description,
+                    CreatedAt = ef.CreatedAt
+                })
+                .ToList(),
+            TotalAmount = invoice.TotalAmount,
+            PaymentMethod = FormatPaymentMethod(invoice.PaymentMethod),
+            PaidAt = invoice.PaidAt,
+            CreatedAt = invoice.CreatedAt
+        };
+    }
+
+    private static DateOnly CalculateDueDate(string billingMonth)
+    {
+        var parts = billingMonth.Split('-');
+        var year = int.Parse(parts[0], CultureInfo.InvariantCulture);
+        var month = int.Parse(parts[1], CultureInfo.InvariantCulture);
+        var nextMonthFirst = new DateOnly(year, month, 1).AddMonths(1);
+        return new DateOnly(nextMonthFirst.Year, nextMonthFirst.Month, BusinessRulesConstants.InvoicePaymentDueDay);
+    }
+
+    private static string BuildUniqueInvoiceCode(
+        string compactMonth,
+        string roomNumber,
+        HashSet<string> usedInvoiceCodes)
+    {
+        var sb = new StringBuilder();
+        foreach (var ch in roomNumber)
+        {
+            if (char.IsLetterOrDigit(ch))
+            {
+                sb.Append(char.ToUpperInvariant(ch));
+            }
+        }
+
+        var cleanRoom = sb.Length > 0 ? sb.ToString() : "ROOM";
+        var baseCode = $"HD{compactMonth}{cleanRoom}";
+        var candidate = baseCode;
+        var suffix = 2;
+
+        while (!usedInvoiceCodes.Add(candidate))
+        {
+            candidate = $"{baseCode}R{suffix}";
+            suffix++;
+        }
+
+        return candidate;
+    }
+
+    private static int CalculateOverdueDays(InvoiceStatus status, DateOnly dueDate, DateOnly todayLocal)
+    {
+        if (status is InvoiceStatus.Paid or InvoiceStatus.Cancelled or InvoiceStatus.Draft)
+        {
+            return 0;
+        }
+
+        return todayLocal > dueDate ? todayLocal.DayNumber - dueDate.DayNumber : 0;
+    }
+
+    private static string FormatStatus(InvoiceStatus status)
+    {
+        return status.ToString().ToUpperInvariant();
+    }
+
+    private static string? FormatPaymentMethod(PaymentMethod? method)
+    {
+        return method switch
+        {
+            PaymentMethod.SePayVietQR => "SEPAY_VIETQR",
+            PaymentMethod.Cash => "CASH",
+            _ => null
+        };
+    }
+}

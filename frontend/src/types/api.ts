@@ -750,3 +750,134 @@ export interface RoomUtilityPreview {
   totalUtilitiesAmount: number;
   totalMonthlyEstimate: number;
 }
+
+export type InvoiceStatusCode = "DRAFT" | "SENT" | "PAID" | "OVERDUE" | "CANCELLED";
+export type PaymentMethodCode = "SEPAY_VIETQR" | "CASH";
+
+export interface GenerateMonthlyInvoicesRequest {
+  billingMonth: string;
+  buildingId?: string | null;
+  allowPartial?: boolean;
+}
+
+export interface MissingElectricityRoom {
+  roomId: string;
+  roomNumber: string;
+  buildingName: string;
+}
+
+export interface GenerateMonthlyInvoicesResult {
+  billingMonth: string;
+  generatedCount: number;
+  skippedExistingCount: number;
+  missingElectricityReadingRooms: MissingElectricityRoom[];
+  executionTimeMs: number;
+}
+
+export interface InvoiceListQueryParams {
+  billingMonth?: string;
+  buildingId?: string;
+  status?: InvoiceStatusCode | "";
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface InvoiceKpiSummary {
+  totalInvoices: number;
+  draftCount: number;
+  sentCount: number;
+  paidCount: number;
+  overdueCount: number;
+  totalExpectedAmount: number;
+  totalPaidAmount: number;
+  totalUnpaidAmount: number;
+}
+
+export interface InvoiceSummary {
+  id: string;
+  invoiceCode: string;
+  contractId: string;
+  billingMonth: string;
+  status: InvoiceStatusCode;
+  dueDate: string;
+  overdueDays: number;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  representativeTenantName: string;
+  representativeTenantPhone: string;
+  roomPriceSnapshot: number;
+  totalUtilitiesAmount: number;
+  extraFeesAmount: number;
+  totalAmount: number;
+  paymentMethod: PaymentMethodCode | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface InvoiceListResult {
+  invoices: PagedResponse<InvoiceSummary>;
+  summary: InvoiceKpiSummary;
+}
+
+export interface InvoiceRoomBrief {
+  id: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+}
+
+export interface InvoiceTenantBrief {
+  id: string;
+  fullName: string;
+  phoneNumber: string;
+}
+
+export interface InvoiceLineItems {
+  roomPriceSnapshot: number;
+  electricityOldIndex: number | null;
+  electricityNewIndex: number | null;
+  electricityUsageKwh: number;
+  electricityPriceSnapshot: number;
+  electricityAmount: number;
+  waterOccupantsCount: number;
+  waterPriceSnapshot: number;
+  waterAmount: number;
+  internetOccupantsCount: number;
+  internetPriceSnapshot: number;
+  internetAmount: number;
+  wastePriceSnapshot: number;
+  wasteAmount: number;
+  vehicleCountSnapshot: number;
+  parkingPriceSnapshot: number;
+  parkingAmount: number;
+  extraFeesAmount: number;
+}
+
+export interface InvoiceExtraFeeItem {
+  id: string;
+  feeName: string;
+  amount: number;
+  description: string | null;
+  createdAt: string;
+}
+
+export interface InvoiceDetail {
+  id: string;
+  invoiceCode: string;
+  contractId: string;
+  billingMonth: string;
+  status: InvoiceStatusCode;
+  dueDate: string;
+  overdueDays: number;
+  room: InvoiceRoomBrief;
+  representativeTenant: InvoiceTenantBrief;
+  lineItems: InvoiceLineItems;
+  extraFees: InvoiceExtraFeeItem[];
+  totalAmount: number;
+  paymentMethod: PaymentMethodCode | null;
+  paidAt: string | null;
+  createdAt: string;
+}

@@ -19,7 +19,12 @@ import type {
   ElectricityBuildingSheet,
   ExpiringContractSummary,
   ForgotPasswordRequest,
+  GenerateMonthlyInvoicesRequest,
+  GenerateMonthlyInvoicesResult,
   HealthCheckData,
+  InvoiceDetail,
+  InvoiceListQueryParams,
+  InvoiceListResult,
   LoginRequest,
   LoginResponse,
   ManagerAccount,
@@ -637,6 +642,38 @@ export const utilityPricesApi = {
 
   async update(payload: UpdateUtilityPricesRequest): Promise<ApiResponse<UtilityPrices>> {
     const response = await apiClient.put<ApiResponse<UtilityPrices>>("/utility-prices", payload);
+    return response.data;
+  },
+};
+
+export const invoicesApi = {
+  async list(params?: InvoiceListQueryParams): Promise<ApiResponse<InvoiceListResult>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.billingMonth) cleanParams.billingMonth = params.billingMonth;
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params?.status) cleanParams.status = params.status;
+    if (params?.search?.trim()) cleanParams.search = params.search.trim();
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<InvoiceListResult>>("/invoices", {
+      params: cleanParams,
+    });
+    return response.data;
+  },
+
+  async getById(id: string): Promise<ApiResponse<InvoiceDetail>> {
+    const response = await apiClient.get<ApiResponse<InvoiceDetail>>(`/invoices/${id}`);
+    return response.data;
+  },
+
+  async generateMonthly(
+    payload: GenerateMonthlyInvoicesRequest
+  ): Promise<ApiResponse<GenerateMonthlyInvoicesResult>> {
+    const response = await apiClient.post<ApiResponse<GenerateMonthlyInvoicesResult>>(
+      "/invoices/generate-monthly",
+      payload
+    );
     return response.data;
   },
 };

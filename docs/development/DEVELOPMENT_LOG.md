@@ -2134,3 +2134,33 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `RoomElectricityHistoryPanel.tsx`, `/electricity` và `/my-contracts`.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-038.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 39:** Hoàn tất 100% Module 3 (`FR-15`–`FR-20`) kèm cơ chế đơn giá dịch vụ động do Chủ nhà tùy chỉnh (`NOTE-07`). Sẵn sàng bước sang **Ngày 39 (Cronjob Tự động Sinh Hóa đơn Hàng loạt ngày 28 hàng tháng `< 30s` với 17 cột Snapshot bất biến từ `IUtilityPriceService` & `UtilityFeeCalculator` — `FR-21`, `FR-22`, `BR-07`, `NFR-02`)**.
+
+
+
+---
+
+## [DAY-039] - 2026-12-28: Cronjob Tự động Sinh Hóa đơn Hàng loạt Ngày 28, Snapshot 17 Cột Bất biến & Màn hình Quản lý Hóa đơn (FR-21, FR-22, BR-07, BR-08, NFR-02, NFR-11)
+
+- **Daily Plan:** [DAY-039.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-039.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 39)*
+- **Thực hiện:**
+  1. **Tầng Application cho Module Hóa đơn (`FR-21`, `FR-22`):**
+     - Tạo [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs), [IInvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoiceService.cs) và [InvoiceValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Validators/InvoiceValidators.cs).
+  2. **Backend `InvoiceService`, Cronjob Ngày 28 & `InvoicesController` (`BR-01`–`BR-08`, `NFR-02`, `NFR-11`, `NOTE-07`):**
+     - Triển khai [InvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs) (đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs)) và [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs):
+       - `POST /api/invoices/generate-monthly` (`OwnerOnly`): truy vấn theo lô không N+1 (hợp đồng `ACTIVE`, hóa đơn hiện có, chỉ số điện kỳ đó), đọc đơn giá hiện hành từ `IUtilityPriceService` (`NOTE-07`), tính toán bằng `UtilityFeeCalculator`, khóa cứng **17 cột Snapshot bất biến** (`HD{YYYYMM}{Room}` chuẩn chữ/số tương thích Regex SePay, `Status = DRAFT`, `DueDate` ngày `05` tháng kế tiếp), Idempotent bỏ qua phòng đã có hóa đơn, chặn `400` phòng thiếu số điện ở chế độ thủ công nghiêm ngặt (hoặc bỏ qua có báo cáo ở chế độ Cronjob/`AllowPartial`) và tự động ghi vết `AuditLogs` `INSERT`.
+       - `GET /api/invoices` & `GET /api/invoices/{id}`: lọc đa chiều + phân trang + 4 KPI, tính `OverdueDays`, nạp `ElectricityOldIndex`/`ElectricityNewIndex` & `ExtraFees`, khóa phân quyền `Owner` / `Manager` đúng dãy (`BR-14`) / `Tenant` chính chủ và **ẩn tuyệt đối hóa đơn `DRAFT`** (`FR-27`).
+     - Triển khai [MonthlyInvoiceGenerationBackgroundService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/BackgroundServices/MonthlyInvoiceGenerationBackgroundService.cs) (đăng ký trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs)): chạy tự động lúc `00:00` ngày `28` hàng tháng (`Asia/Ho_Chi_Minh` UTC+7), chia nhỏ `Task.Delay` theo chu kỳ `<= 1 ngày` để tránh tràn giới hạn `int.MaxValue` ms.
+  3. **Frontend Màn hình Quản lý Hóa đơn (`/invoices`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`invoicesApi`) và cập nhật [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) nối mục **Hóa đơn & QR SePay** sang `/invoices`.
+     - Xây dựng [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) chuẩn `.agent/rules/clean-ui-copy.md` (`0` vi phạm), responsive `360px` (`NFR-08`): 4 KPI, bộ lọc đa chiều, bảng Desktop + thẻ Mobile 4 màu trạng thái, Dialog **Tạo hóa đơn tháng** (chỉ hiện với `OWNER`, cảnh báo phòng thiếu số điện nối thẳng sang `/electricity`) và Dialog **Chi tiết hóa đơn 7 khoản mục**.
+  4. **Bộ Kiểm thử Tự động & Benchmark 64 Phòng [InvoiceGenerationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceGenerationTests.cs) (`+14` test cases):**
+     - Kiểm chứng 17 cột Snapshot chuẩn từng đồng, chuyển năm `2026-12 -> 2027-01-05`, dùng đơn giá Chủ nhà tùy chỉnh & giữ bất biến sau khi đổi giá, Idempotency, chặn `400` thiếu chỉ số điện vs chế độ Cronjob, **Benchmark 64 phòng / 3 dãy hoàn tất `< 30 giây`** kèm `64` `AuditLogs` (`NFR-02`, `NFR-11`), xử lý mã trùng sau `CANCELLED`, chặn `403` `Manager`/`Tenant`, phạm vi `BR-14` & ẩn `DRAFT` `FR-27`, chi tiết chỉ số điện/`ExtraFees`/`OverdueDays`, hàm tính lịch Cronjob ngày `28` và `AuditLogs` `PerformedByUserId = null` cho hệ thống.
+     - Đồng bộ `FR-21`, `FR-22` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 190, Passed: 190, Failed: 0` — gồm `176` test cũ + `14` test cases Ngày 39).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 11.7s`, `Finished TypeScript in 36.6s`, `21/21` static pages bao gồm `/invoices`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/invoices`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-039.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 40:** Toàn bộ nền tảng sinh hóa đơn tự động ngày 28, Snapshot 17 cột bất biến & giao diện `/invoices` đã hoàn chỉnh, sẵn sàng bước sang **Ngày 40 (Quản lý Phụ thu / Giảm trừ Hóa đơn Nháp `DRAFT` — `POST/PUT/DELETE /api/invoices/{id}/extra-fees` — `FR-23`, `NFR-11`)**.

@@ -1,0 +1,28 @@
+using MBHMS.Application.Features.Invoices.DTOs;
+
+namespace MBHMS.Application.Features.Invoices.Interfaces;
+
+public interface IInvoiceService
+{
+    /// <summary>
+    /// Tự động sinh hóa đơn hàng loạt cho kỳ tháng (FR-21, FR-22, BR-07, NFR-02).
+    /// </summary>
+    Task<GenerateMonthlyInvoicesResultDto> GenerateMonthlyInvoicesAsync(
+        GenerateMonthlyInvoicesRequestDto request,
+        bool isSystemCronjob = false,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lấy danh sách hóa đơn phân trang kèm KPI theo phạm vi vai trò (FR-22, FR-27, BR-14).
+    /// </summary>
+    Task<InvoiceListResponseDto> GetInvoicesAsync(
+        InvoiceListFilterDto filter,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Xem chi tiết hóa đơn đầy đủ 7 khoản mục bất biến (FR-22, FR-27, BR-14).
+    /// </summary>
+    Task<InvoiceDetailDto> GetInvoiceByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
+}
