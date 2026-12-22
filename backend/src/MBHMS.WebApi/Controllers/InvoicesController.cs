@@ -12,13 +12,16 @@ public class InvoicesController : BaseApiController
 {
     private readonly IInvoiceService _invoiceService;
     private readonly IInvoiceOverdueService _invoiceOverdueService;
+    private readonly IInvoicePdfService _invoicePdfService;
 
     public InvoicesController(
         IInvoiceService invoiceService,
-        IInvoiceOverdueService invoiceOverdueService)
+        IInvoiceOverdueService invoiceOverdueService,
+        IInvoicePdfService invoicePdfService)
     {
         _invoiceService = invoiceService;
         _invoiceOverdueService = invoiceOverdueService;
+        _invoicePdfService = invoicePdfService;
     }
 
     /// <summary>
@@ -272,5 +275,21 @@ public class InvoicesController : BaseApiController
             : "Không có hóa đơn mới nào cần chuyển quá hạn hoặc nhắc nợ.";
 
         return Ok(ApiResponse<ProcessOverdueInvoicesResultDto>.SuccessResult(result, message));
+    }
+
+    /// <summary>
+    /// Xuất và hiển thị trực tiếp tệp PDF hóa đơn chuẩn A4 định dạng VNĐ (FR-29, NOTE-06, NFR-12, BR-14).
+    /// </summary>
+    [HttpGet("{id:guid}/pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetInvoicePdf(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var pdf = await _invoicePdfService.GenerateInvoicePdfAsync(id, cancellationToken);
+        Response.Headers.ContentDisposition = $"inline; filename=\"{pdf.FileName}\"";
+        return File(pdf.Content, pdf.ContentType);
     }
 }

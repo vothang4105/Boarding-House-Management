@@ -2323,3 +2323,52 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên giao diện.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-044.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 45:** Toàn bộ vòng đời 4 trạng thái hóa đơn và cơ chế quá hạn tự động (`FR-27`, `FR-28`) đã hoàn thiện, sẵn sàng bước sang **Ngày 45 (Xuất & Xem trực tiếp Hóa đơn PDF chuẩn VNĐ nhúng trực tiếp trên màn hình — `FR-29`, `NOTE-06`, `NFR-12` — và Tổng duyệt Kết thúc Giai đoạn 4 / Sprint 2 `v0.4-phase4`)**.
+
+
+---
+
+## [DAY-045] - 2027-01-03: Xuất & Xem Trực tiếp Hóa đơn PDF chuẩn VNĐ (FR-29, NOTE-06), Kiểm thử E2E Sprint 2 & Tổng duyệt Cuối Giai đoạn 4 (v0.4-phase4)
+
+- **Daily Plan:** [DAY-045.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-045.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng duyệt báo cáo nghiệm thu cuối Giai đoạn 4 để Commit, Merge `develop -> main` và gắn Tag `v0.4-phase4`)*
+- **Thực hiện:**
+  1. **Backend Xuất Hóa đơn PDF Chuẩn A4 Định dạng VNĐ (`FR-29`, `NFR-12`, `BR-14`):**
+     - Cài đặt gói được phê duyệt duy nhất: `QuestPDF` (`2026.9.2`, Community License) vào [MBHMS.Infrastructure.csproj](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/MBHMS.Infrastructure.csproj).
+     - Bổ sung `InvoicePdfFileDto` trong [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs) và tạo [IInvoicePdfService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoicePdfService.cs).
+     - Triển khai [InvoicePdfService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoicePdfService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs): kế thừa 100% kiểm soát phân quyền 3 vai trò qua `IInvoiceService.GetInvoiceByIdAsync`, dựng mẫu hóa đơn A4 tiếng Việt đầy đủ 7 khoản mục Snapshot VNĐ, chi tiết phụ thu/giảm trừ, thông tin chuyển khoản VietQR hoặc biên lai giao dịch đã thanh toán và thời điểm xuất bản `UTC+7`.
+     - Bổ sung `GET /api/invoices/{id}/pdf` trên [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs) trả `application/pdf` kèm Header `Content-Disposition: inline; filename="HoaDon_{InvoiceCode}.pdf"`.
+  2. **Frontend Xem Trực tiếp PDF Hóa đơn (`NOTE-06`, `.agent/rules/clean-ui-copy.md`, `NFR-08`):**
+     - Bổ sung `invoicesApi.getPdfBlob` vào [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Tạo component dùng chung [InvoicePdfInlinePanel.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/invoices/InvoicePdfInlinePanel.tsx) tự động nạp blob PDF kèm JWT và **nhúng hiển thị trực tiếp bằng `<iframe>`** kèm 3 nút gọn (**Toàn màn hình** qua `FilePreviewModal`, **Mở tab mới**, **Tải xuống**).
+     - Tích hợp trực tiếp vào Dialog Chi tiết Hóa đơn trên [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) và [my-invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-invoices/page.tsx).
+  3. **Kiểm thử PDF & Kiểm thử Tích hợp Xuyên Luồng Toàn Sprint 2 (`+10` lượt kiểm thử):**
+     - Tạo [InvoicePdfTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoicePdfTests.cs) (`+6` tests): kiểm chứng tệp `%PDF-` hợp lệ cho hóa đơn `PAID` (kèm giảm trừ & giao dịch SePay) và `SENT` (kèm phụ thu & thông tin chuyển khoản), khóa `BR-14` cho `Manager` (`403`), ẩn `DRAFT` với `Tenant` (`404`) và chặn `Tenant` xem phòng khác (`403`).
+     - Tạo [Sprint2EndToEndLifecycleTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Integration/Sprint2EndToEndLifecycleTests.cs) (`+4` kịch bản E2E): (1) Đơn giá tùy chỉnh → Điện Offline Sync (`ClientSyncId`, `>200%`) → Sinh hóa đơn ngày 28 → Phụ thu → Phát hành → SePay VietQR & Webhook tự động `PAID` → Xuất PDF; (2) Phát hành → Quá hạn sau `23:59` ngày `05` (không lãi phạt) → Nhắc nợ 3 ngày → Thu tiền mặt → Sạch công nợ; (3) Bất biến 17 cột Snapshot khi thay đổi đơn giá dịch vụ; (4) Ma trận bảo mật Sprint 2 (`BR-14`, `OwnerOnly`, `Tenant` ẩn `DRAFT`, `SePay Apikey`).
+  4. **Tổng Duyệt 4 Trụ Cột Cuối Giai đoạn 4 (`AGENTS.md` Quy tắc #6) & Đồng bộ Hồ sơ:**
+     - Cập nhật [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) (`15/15` Sprint 2 FRs hoàn tất 100%), [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md) (`NOTE-06`), [PROJECT_STATE.md](file:///d:/TaDuss/Boarding-House-Management/docs/PROJECT_STATE.md) và [README.md](file:///d:/TaDuss/Boarding-House-Management/README.md) sang mốc **`v0.4-phase4`**.
+- **Kiểm chứng (Phase 4 Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Error(s)`, `0` C# compiler warnings; ghi nhận 2 cảnh báo NuGet advisory chuyển tiếp `NU1903` trên `Microsoft.Bcl.Cryptography 10.0.2`).
+  - Unit & E2E Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 262, Passed: 262, Failed: 0, Skipped: 0`).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 2.4s`, `Finished TypeScript in 1503ms`, `22/22` static pages, `0 Errors`).
+  - Security Audit: **PASS** (`0` real credentials/secrets leaked).
+  - Clean UI Copy Audit (`.agent/rules/clean-ui-copy.md`): **PASS** (`0` vi phạm trên giao diện).
+  - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-045.md`): xác nhận kết quả ngay sau bước ghi log.
+
+### Bảng Tổng Kết Giai Đoạn 4 — Sprint 2 (Ngày 36 – Ngày 45 | Tag: `v0.4-phase4`)
+
+| Ngày | Nội dung Hoàn thành | Yêu cầu (`FR`/`BR`/`NFR`/`NOTE`) | Số Tests PASS |
+| :---: | :--- | :--- | :---: |
+| **DAY-036** | Nhập chỉ số điện hàng tháng, tính kWh, cảnh báo `> 200%` TB 3 tháng & ảnh công tơ | `FR-15`–`FR-17`, `BR-01`, `NOTE-06` | `153/153` |
+| **DAY-037** | Offline-First `Dexie.js` (`IndexedDB`) & đồng bộ lô Idempotent qua `ClientSyncId` | `FR-18`, `NFR-09`, `NOTE-05` | `163/163` |
+| **DAY-038** | Đơn giá dịch vụ Chủ nhà tùy chỉnh (`UtilityPriceSettings`), máy tính phí & biểu đồ điện 12 tháng | `FR-19`, `FR-20`, `BR-01..05`, `NOTE-07` | `176/176` |
+| **DAY-039** | Cronjob sinh hóa đơn ngày 28 (64 phòng `< 30s`), 17 cột Snapshot bất biến & trang `/invoices` | `FR-21`, `FR-22`, `BR-07`, `NFR-02`, `NFR-11` | `190/190` |
+| **DAY-040** | CRUD Phụ thu & Giảm trừ trên hóa đơn Nháp (`DRAFT`) kèm tự tính tổng & `AuditLogs` | `FR-23`, `BR-14`, `NFR-11` | `204/204` |
+| **DAY-041** | Phát hành đơn lẻ & hàng loạt (`DRAFT -> SENT`), Email HTML Resend, In-app & `/my-invoices` | `FR-24`, `FR-37`, `NOTE-05`, `NFR-11` | `216/216` |
+| **DAY-042** | SePay VietQR động (`GET /qr`, $\le 3$ chạm), xác nhận thu tiền mặt & Email biên lai | `FR-25`, `CR-01`, `NFR-07`, `NFR-11` | `228/228` |
+| **DAY-043** | SePay Webhook (`POST /api/webhooks/sepay`) `Apikey` hằng thời gian, Idempotent & Lịch sử GD | `FR-26`, `CR-01`, `NFR-11` | `240/240` |
+| **DAY-044** | Cronjob quá hạn `00:05 UTC+7` sau `23:59` ngày `05`, nhắc nợ 3 ngày & `OverdueInvoicesBanner` | `FR-27`, `FR-28`, `FR-37`, `BR-08`, `BR-09`, `NOTE-05` | `252/252` |
+| **DAY-045** | Xuất & xem trực tiếp PDF Hóa đơn A4 VNĐ (`QuestPDF`), E2E Sprint 2 & Tổng duyệt Phase 4 | `FR-29`, `NOTE-06`, `NFR-12`, **`v0.4-phase4`** | **`262/262`** |
+
+- **Đánh giá sẵn sàng bước sang Giai đoạn 5 (Sprint 3 — Ngày 46–55):** Toàn bộ `15/15` FRs Sprint 2 đã hoàn tất 100%, sẵn sàng chốt Release **`v0.4-phase4`** lên `main` và bước sang **Ngày 46 (Báo cáo sự cố Ticket kèm tối đa 3 ảnh — `FR-30`)**.
+
+- **Bổ sung theo phê duyệt trước khi Release `v0.4-phase4`:** Đã nâng cấp gói `Microsoft.Bcl.Cryptography` lên `11.0.1` trong [MBHMS.WebApi.csproj](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/MBHMS.WebApi.csproj) vá triệt để cảnh báo bảo mật chuyển tiếp `NU1903` (`GHSA-jhxf-6qff-p2jg`); kiểm chứng lại `dotnet build backend/MBHMS.sln --no-restore` đạt tuyệt đối **`0 Warning(s), 0 Error(s)`** và `262/262` Unit/E2E Tests PASS (`0 Failed, 0 Skipped`).

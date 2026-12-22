@@ -774,6 +774,14 @@ export const invoicesApi = {
     );
     return response.data;
   },
+
+  async getPdfBlob(invoiceId: string): Promise<Blob> {
+    const response = await apiClient.get<Blob>(`/invoices/${invoiceId}/pdf`, {
+      responseType: "blob",
+      timeout: 30000,
+    });
+    return response.data;
+  },
 };
 
 /**

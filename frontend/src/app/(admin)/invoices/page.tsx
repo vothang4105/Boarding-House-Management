@@ -29,6 +29,7 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { InvoiceQrPaymentModal } from "@/components/invoices/InvoiceQrPaymentModal";
+import { InvoicePdfInlinePanel } from "@/components/invoices/InvoicePdfInlinePanel";
 import { OverdueInvoicesBanner } from "@/components/invoices/OverdueInvoicesBanner";
 import { useAuth } from "@/providers/AuthProvider";
 import { Badge } from "@/components/ui/badge";
@@ -1595,6 +1596,12 @@ function InvoicesContent() {
                   </div>
                 </div>
               )}
+
+              <InvoicePdfInlinePanel
+                invoiceId={selectedDetail.id}
+                invoiceCode={selectedDetail.invoiceCode}
+                refreshKey={`${selectedDetail.status}-${selectedDetail.totalAmount}-${selectedDetail.extraFees.length}`}
+              />
 
               {(selectedDetail.status === "SENT" || selectedDetail.status === "OVERDUE") && (
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-1">

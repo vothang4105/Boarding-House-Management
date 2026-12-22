@@ -15,7 +15,7 @@
 | **`NOTE-03`** | **Tự động đăng xuất khi không thao tác (`Idle Session Timeout`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-04`** | **Mã hóa mật khẩu an toàn (`BCrypt` / `Argon2id`)** | Giai đoạn 3 (Sprint 1) — **Ngày 26–27** | ✅ Đã triển khai (Ngày 26–27) |
 | **`NOTE-05`** | **Hiển thị trực tiếp các nhắc nhở trên màn hình (`On-Screen Reminders`)** | Giai đoạn 5 (Sprint 3) — **Ngày 48–50** *(và tích hợp sớm Sprint 1–2)* | 🔄 Đã triển khai: nhắc HĐ sắp hết hạn `ExpiringContractsBanner` (34), nhắc đồng bộ điện ngoại tuyến `/electricity`, `/dashboard` (37), nhắc hóa đơn chưa thanh toán trên `/portal` (41) & nhắc công nợ quá hạn `OverdueInvoicesBanner` trên `/dashboard`, `/invoices` (44) |
-| **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 38, 45**) | 🔄 Đã triển khai: ảnh phòng (29), CCCD Signed URL (30), PDF Hợp đồng inline (32) & ảnh công tơ điện Signed URL (36, 38) |
+| **`NOTE-06`** | **Xem trực tiếp tệp tin ngay trên màn hình (`Inline File Viewer`)** | Giai đoạn 3 (**Ngày 29, 30, 32**) & Giai đoạn 4 (**Ngày 36, 38, 45**) | 🔄 Đã triển khai: ảnh phòng (29), CCCD Signed URL (30), PDF Hợp đồng inline (32), ảnh công tơ điện Signed URL (36, 38) & PDF Hóa đơn inline `InvoicePdfInlinePanel` (45) |
 | **`NOTE-07`** | **Chủ nhà chủ động tùy chỉnh Đơn giá Dịch vụ (`Điện, Nước, Internet, Rác, Giữ xe`)** | Giai đoạn 4 (Sprint 2) — **Ngày 38** *(và áp dụng vào Cronjob Hóa đơn Ngày 39)* | ✅ Đã triển khai (Ngày 38) |
 
 ---

@@ -17,6 +17,7 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { InvoiceQrPaymentModal } from "@/components/invoices/InvoiceQrPaymentModal";
+import { InvoicePdfInlinePanel } from "@/components/invoices/InvoicePdfInlinePanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -604,6 +605,12 @@ function TenantInvoicesContent() {
                   </div>
                 </div>
               )}
+
+              <InvoicePdfInlinePanel
+                invoiceId={selectedDetail.id}
+                invoiceCode={selectedDetail.invoiceCode}
+                refreshKey={`${selectedDetail.status}-${selectedDetail.totalAmount}`}
+              />
 
               {(selectedDetail.status === "SENT" || selectedDetail.status === "OVERDUE") && (
                 <div className="flex justify-end pt-1">

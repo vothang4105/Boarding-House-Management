@@ -52,6 +52,7 @@ public static class DependencyInjection
         // 6. Module 4: Hóa đơn & Thanh toán (FR-21..29, BR-01..08, CR-01, NFR-02, NFR-11)
         services.AddScoped<IInvoiceService, InvoiceService>();
         services.AddScoped<IInvoiceOverdueService, InvoiceOverdueService>();
+        services.AddScoped<IInvoicePdfService, InvoicePdfService>();
         services.AddScoped<ISePayWebhookService, SePayWebhookService>();
 
         // 3. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)

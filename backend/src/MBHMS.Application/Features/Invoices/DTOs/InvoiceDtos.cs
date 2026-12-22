@@ -261,3 +261,10 @@ public sealed record ProcessOverdueInvoicesResultDto
     public IReadOnlyList<string> TransitionedInvoiceCodes { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> RemindedInvoiceCodes { get; init; } = Array.Empty<string>();
 }
+
+public sealed record InvoicePdfFileDto
+{
+    public string FileName { get; init; } = string.Empty;
+    public string ContentType { get; init; } = "application/pdf";
+    public byte[] Content { get; init; } = Array.Empty<byte>();
+}
