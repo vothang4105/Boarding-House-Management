@@ -158,3 +158,30 @@ public sealed record InvoiceExtraFeesMutationResponseDto
     public decimal TotalAmount { get; init; }
     public IReadOnlyList<InvoiceExtraFeeItemDto> ExtraFees { get; init; } = Array.Empty<InvoiceExtraFeeItemDto>();
 }
+
+public sealed record SendInvoiceResponseDto
+{
+    public Guid InvoiceId { get; init; }
+    public string InvoiceCode { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public bool NotificationCreated { get; init; }
+    public bool EmailSent { get; init; }
+    public string? RecipientEmail { get; init; }
+    public string? EmailWarning { get; init; }
+}
+
+public sealed record SendInvoicesBatchRequestDto
+{
+    public string BillingMonth { get; init; } = string.Empty;
+    public Guid? BuildingId { get; init; }
+}
+
+public sealed record SendInvoicesBatchResponseDto
+{
+    public string BillingMonth { get; init; } = string.Empty;
+    public int SentCount { get; init; }
+    public int NotificationsCreated { get; init; }
+    public int EmailsSent { get; init; }
+    public int EmailsFailedOrSkipped { get; init; }
+    public IReadOnlyList<string> SentInvoiceCodes { get; init; } = Array.Empty<string>();
+}

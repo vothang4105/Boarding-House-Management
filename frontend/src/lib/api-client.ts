@@ -46,6 +46,9 @@ import type {
   RoomQueryParams,
   RoomStatusCode,
   RoomUtilityPreview,
+  SendInvoiceResponse,
+  SendInvoicesBatchRequest,
+  SendInvoicesBatchResponse,
   SyncElectricityReadingsBatchRequest,
   SyncElectricityReadingsBatchResponse,
   TenantDetail,
@@ -708,6 +711,24 @@ export const invoicesApi = {
   ): Promise<ApiResponse<InvoiceExtraFeesMutationResponse>> {
     const response = await apiClient.delete<ApiResponse<InvoiceExtraFeesMutationResponse>>(
       `/invoices/${invoiceId}/extra-fees/${feeId}`
+    );
+    return response.data;
+  },
+
+  async send(invoiceId: string): Promise<ApiResponse<SendInvoiceResponse>> {
+    const response = await apiClient.post<ApiResponse<SendInvoiceResponse>>(
+      `/invoices/${invoiceId}/send`,
+      {}
+    );
+    return response.data;
+  },
+
+  async sendBatch(
+    payload: SendInvoicesBatchRequest
+  ): Promise<ApiResponse<SendInvoicesBatchResponse>> {
+    const response = await apiClient.post<ApiResponse<SendInvoicesBatchResponse>>(
+      "/invoices/send-batch",
+      payload
     );
     return response.data;
   },

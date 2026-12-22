@@ -14,6 +14,8 @@ using MBHMS.Domain.Entities;
 using MBHMS.Domain.Enums;
 using MBHMS.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using ValidationException = MBHMS.Domain.Exceptions.ValidationException;
 
 namespace MBHMS.Infrastructure.Services;
@@ -24,23 +26,35 @@ public class InvoiceService : IInvoiceService
     private readonly ICurrentUserService _currentUserService;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IUtilityPriceService _utilityPriceService;
+    private readonly IEmailService _emailService;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<InvoiceService> _logger;
     private readonly IValidator<GenerateMonthlyInvoicesRequestDto> _generateValidator;
     private readonly IValidator<UpsertInvoiceExtraFeeRequestDto> _extraFeeValidator;
+    private readonly IValidator<SendInvoicesBatchRequestDto> _sendBatchValidator;
 
     public InvoiceService(
         IApplicationDbContext dbContext,
         ICurrentUserService currentUserService,
         IDateTimeProvider dateTimeProvider,
         IUtilityPriceService utilityPriceService,
+        IEmailService emailService,
+        IConfiguration configuration,
+        ILogger<InvoiceService> logger,
         IValidator<GenerateMonthlyInvoicesRequestDto> generateValidator,
-        IValidator<UpsertInvoiceExtraFeeRequestDto> extraFeeValidator)
+        IValidator<UpsertInvoiceExtraFeeRequestDto> extraFeeValidator,
+        IValidator<SendInvoicesBatchRequestDto> sendBatchValidator)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
         _dateTimeProvider = dateTimeProvider;
         _utilityPriceService = utilityPriceService;
+        _emailService = emailService;
+        _configuration = configuration;
+        _logger = logger;
         _generateValidator = generateValidator;
         _extraFeeValidator = extraFeeValidator;
+        _sendBatchValidator = sendBatchValidator;
     }
 
     public async Task<GenerateMonthlyInvoicesResultDto> GenerateMonthlyInvoicesAsync(
@@ -633,6 +647,283 @@ public class InvoiceService : IInvoiceService
                 .Select(MapExtraFee)
                 .ToList()
         };
+    }
+
+    public async Task<SendInvoiceResponseDto> SendInvoiceAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUserService.IsOwner && !_currentUserService.IsManager)
+        {
+            throw new ForbiddenAccessException("Chỉ Chủ nhà hoặc Quản lý dãy mới có quyền phát hành hóa đơn.");
+        }
+
+        var invoice = await _dbContext.Invoices
+            .IgnoreQueryFilters()
+            .Include(i => i.Room)
+                .ThenInclude(r => r.Building)
+            .Include(i => i.Contract)
+                .ThenInclude(c => c.RepresentativeTenant)
+                    .ThenInclude(t => t.User)
+            .FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted, cancellationToken);
+
+        if (invoice is null)
+        {
+            throw new NotFoundException("Hóa đơn", invoiceId);
+        }
+
+        if (_currentUserService.IsManager && invoice.Room.Building.ManagerId != _currentUserService.UserId)
+        {
+            throw new ForbiddenAccessException("Bạn không có quyền phát hành hóa đơn thuộc dãy trọ khác.");
+        }
+
+        if (invoice.Status != InvoiceStatus.Draft)
+        {
+            throw new BusinessRuleException(
+                "FR-24",
+                "Chỉ có thể phát hành hóa đơn đang ở trạng thái Nháp.");
+        }
+
+        invoice.Status = InvoiceStatus.Sent;
+
+        var notificationCreated = false;
+        var tenant = invoice.Contract.RepresentativeTenant;
+        if (tenant.UserId.HasValue && (tenant.User is null || !tenant.User.IsDeleted))
+        {
+            var notification = BuildInvoiceNotification(invoice, tenant.UserId.Value);
+            await _dbContext.Notifications.AddAsync(notification, cancellationToken);
+            notificationCreated = true;
+        }
+
+        // Lưu nguyên tử trạng thái SENT + Notification + AuditLogs trước khi gửi email ra ngoài
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var (emailSent, recipientEmail, emailWarning) =
+            await TrySendInvoicePublishedEmailAsync(invoice, cancellationToken);
+
+        return new SendInvoiceResponseDto
+        {
+            InvoiceId = invoice.Id,
+            InvoiceCode = invoice.InvoiceCode,
+            Status = FormatStatus(invoice.Status),
+            NotificationCreated = notificationCreated,
+            EmailSent = emailSent,
+            RecipientEmail = recipientEmail,
+            EmailWarning = emailWarning
+        };
+    }
+
+    public async Task<SendInvoicesBatchResponseDto> SendInvoicesBatchAsync(
+        SendInvoicesBatchRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUserService.IsOwner && !_currentUserService.IsManager)
+        {
+            throw new ForbiddenAccessException("Chỉ Chủ nhà hoặc Quản lý dãy mới có quyền phát hành hóa đơn hàng loạt.");
+        }
+
+        var normalized = request with
+        {
+            BillingMonth = (request.BillingMonth ?? string.Empty).Trim()
+        };
+
+        var validationResult = await _sendBatchValidator.ValidateAsync(normalized, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
+            throw new ValidationException(errors);
+        }
+
+        if (normalized.BuildingId.HasValue)
+        {
+            var building = await _dbContext.Buildings
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(b => b.Id == normalized.BuildingId.Value && !b.IsDeleted, cancellationToken);
+
+            if (building is null)
+            {
+                throw new NotFoundException("Dãy trọ", normalized.BuildingId.Value);
+            }
+
+            if (_currentUserService.IsManager && building.ManagerId != _currentUserService.UserId)
+            {
+                throw new ForbiddenAccessException("Bạn không có quyền phát hành hóa đơn cho dãy trọ khác.");
+            }
+        }
+
+        var query = _dbContext.Invoices
+            .IgnoreQueryFilters()
+            .Include(i => i.Room)
+                .ThenInclude(r => r.Building)
+            .Include(i => i.Contract)
+                .ThenInclude(c => c.RepresentativeTenant)
+                    .ThenInclude(t => t.User)
+            .Where(i => !i.IsDeleted
+                && i.BillingMonth == normalized.BillingMonth
+                && i.Status == InvoiceStatus.Draft
+                && !i.Room.IsDeleted
+                && !i.Room.Building.IsDeleted);
+
+        if (normalized.BuildingId.HasValue)
+        {
+            query = query.Where(i => i.Room.BuildingId == normalized.BuildingId.Value);
+        }
+        else if (_currentUserService.IsManager)
+        {
+            query = query.Where(i => i.Room.Building.ManagerId == _currentUserService.UserId);
+        }
+
+        var draftInvoices = await query
+            .OrderBy(i => i.Room.Building.Name)
+            .ThenBy(i => i.Room.RoomNumber)
+            .ToListAsync(cancellationToken);
+
+        if (draftInvoices.Count == 0)
+        {
+            return new SendInvoicesBatchResponseDto
+            {
+                BillingMonth = normalized.BillingMonth,
+                SentCount = 0,
+                NotificationsCreated = 0,
+                EmailsSent = 0,
+                EmailsFailedOrSkipped = 0,
+                SentInvoiceCodes = Array.Empty<string>()
+            };
+        }
+
+        var notificationsToAdd = new List<Notification>();
+        foreach (var invoice in draftInvoices)
+        {
+            invoice.Status = InvoiceStatus.Sent;
+            var tenant = invoice.Contract.RepresentativeTenant;
+            if (tenant.UserId.HasValue && (tenant.User is null || !tenant.User.IsDeleted))
+            {
+                notificationsToAdd.Add(BuildInvoiceNotification(invoice, tenant.UserId.Value));
+            }
+        }
+
+        if (notificationsToAdd.Count > 0)
+        {
+            await _dbContext.Notifications.AddRangeAsync(notificationsToAdd, cancellationToken);
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var emailsSent = 0;
+        var emailsFailedOrSkipped = 0;
+        foreach (var invoice in draftInvoices)
+        {
+            var (sent, _, _) = await TrySendInvoicePublishedEmailAsync(invoice, cancellationToken);
+            if (sent)
+            {
+                emailsSent++;
+            }
+            else
+            {
+                emailsFailedOrSkipped++;
+            }
+        }
+
+        return new SendInvoicesBatchResponseDto
+        {
+            BillingMonth = normalized.BillingMonth,
+            SentCount = draftInvoices.Count,
+            NotificationsCreated = notificationsToAdd.Count,
+            EmailsSent = emailsSent,
+            EmailsFailedOrSkipped = emailsFailedOrSkipped,
+            SentInvoiceCodes = draftInvoices.Select(i => i.InvoiceCode).ToList()
+        };
+    }
+
+    private Notification BuildInvoiceNotification(Invoice invoice, Guid recipientUserId)
+    {
+        var totalFormatted = string.Format(
+            CultureInfo.InvariantCulture,
+            "{0:N0}",
+            Math.Round(invoice.TotalAmount, 0, MidpointRounding.AwayFromZero))
+            .Replace(",", ".") + "₫";
+        var dueDateText = invoice.DueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+        return new Notification
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = recipientUserId,
+            Title = $"Hóa đơn kỳ {invoice.BillingMonth} · Phòng {invoice.Room.RoomNumber}",
+            Content = $"Mã {invoice.InvoiceCode} · Tổng {totalFormatted} · Hạn thanh toán {dueDateText}.",
+            Type = NotificationType.Invoice,
+            IsRead = false,
+            CreatedAt = _dateTimeProvider.NowOffset
+        };
+    }
+
+    private async Task<(bool EmailSent, string? RecipientEmail, string? Warning)> TrySendInvoicePublishedEmailAsync(
+        Invoice invoice,
+        CancellationToken cancellationToken)
+    {
+        var tenant = invoice.Contract.RepresentativeTenant;
+        var recipientEmail = !string.IsNullOrWhiteSpace(tenant.User?.Email)
+            ? tenant.User.Email.Trim()
+            : tenant.Email?.Trim();
+
+        if (string.IsNullOrWhiteSpace(recipientEmail))
+        {
+            return (false, null, "Khách thuê chưa có địa chỉ email để gửi hóa đơn.");
+        }
+
+        var frontendUrl = (_configuration["Frontend:BaseUrl"]
+            ?? _configuration["FrontendUrl"]
+            ?? "http://localhost:3000").TrimEnd('/');
+        var actionUrl = $"{frontendUrl}/my-invoices";
+
+        var (subject, htmlBody) = EmailTemplateBuilder.BuildInvoicePublishedEmail(
+            recipientName: tenant.FullName,
+            invoiceCode: invoice.InvoiceCode,
+            billingMonth: invoice.BillingMonth,
+            roomNumber: invoice.Room.RoomNumber,
+            buildingName: invoice.Room.Building.Name,
+            dueDate: invoice.DueDate,
+            roomPrice: invoice.RoomPriceSnapshot,
+            electricityUsageKwh: invoice.ElectricityUsageKwh,
+            electricityUnitPrice: invoice.ElectricityPriceSnapshot,
+            electricityAmount: invoice.ElectricityAmount,
+            waterOccupants: invoice.WaterOccupantsCount,
+            waterUnitPrice: invoice.WaterPriceSnapshot,
+            waterAmount: invoice.WaterAmount,
+            internetOccupants: invoice.InternetOccupantsCount,
+            internetUnitPrice: invoice.InternetPriceSnapshot,
+            internetAmount: invoice.InternetAmount,
+            wasteAmount: invoice.WasteAmount,
+            vehicleCount: invoice.VehicleCountSnapshot,
+            parkingUnitPrice: invoice.ParkingPriceSnapshot,
+            parkingAmount: invoice.ParkingAmount,
+            extraFeesAmount: invoice.ExtraFeesAmount,
+            totalAmount: invoice.TotalAmount,
+            actionUrl: actionUrl);
+
+        try
+        {
+            await _emailService.SendEmailAsync(
+                recipientEmail,
+                subject,
+                htmlBody,
+                isHtml: true,
+                cancellationToken: cancellationToken);
+            return (true, recipientEmail, null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Không thể gửi email hóa đơn {InvoiceCode} tới {RecipientEmail}. Hóa đơn vẫn giữ trạng thái SENT.",
+                invoice.InvoiceCode,
+                recipientEmail);
+            return (false, recipientEmail, "Hóa đơn đã phát hành nhưng gửi email thất bại. Vui lòng kiểm tra cấu hình dịch vụ email.");
+        }
     }
 
     private async Task<UpsertInvoiceExtraFeeRequestDto> ValidateExtraFeeRequestAsync(

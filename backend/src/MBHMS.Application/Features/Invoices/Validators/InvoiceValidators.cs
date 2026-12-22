@@ -39,3 +39,15 @@ public class UpsertInvoiceExtraFeeRequestValidator : AbstractValidator<UpsertInv
             .WithMessage("Ghi chú không được vượt quá 500 ký tự.");
     }
 }
+
+public class SendInvoicesBatchRequestValidator : AbstractValidator<SendInvoicesBatchRequestDto>
+{
+    public SendInvoicesBatchRequestValidator()
+    {
+        RuleFor(x => x.BillingMonth)
+            .NotEmpty()
+            .WithMessage("Kỳ hóa đơn không được để trống.")
+            .Matches(@"^\d{4}-(0[1-9]|1[0-2])$")
+            .WithMessage("Kỳ hóa đơn phải đúng định dạng YYYY-MM.");
+    }
+}

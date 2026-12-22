@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
   BedDouble,
   Download,
@@ -10,7 +11,6 @@ import {
   FileText,
   Loader2,
   Maximize2,
-  QrCode,
   Receipt,
   Wrench,
 } from "lucide-react";
@@ -31,9 +31,9 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { contractsApi, resolveMediaUrl } from "@/lib/api-client";
+import { contractsApi, invoicesApi, resolveMediaUrl } from "@/lib/api-client";
 import { formatVND } from "@/lib/formatters";
-import type { ContractListItem, ExpiringContractSummary } from "@/types/api";
+import type { ContractListItem, ExpiringContractSummary, InvoiceSummary } from "@/types/api";
 
 function formatDateVN(isoDate?: string | null): string {
   if (!isoDate) return "—";
@@ -46,6 +46,7 @@ export default function TenantPortalPage() {
   const { user } = useAuth();
   const [contracts, setContracts] = React.useState<ContractListItem[]>([]);
   const [expiringContracts, setExpiringContracts] = React.useState<ExpiringContractSummary[]>([]);
+  const [invoices, setInvoices] = React.useState<InvoiceSummary[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [inlinePdfUrl, setInlinePdfUrl] = React.useState<string | null>(null);
   const [inlinePdfLoading, setInlinePdfLoading] = React.useState(false);
@@ -57,11 +58,15 @@ export default function TenantPortalPage() {
     void Promise.all([
       contractsApi.list({ page: 1, pageSize: 10 }),
       contractsApi.getExpiringSoon(30).catch(() => null),
+      invoicesApi.list({ page: 1, pageSize: 10 }).catch(() => null),
     ])
-      .then(([res, expiringRes]) => {
+      .then(([res, expiringRes, invoicesRes]) => {
         if (!active) return;
         if (expiringRes?.success && expiringRes.data) {
           setExpiringContracts(expiringRes.data);
+        }
+        if (invoicesRes?.success && invoicesRes.data) {
+          setInvoices(invoicesRes.data.invoices.items);
         }
         if (!res.success || !res.data) return;
         const list = res.data.items;
@@ -98,6 +103,16 @@ export default function TenantPortalPage() {
   const primaryContract = React.useMemo(
     () => contracts.find((c) => c.status === "ACTIVE") ?? contracts[0] ?? null,
     [contracts]
+  );
+
+  const unpaidInvoices = React.useMemo(
+    () => invoices.filter((i) => i.status === "SENT" || i.status === "OVERDUE"),
+    [invoices]
+  );
+
+  const latestInvoice = React.useMemo(
+    () => unpaidInvoices[0] ?? invoices[0] ?? null,
+    [unpaidInvoices, invoices]
   );
 
   const handleOpenFullscreenPdf = () => {
@@ -137,6 +152,35 @@ export default function TenantPortalPage() {
           </div>
 
           <ExpiringContractsBanner items={expiringContracts} mode="tenant" />
+
+          {unpaidInvoices.length > 0 && (
+            <section
+              aria-label="Nhắc hóa đơn chưa thanh toán"
+              className="rounded-xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-0.5 text-sm tabular-nums">
+                  <div className="font-bold text-foreground">
+                    Bạn có {unpaidInvoices.length} hóa đơn cần thanh toán ·{" "}
+                    <span className="text-primary">
+                      {formatVND(unpaidInvoices.reduce((sum, i) => sum + i.totalAmount, 0))}
+                    </span>
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Kỳ gần nhất: {unpaidInvoices[0].invoiceCode} · Hạn thanh toán{" "}
+                    {formatDateVN(unpaidInvoices[0].dueDate)}
+                  </div>
+                </div>
+              </div>
+              <Link href="/my-invoices" className="shrink-0">
+                <Button size="sm" className="min-h-[40px] gap-1.5 w-full sm:w-auto">
+                  <Receipt className="w-4 h-4" />
+                  Xem hóa đơn
+                </Button>
+              </Link>
+            </section>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Hợp đồng hiện tại */}
@@ -210,16 +254,62 @@ export default function TenantPortalPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Receipt className="w-5 h-5 text-primary" />
-                      <CardTitle className="text-base">Hóa đơn &amp; Thanh toán VietQR</CardTitle>
+                      <CardTitle className="text-base">Hóa đơn &amp; Thanh toán</CardTitle>
                     </div>
-                    <Badge variant="outline">Chưa có hóa đơn</Badge>
+                    {latestInvoice ? (
+                      <Badge
+                        variant={
+                          latestInvoice.status === "PAID"
+                            ? "success"
+                            : latestInvoice.status === "OVERDUE"
+                              ? "destructive"
+                              : "info"
+                        }
+                      >
+                        {latestInvoice.status === "PAID"
+                          ? "Đã thanh toán"
+                          : latestInvoice.status === "OVERDUE"
+                            ? "Quá hạn"
+                            : "Chờ thanh toán"}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline">Chưa có hóa đơn</Badge>
+                    )}
                   </div>
                 </CardHeader>
+                {latestInvoice && (
+                  <CardContent className="space-y-1.5 text-xs tabular-nums pb-2">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">Mã hóa đơn</span>
+                      <span className="font-mono font-semibold text-foreground">
+                        {latestInvoice.invoiceCode}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">Hạn thanh toán</span>
+                      <span className="font-medium text-foreground">
+                        {formatDateVN(latestInvoice.dueDate)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">Tổng tiền</span>
+                      <span className="font-bold text-sm text-primary">
+                        {formatVND(latestInvoice.totalAmount)}
+                      </span>
+                    </div>
+                  </CardContent>
+                )}
                 <CardFooter className="pt-2">
-                  <Button disabled variant="secondary" className="w-full sm:w-auto gap-2 min-h-[42px]">
-                    <QrCode className="w-4 h-4" />
-                    Thanh toán VietQR
-                  </Button>
+                  <Link href="/my-invoices" className="w-full sm:w-auto">
+                    <Button
+                      variant={unpaidInvoices.length > 0 ? "default" : "outline"}
+                      className="w-full sm:w-auto gap-1.5 min-h-[42px]"
+                    >
+                      <Receipt className="w-4 h-4" />
+                      Xem hóa đơn
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </Link>
                 </CardFooter>
               </Card>
 

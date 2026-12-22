@@ -2193,3 +2193,35 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/invoices`.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-040.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 41:** Toàn bộ luồng hoàn thiện Hóa đơn Nháp (`FR-21`–`FR-23`) đã xong, sẵn sàng bước sang **Ngày 41 (Phát hành Hóa đơn `DRAFT -> SENT` đơn lẻ & hàng loạt kèm gửi Email HTML qua Resend + Thông báo In-app — `FR-24`, `FR-37`)**.
+
+
+
+---
+
+## [DAY-041] - 2026-12-30: Phát hành Hóa đơn (DRAFT -> SENT) Đơn lẻ & Hàng loạt, Gửi Email HTML Resend + Thông báo In-app & Cổng Hóa đơn Khách thuê (FR-24, FR-37, BR-14, NFR-11, NOTE-05)
+
+- **Daily Plan:** [DAY-041.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-041.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 41)*
+- **Thực hiện:**
+  1. **Mẫu Email HTML Hóa đơn & Tầng Application (`FR-24`, `FR-37`, `NFR-12`):**
+     - Mở rộng [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs), [IInvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoiceService.cs) và [InvoiceValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Validators/InvoiceValidators.cs) (`SendInvoiceResponseDto`, `SendInvoicesBatchRequestDto`, `SendInvoicesBatchResponseDto`, `SendInvoicesBatchRequestValidator`).
+     - Bổ sung `BuildInvoicePublishedEmail` vào [EmailTemplateBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailTemplateBuilder.cs): mẫu email HTML tiếng Việt có dấu (Trust Teal `#0F766E`), hiển thị mã hóa đơn, hạn thanh toán, bảng 7 khoản mục bất biến định dạng VNĐ và nút CTA mở `/my-invoices`.
+  2. **Backend API Phát hành Đơn lẻ & Hàng loạt (`POST /api/invoices/{id}/send` & `POST /api/invoices/send-batch`):**
+     - Mở rộng [InvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs) và [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs):
+       - Chuyển nguyên tử `DRAFT -> SENT` (khóa phụ thu `FR-23`, tự ghi `AuditLogs` `UPDATE` `NFR-11`), tạo bản ghi `Notifications` (`NotificationType.Invoice`) cho tài khoản khách thuê và gửi Email HTML qua `IEmailService` theo cơ chế **chịu lỗi Email độc lập** (lỗi Email không rollback trạng thái `SENT` & `Notifications`, và lỗi 1 phòng trong batch không chặn các phòng còn lại).
+       - Khóa chặt phân quyền: `Manager` chỉ phát hành dãy phụ trách (`BR-14`, kể cả khi gọi batch bỏ trống `buildingId`), chặn `403` `Tenant`, chặn `400` hóa đơn không phải `DRAFT`.
+  3. **Frontend Quản trị (`/invoices`) & Cổng Hóa đơn Khách thuê (`/my-invoices`, `/portal`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`invoicesApi.send`, `sendBatch`) và thêm mục **Hóa đơn của tôi** (`/my-invoices`) vào [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx).
+     - Nâng cấp [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx): thêm nút **Phát hành** trên dòng Nháp + trong Dialog Chi tiết và nút **Phát hành cả kỳ** kèm Dialog báo cáo kết quả.
+     - Tạo trang [my-invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-invoices/page.tsx) chỉ đọc cho Khách thuê (3 KPI, lọc trạng thái, bảng Desktop + thẻ Mobile `360px`, Dialog Chi tiết 7 khoản mục).
+     - Nâng cấp [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx): nạp hóa đơn thật, hiển thị **Banner nhắc hóa đơn chưa thanh toán trực tiếp trên màn hình (`NOTE-05`)** và kích hoạt thẻ **Hóa đơn & Thanh toán** nối sang `/my-invoices`.
+  4. **Bộ Kiểm thử Tự động [InvoicePublishingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoicePublishingTests.cs) (`+12` lượt kiểm thử) & cập nhật [InvoiceGenerationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceGenerationTests.cs), [InvoiceExtraFeesTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceExtraFeesTests.cs):**
+     - Kiểm chứng phát hành đơn lẻ + `Notifications` + Email HTML + `AuditLogs` `UPDATE`, chịu lỗi Email không rollback, khách không có tài khoản/email, chặn 4 trạng thái không phải `DRAFT`, batch + cô lập lỗi email + chống gửi trùng, khóa `Manager` `BR-14` kể cả batch `buildingId = null`, chặn `Tenant` `403` & xác minh `Tenant` thấy ngay hóa đơn sau khi phát hành, validate `BillingMonth`, và kiểm chứng HTML encode + 7 khoản mục của `EmailTemplateBuilder`.
+     - Đồng bộ `FR-24` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) và `NOTE-05` trong [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 216, Passed: 216, Failed: 0` — gồm `204` test cũ + `12` lượt kiểm thử Ngày 41).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 9.3s`, `Finished TypeScript in 3.2s`, `22/22` static pages bao gồm `/my-invoices`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/invoices`, `/my-invoices` và `/portal`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-041.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 42:** Luồng phát hành hóa đơn (`FR-24`) và cổng hóa đơn khách thuê đã hoàn chỉnh, sẵn sàng bước sang **Ngày 42 (Thanh toán SePay VietQR động `GET /api/invoices/{id}/qr` & Xác nhận Thu tiền mặt `POST /api/invoices/{id}/mark-cash-paid` — `FR-25`, `CR-01`)**.

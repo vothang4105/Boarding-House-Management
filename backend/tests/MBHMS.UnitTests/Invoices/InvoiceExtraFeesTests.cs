@@ -10,6 +10,8 @@ using MBHMS.Infrastructure.Persistence;
 using MBHMS.Infrastructure.Persistence.Interceptors;
 using MBHMS.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using ValidationException = MBHMS.Domain.Exceptions.ValidationException;
 
@@ -49,16 +51,29 @@ public class InvoiceExtraFeesTests
         return new AppDbContext(options, auditable, currentUser, auditLog);
     }
 
+    private sealed class NoOpEmailService : IEmailService
+    {
+        public Task SendEmailAsync(string to, string subject, string body, bool isHtml = true, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+        public Task SendEmailWithAttachmentAsync(string to, string subject, string body, byte[] attachmentBytes, string attachmentFileName, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+    }
+
     private static InvoiceService CreateService(AppDbContext db, ICurrentUserService currentUser, IDateTimeProvider clock)
     {
+        var config = new ConfigurationBuilder().Build();
         var priceService = new UtilityPriceService(db, currentUser, new UpdateUtilityPricesRequestValidator());
         return new InvoiceService(
             db,
             currentUser,
             clock,
             priceService,
+            new NoOpEmailService(),
+            config,
+            NullLogger<InvoiceService>.Instance,
             new GenerateMonthlyInvoicesRequestValidator(),
-            new UpsertInvoiceExtraFeeRequestValidator());
+            new UpsertInvoiceExtraFeeRequestValidator(),
+            new SendInvoicesBatchRequestValidator());
     }
 
     private sealed record SeedInfo(

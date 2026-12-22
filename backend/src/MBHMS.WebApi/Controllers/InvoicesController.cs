@@ -152,4 +152,46 @@ public class InvoicesController : BaseApiController
             result,
             "Xóa khoản phụ thu thành công."));
     }
+
+    /// <summary>
+    /// Phát hành một hóa đơn nháp (DRAFT -> SENT), tạo thông báo In-app và gửi Email HTML (FR-24, FR-37, BR-14).
+    /// </summary>
+    [HttpPost("{id:guid}/send")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<SendInvoiceResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SendInvoice(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _invoiceService.SendInvoiceAsync(id, cancellationToken);
+        var message = result.EmailSent
+            ? $"Đã phát hành hóa đơn {result.InvoiceCode} và gửi email tới khách thuê."
+            : $"Đã phát hành hóa đơn {result.InvoiceCode}. {result.EmailWarning}".Trim();
+
+        return Ok(ApiResponse<SendInvoiceResponseDto>.SuccessResult(result, message));
+    }
+
+    /// <summary>
+    /// Phát hành hàng loạt toàn bộ hóa đơn nháp trong kỳ theo phạm vi dãy (FR-24, FR-37, BR-14).
+    /// </summary>
+    [HttpPost("send-batch")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<SendInvoicesBatchResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SendInvoicesBatch(
+        [FromBody] SendInvoicesBatchRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _invoiceService.SendInvoicesBatchAsync(request, cancellationToken);
+        var message = result.SentCount > 0
+            ? $"Đã phát hành {result.SentCount} hóa đơn kỳ {result.BillingMonth} ({result.EmailsSent} email đã gửi)."
+            : $"Không có hóa đơn nháp nào cần phát hành trong kỳ {result.BillingMonth}.";
+
+        return Ok(ApiResponse<SendInvoicesBatchResponseDto>.SuccessResult(result, message));
+    }
 }

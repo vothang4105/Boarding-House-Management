@@ -43,6 +43,7 @@ const adminNavItems: SidebarItem[] = [
 
 const tenantNavItems: SidebarItem[] = [
   { label: "Cổng cư dân", href: "/portal", icon: ShieldCheck },
+  { label: "Hóa đơn của tôi", href: "/my-invoices", icon: Receipt },
   { label: "Hợp đồng của tôi", href: "/my-contracts", icon: FileText },
   { label: "Danh sách phòng trống", href: "/rooms", icon: BedDouble },
   { label: "Trang chủ", href: "/", icon: LayoutDashboard },

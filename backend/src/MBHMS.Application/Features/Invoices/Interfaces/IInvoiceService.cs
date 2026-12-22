@@ -50,4 +50,18 @@ public interface IInvoiceService
         Guid invoiceId,
         Guid feeId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Phát hành một hóa đơn nháp (DRAFT -> SENT), tạo thông báo In-app và gửi Email HTML (FR-24, FR-37, BR-14, NFR-11).
+    /// </summary>
+    Task<SendInvoiceResponseDto> SendInvoiceAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Phát hành hàng loạt toàn bộ hóa đơn nháp trong kỳ tháng theo phạm vi dãy (FR-24, FR-37, BR-14, NFR-11).
+    /// </summary>
+    Task<SendInvoicesBatchResponseDto> SendInvoicesBatchAsync(
+        SendInvoicesBatchRequestDto request,
+        CancellationToken cancellationToken = default);
 }

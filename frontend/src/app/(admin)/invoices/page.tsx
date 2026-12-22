@@ -19,6 +19,7 @@ import {
   Receipt,
   RefreshCw,
   Search,
+  Send,
   Trash2,
   Wallet,
   Zap,
@@ -48,6 +49,7 @@ import type {
   InvoiceListResult,
   InvoiceStatusCode,
   PaymentMethodCode,
+  SendInvoicesBatchResponse,
 } from "@/types/api";
 
 function getCurrentMonthLocal(): string {
@@ -124,10 +126,19 @@ function InvoicesContent() {
   const [submittingFee, setSubmittingFee] = React.useState(false);
   const [deletingFeeId, setDeletingFeeId] = React.useState<string | null>(null);
 
+  // Phát hành hóa đơn đơn lẻ & hàng loạt (DRAFT -> SENT)
+  const [sendingInvoiceId, setSendingInvoiceId] = React.useState<string | null>(null);
+  const [batchSendDialogOpen, setBatchSendDialogOpen] = React.useState(false);
+  const [batchSendMonth, setBatchSendMonth] = React.useState("");
+  const [batchSendBuildingId, setBatchSendBuildingId] = React.useState("");
+  const [sendingBatch, setSendingBatch] = React.useState(false);
+  const [batchSendResult, setBatchSendResult] = React.useState<SendInvoicesBatchResponse | null>(null);
+
   React.useEffect(() => {
     const curMonth = getCurrentMonthLocal();
     setBillingMonth(curMonth);
     setGenMonth(curMonth);
+    setBatchSendMonth(curMonth);
   }, []);
 
   React.useEffect(() => {
@@ -379,6 +390,77 @@ function InvoicesContent() {
     }
   };
 
+  const handleSendSingleInvoice = async (invoiceId: string) => {
+    setSendingInvoiceId(invoiceId);
+    try {
+      const res = await invoicesApi.send(invoiceId);
+      if (res.success && res.data) {
+        if (res.data.emailSent) {
+          toast.success(res.message || `Đã phát hành hóa đơn ${res.data.invoiceCode}.`);
+        } else {
+          toast.warning(res.message || `Đã phát hành hóa đơn ${res.data.invoiceCode}.`);
+        }
+
+        setSelectedDetail((prev) =>
+          prev && prev.id === invoiceId ? { ...prev, status: res.data!.status } : prev
+        );
+        resetExtraFeeForm();
+        await loadInvoices();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể phát hành hóa đơn.");
+      } else {
+        toast.error("Không thể phát hành hóa đơn.");
+      }
+    } finally {
+      setSendingInvoiceId(null);
+    }
+  };
+
+  const openBatchSendDialog = () => {
+    setBatchSendMonth(billingMonth || getCurrentMonthLocal());
+    setBatchSendBuildingId(selectedBuildingId);
+    setBatchSendResult(null);
+    setBatchSendDialogOpen(true);
+  };
+
+  const handleSendBatchInvoices = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!batchSendMonth) {
+      toast.error("Vui lòng chọn kỳ hóa đơn.");
+      return;
+    }
+
+    setSendingBatch(true);
+    setBatchSendResult(null);
+    try {
+      const res = await invoicesApi.sendBatch({
+        billingMonth: batchSendMonth,
+        buildingId: batchSendBuildingId || null,
+      });
+      if (res.success && res.data) {
+        setBatchSendResult(res.data);
+        if (res.data.sentCount > 0) {
+          toast.success(
+            res.message || `Đã phát hành ${res.data.sentCount} hóa đơn kỳ ${res.data.billingMonth}.`
+          );
+          await loadInvoices();
+        } else {
+          toast.info(res.message || "Không có hóa đơn nháp nào cần phát hành.");
+        }
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể phát hành hóa đơn hàng loạt.");
+      } else {
+        toast.error("Không thể phát hành hóa đơn hàng loạt.");
+      }
+    } finally {
+      setSendingBatch(false);
+    }
+  };
+
   const summary = result?.summary;
   const paged = result?.invoices;
   const items = paged?.items ?? [];
@@ -390,6 +472,15 @@ function InvoicesContent() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Hóa đơn</h1>
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={openBatchSendDialog}
+              className="min-h-[44px] gap-1.5"
+            >
+              <Send className="h-4 w-4" />
+              Phát hành cả kỳ
+            </Button>
             {isOwner && (
               <Button
                 type="button"
@@ -619,16 +710,34 @@ function InvoicesContent() {
                             <Badge variant={badgeMeta.variant}>{badgeMeta.label}</Badge>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => void handleOpenDetail(inv.id)}
-                              className="h-8 gap-1 text-xs"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                              Chi tiết
-                            </Button>
+                            <div className="flex items-center justify-end gap-1.5">
+                              {inv.status === "DRAFT" && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={sendingInvoiceId === inv.id}
+                                  onClick={() => void handleSendSingleInvoice(inv.id)}
+                                  className="h-8 gap-1 text-xs"
+                                >
+                                  {sendingInvoiceId === inv.id ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <Send className="h-3.5 w-3.5" />
+                                  )}
+                                  Phát hành
+                                </Button>
+                              )}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void handleOpenDetail(inv.id)}
+                                className="h-8 gap-1 text-xs"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                                Chi tiết
+                              </Button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -682,15 +791,32 @@ function InvoicesContent() {
                       </div>
                     </div>
 
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => void handleOpenDetail(inv.id)}
-                      className="w-full min-h-[42px] gap-1.5 text-xs"
-                    >
-                      <Eye className="h-4 w-4" />
-                      Xem chi tiết hóa đơn
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {inv.status === "DRAFT" && (
+                        <Button
+                          type="button"
+                          disabled={sendingInvoiceId === inv.id}
+                          onClick={() => void handleSendSingleInvoice(inv.id)}
+                          className="flex-1 min-h-[42px] gap-1.5 text-xs"
+                        >
+                          {sendingInvoiceId === inv.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Send className="h-4 w-4" />
+                          )}
+                          Phát hành
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => void handleOpenDetail(inv.id)}
+                        className="flex-1 min-h-[42px] gap-1.5 text-xs"
+                      >
+                        <Eye className="h-4 w-4" />
+                        Chi tiết
+                      </Button>
+                    </div>
                   </div>
                 );
               })}
@@ -1188,6 +1314,22 @@ function InvoicesContent() {
                       </Button>
                     </div>
                   </form>
+
+                  <div className="pt-1 flex justify-end">
+                    <Button
+                      type="button"
+                      disabled={sendingInvoiceId === selectedDetail.id}
+                      onClick={() => void handleSendSingleInvoice(selectedDetail.id)}
+                      className="min-h-[42px] gap-1.5"
+                    >
+                      {sendingInvoiceId === selectedDetail.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Send className="h-4 w-4" />
+                      )}
+                      Phát hành hóa đơn này
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 selectedDetail.extraFees.length > 0 && (
@@ -1219,6 +1361,103 @@ function InvoicesContent() {
               )}
             </div>
           ) : null}
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Phát hành Hóa đơn Hàng loạt */}
+      <Dialog open={batchSendDialogOpen} onOpenChange={setBatchSendDialogOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[92vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Phát hành hóa đơn cả kỳ</DialogTitle>
+            <DialogDescription className="sr-only">
+              Gửi toàn bộ hóa đơn nháp theo kỳ tháng và dãy trọ qua email và thông báo
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSendBatchInvoices} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <label htmlFor="send-month" className="text-sm font-medium text-foreground">
+                  Kỳ hóa đơn *
+                </label>
+                <Input
+                  id="send-month"
+                  type="month"
+                  required
+                  value={batchSendMonth}
+                  onChange={(e) => setBatchSendMonth(e.target.value)}
+                  className="tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="send-building" className="text-sm font-medium text-foreground">
+                  Phạm vi dãy trọ
+                </label>
+                <select
+                  id="send-building"
+                  value={batchSendBuildingId}
+                  onChange={(e) => setBatchSendBuildingId(e.target.value)}
+                  className="w-full h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <option value="">Tất cả dãy phụ trách</option>
+                  {buildings.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {batchSendResult && (
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/20 p-3.5 space-y-2 text-xs tabular-nums">
+                <div className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-200">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span>Hoàn tất phát hành kỳ {batchSendResult.billingMonth}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 pt-1">
+                  <div className="rounded-lg bg-background border border-border p-2">
+                    <div className="text-muted-foreground">Đã phát hành</div>
+                    <div className="text-base font-bold text-primary">
+                      {batchSendResult.sentCount}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-background border border-border p-2">
+                    <div className="text-muted-foreground">Thông báo</div>
+                    <div className="text-base font-bold text-foreground">
+                      {batchSendResult.notificationsCreated}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-background border border-border p-2">
+                    <div className="text-muted-foreground">Email đã gửi</div>
+                    <div className="text-base font-bold text-emerald-600">
+                      {batchSendResult.emailsSent}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <DialogFooter className="gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setBatchSendDialogOpen(false)}
+                className="min-h-[42px]"
+              >
+                Đóng
+              </Button>
+              <Button type="submit" disabled={sendingBatch} className="min-h-[42px] gap-1.5">
+                {sendingBatch ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+                Phát hành ngay
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </AppShell>

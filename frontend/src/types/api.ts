@@ -895,3 +895,27 @@ export interface InvoiceExtraFeesMutationResponse {
   totalAmount: number;
   extraFees: InvoiceExtraFeeItem[];
 }
+
+export interface SendInvoiceResponse {
+  invoiceId: string;
+  invoiceCode: string;
+  status: InvoiceStatusCode;
+  notificationCreated: boolean;
+  emailSent: boolean;
+  recipientEmail: string | null;
+  emailWarning: string | null;
+}
+
+export interface SendInvoicesBatchRequest {
+  billingMonth: string;
+  buildingId?: string | null;
+}
+
+export interface SendInvoicesBatchResponse {
+  billingMonth: string;
+  sentCount: number;
+  notificationsCreated: number;
+  emailsSent: number;
+  emailsFailedOrSkipped: number;
+  sentInvoiceCodes: string[];
+}
