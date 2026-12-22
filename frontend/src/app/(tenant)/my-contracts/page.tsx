@@ -20,6 +20,7 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
+import { RoomElectricityHistoryPanel } from "@/components/electricity/RoomElectricityHistoryPanel";
 import {
   FilePreviewModal,
   type PreviewFileItem,
@@ -419,6 +420,9 @@ function TenantContractsContent() {
                       </div>
                     )}
                   </div>
+
+                  {/* Lịch sử tiêu thụ điện 12 tháng & Dự toán chi phí dịch vụ */}
+                  <RoomElectricityHistoryPanel roomId={selectedDetail.room.id} />
                 </>
               )}
             </div>

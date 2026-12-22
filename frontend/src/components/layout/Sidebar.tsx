@@ -36,13 +36,14 @@ const adminNavItems: SidebarItem[] = [
   { label: "Khách thuê", href: "/tenants", icon: UserRound },
   { label: "Hợp đồng", href: "/contracts", icon: FileText },
   { label: "Quản lý tài khoản", href: "/managers", icon: Users, ownerOnly: true },
-  { label: "Ghi điện nước", href: "/dashboard#utility", icon: Zap },
-  { label: "Hóa đơn & QR SePay", href: "/dashboard#invoices", icon: Receipt },
+  { label: "Ghi điện nước", href: "/electricity", icon: Zap },
+  { label: "Hóa đơn & QR SePay", href: "/invoices", icon: Receipt },
   { label: "Sự cố & Sửa chữa", href: "/dashboard#tickets", icon: Wrench },
 ];
 
 const tenantNavItems: SidebarItem[] = [
   { label: "Cổng cư dân", href: "/portal", icon: ShieldCheck },
+  { label: "Hóa đơn của tôi", href: "/my-invoices", icon: Receipt },
   { label: "Hợp đồng của tôi", href: "/my-contracts", icon: FileText },
   { label: "Danh sách phòng trống", href: "/rooms", icon: BedDouble },
   { label: "Trang chủ", href: "/", icon: LayoutDashboard },

@@ -5,6 +5,10 @@ public static class BusinessRulesConstants
     // BR-01: Đơn giá điện sinh hoạt cố định (VNĐ / kWh)
     public const decimal ElectricityUnitPrice = 3500m;
 
+    // FR-17: Ngưỡng cảnh báo điện tiêu thụ bất thường (> 200% trung bình 3 tháng gần nhất)
+    public const decimal ElectricityAbnormalThresholdMultiplier = 2.0m;
+    public const int ElectricityAbnormalHistoryMonths = 3;
+
     // BR-02: Đơn giá nước sinh hoạt khoán (VNĐ / người / tháng)
     public const decimal WaterUnitPricePerPerson = 100000m;
 
@@ -64,6 +68,7 @@ public static class BusinessRulesConstants
     public const int MaxRoomImagesCount = 5;
     public const long MaxRoomImageSizeBytes = 5L * 1024 * 1024;
     public const long MaxIdCardImageSizeBytes = 5L * 1024 * 1024;
+    public const long MaxMeterPhotoSizeBytes = 5L * 1024 * 1024;
     public const long MaxContractPdfSizeBytes = 10L * 1024 * 1024;
     public const int DefaultSignedUrlExpirySeconds = 900;
 }

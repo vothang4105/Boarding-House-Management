@@ -5,9 +5,10 @@ import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
+import { OverdueInvoicesBanner } from "@/components/invoices/OverdueInvoicesBanner";
 import { useAuth } from "@/providers/AuthProvider";
-import { contractsApi } from "@/lib/api-client";
-import type { ExpiringContractSummary } from "@/types/api";
+import { contractsApi, invoicesApi } from "@/lib/api-client";
+import type { ExpiringContractSummary, OverdueInvoiceSummary } from "@/types/api";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ import {
 export default function AdminDashboardPage() {
   const { user } = useAuth();
   const [expiringContracts, setExpiringContracts] = React.useState<ExpiringContractSummary[]>([]);
+  const [overdueInvoices, setOverdueInvoices] = React.useState<OverdueInvoiceSummary[]>([]);
   const [readingInput, setReadingInput] = React.useState({
     roomId: "p101",
     roomNumber: "P.101",
@@ -48,6 +50,17 @@ export default function AdminDashboardPage() {
       })
       .catch(() => {
         // Bỏ qua lỗi phụ khi tải danh sách nhắc hợp đồng
+      });
+
+    void invoicesApi
+      .getOverdue()
+      .then((res) => {
+        if (active && res.success && res.data) {
+          setOverdueInvoices(res.data);
+        }
+      })
+      .catch(() => {
+        // Bỏ qua lỗi phụ khi tải danh sách hóa đơn quá hạn
       });
     return () => {
       active = false;
@@ -98,6 +111,32 @@ export default function AdminDashboardPage() {
           </div>
 
           <ExpiringContractsBanner items={expiringContracts} mode="staff" />
+
+          <OverdueInvoicesBanner items={overdueInvoices} />
+
+          {offlineReadings && offlineReadings.some((r) => r.syncStatus === "PENDING" || r.syncStatus === "FAILED") && (
+            <section
+              aria-label="Nhắc nhở đồng bộ chỉ số điện"
+              className="rounded-xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
+            >
+              <div className="flex items-center gap-2 font-semibold text-foreground">
+                <Zap className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  {
+                    offlineReadings.filter(
+                      (r) => r.syncStatus === "PENDING" || r.syncStatus === "FAILED"
+                    ).length
+                  }{" "}
+                  chỉ số điện đang chờ đồng bộ
+                </span>
+              </div>
+              <Link href="/electricity">
+                <Button size="sm" variant="outline" className="min-h-[36px] text-xs bg-background">
+                  Đồng bộ ngay
+                </Button>
+              </Link>
+            </section>
+          )}
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <Card>
