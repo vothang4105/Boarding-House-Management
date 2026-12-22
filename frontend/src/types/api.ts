@@ -961,3 +961,30 @@ export interface MarkCashPaidResponse {
   emailSent: boolean;
   emailWarning: string | null;
 }
+
+export interface OverdueInvoiceSummary {
+  id: string;
+  invoiceCode: string;
+  billingMonth: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  representativeTenantName: string;
+  representativeTenantPhone: string;
+  dueDate: string;
+  overdueDays: number;
+  totalAmount: number;
+}
+
+export interface ProcessOverdueInvoicesResult {
+  scannedCount: number;
+  transitionedToOverdueCount: number;
+  overdue3DayRemindersSentCount: number;
+  notificationsCreated: number;
+  emailsSent: number;
+  emailsFailedOrSkipped: number;
+  processedAt: string;
+  transitionedInvoiceCodes: string[];
+  remindedInvoiceCodes: string[];
+}

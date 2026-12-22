@@ -487,6 +487,107 @@ public static class EmailTemplateBuilder
         return (subject, html);
     }
 
+    public static (string Subject, string HtmlBody) BuildInvoiceOverdueReminderEmail(
+        string recipientName,
+        string invoiceCode,
+        string billingMonth,
+        string roomNumber,
+        string buildingName,
+        DateOnly dueDate,
+        int overdueDays,
+        decimal totalAmount,
+        bool isThreeDayFollowUp,
+        string actionUrl)
+    {
+        var safeName = WebUtility.HtmlEncode(recipientName);
+        var safeCode = WebUtility.HtmlEncode(invoiceCode);
+        var safeMonth = WebUtility.HtmlEncode(billingMonth);
+        var safeRoom = WebUtility.HtmlEncode(roomNumber);
+        var safeBuilding = WebUtility.HtmlEncode(buildingName);
+        var safeUrl = WebUtility.HtmlEncode(actionUrl);
+        var dueDateText = dueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        var safeDays = Math.Max(1, overdueDays);
+
+        var badgeText = isThreeDayFollowUp
+            ? $"Nhắc thanh toán · Trễ hạn {safeDays} ngày"
+            : $"Quá hạn thanh toán · Trễ {safeDays} ngày";
+        var subject = isThreeDayFollowUp
+            ? $"[MBHMS] Nhắc thanh toán hóa đơn quá hạn {safeDays} ngày ({invoiceCode} · Phòng {roomNumber})"
+            : $"[MBHMS] Hóa đơn {invoiceCode} (Phòng {roomNumber}) đã quá hạn thanh toán";
+
+        var html = $"""
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>{WebUtility.HtmlEncode(subject)}</title>
+        </head>
+        <body style="margin:0;padding:0;background-color:#F4F7F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0D2422;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+            <tr>
+              <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#FFFFFF;border:1px solid #D9E4E2;border-radius:14px;overflow:hidden;">
+                  <tr>
+                    <td style="background-color:#0B2524;padding:24px 28px;">
+                      <div style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:-0.01em;">Nhà Trọ Chị Lan · MBHMS</div>
+                      <div style="font-size:12px;color:#FCA5A5;margin-top:4px;">Thông báo hóa đơn quá hạn thanh toán</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:28px;">
+                      <div style="display:inline-block;background-color:#FEE2E2;color:#B91C1C;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:12px;">
+                        {badgeText}
+                      </div>
+                      <h1 style="margin:0 0 10px 0;font-size:20px;line-height:1.35;color:#0D2422;">Hóa đơn {safeCode} đã quá hạn</h1>
+                      <p style="margin:0 0 18px 0;font-size:14px;line-height:1.6;color:#334E4C;">
+                        Xin chào <strong>{safeName}</strong>, hóa đơn tiền phòng kỳ <strong>{safeMonth}</strong> của <strong>Phòng {safeRoom} · {safeBuilding}</strong> đã quá hạn thanh toán kể từ ngày <strong>{dueDateText}</strong> (trễ <strong>{safeDays} ngày</strong>).
+                      </p>
+
+                      <div style="background-color:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:16px 18px;margin-bottom:22px;">
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
+                          <tr>
+                            <td style="padding:6px 0;border-bottom:1px solid #FECACA;color:#7F1D1D;">Mã hóa đơn</td>
+                            <td align="right" style="padding:6px 0;border-bottom:1px solid #FECACA;font-weight:700;color:#0D2422;">{safeCode}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:6px 0;border-bottom:1px solid #FECACA;color:#7F1D1D;">Hạn thanh toán</td>
+                            <td align="right" style="padding:6px 0;border-bottom:1px solid #FECACA;font-weight:600;color:#991B1B;">{dueDateText} (Trễ {safeDays} ngày)</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:8px 0 0 0;color:#7F1D1D;font-weight:600;">Số tiền cần thanh toán</td>
+                            <td align="right" style="padding:8px 0 0 0;font-size:18px;font-weight:800;color:#B91C1C;">{FormatVnd(totalAmount)}</td>
+                          </tr>
+                        </table>
+                      </div>
+
+                      <p style="margin:0 0 22px 0;font-size:13px;line-height:1.6;color:#475569;">
+                        Vui lòng quét mã VietQR trên Cổng Cư Dân hoặc thanh toán trực tiếp cho Quản lý để hoàn tất hóa đơn sớm nhất.
+                      </p>
+
+                      <div style="text-align:center;margin:22px 0;">
+                        <a href="{safeUrl}" style="display:inline-block;background-color:#0F766E;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:13px 28px;border-radius:8px;">
+                          Mở hóa đơn &amp; thanh toán ngay
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:16px 28px;border-top:1px solid #EBF1F0;font-size:11px;color:#647F7D;text-align:center;">
+                      Nếu bạn đã hoàn tất chuyển khoản, vui lòng bỏ qua thông báo này. Email gửi tự động từ Nhà Trọ Chị Lan (MBHMS).
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+        return (subject, html);
+    }
+
     private static string FormatVnd(decimal amount)
     {
         return string.Format(CultureInfo.InvariantCulture, "{0:N0}", Math.Round(amount, 0, MidpointRounding.AwayFromZero))

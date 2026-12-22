@@ -232,3 +232,32 @@ public sealed record MarkCashPaidResponseDto
     public bool EmailSent { get; init; }
     public string? EmailWarning { get; init; }
 }
+
+public sealed record OverdueInvoiceSummaryDto
+{
+    public Guid Id { get; init; }
+    public string InvoiceCode { get; init; } = string.Empty;
+    public string BillingMonth { get; init; } = string.Empty;
+    public Guid RoomId { get; init; }
+    public string RoomNumber { get; init; } = string.Empty;
+    public Guid BuildingId { get; init; }
+    public string BuildingName { get; init; } = string.Empty;
+    public string RepresentativeTenantName { get; init; } = string.Empty;
+    public string RepresentativeTenantPhone { get; init; } = string.Empty;
+    public DateOnly DueDate { get; init; }
+    public int OverdueDays { get; init; }
+    public decimal TotalAmount { get; init; }
+}
+
+public sealed record ProcessOverdueInvoicesResultDto
+{
+    public int ScannedCount { get; init; }
+    public int TransitionedToOverdueCount { get; init; }
+    public int Overdue3DayRemindersSentCount { get; init; }
+    public int NotificationsCreated { get; init; }
+    public int EmailsSent { get; init; }
+    public int EmailsFailedOrSkipped { get; init; }
+    public DateTimeOffset ProcessedAt { get; init; }
+    public IReadOnlyList<string> TransitionedInvoiceCodes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> RemindedInvoiceCodes { get; init; } = Array.Empty<string>();
+}

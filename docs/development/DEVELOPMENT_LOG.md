@@ -2289,3 +2289,37 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên giao diện.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-043.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 44:** Luồng đối soát tự động SePay Webhook (`FR-26`, `CR-01`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 44 (Cronjob Tự động Chuyển Quá hạn `OVERDUE` sau 23:59 ngày 05 & Nhắc nợ tự động — `FR-27`, `FR-28`, `BR-08`, `BR-09`)**.
+
+
+---
+
+## [DAY-044] - 2027-01-02: Cronjob Tự động Chuyển Quá hạn Hóa đơn (OVERDUE) sau 23:59 Ngày 05, Nhắc Nợ 3 Ngày & Banner Công nợ Trực tiếp (FR-27, FR-28, FR-37, BR-08, BR-09, NOTE-05)
+
+- **Daily Plan:** [DAY-044.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-044.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 44)*
+- **Thực hiện:**
+  1. **Tầng Application & Mẫu Email Nhắc Nợ (`FR-27`, `FR-28`, `FR-37`, `NFR-12`):**
+     - Mở rộng [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs) bổ sung `OverdueInvoiceSummaryDto` và `ProcessOverdueInvoicesResultDto`.
+     - Tạo mới [IInvoiceOverdueService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoiceOverdueService.cs) (`ProcessOverdueInvoicesAsync`, `GetOverdueInvoicesAsync`).
+     - Bổ sung `BuildInvoiceOverdueReminderEmail` vào [EmailTemplateBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailTemplateBuilder.cs) (HTML tiếng Việt encode chống XSS, số ngày trễ, tổng tiền giữ nguyên không lãi phạt `BR-09`, nút CTA mở `/my-invoices`).
+  2. **Backend Dịch vụ Quá hạn Idempotent, Cronjob `00:05 UTC+7` & API Endpoints:**
+     - Tạo mới [InvoiceOverdueService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceOverdueService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - Quét các hóa đơn `SENT` có `DueDate < today (UTC+7)` (từ `00:00` ngày `06` sau mốc `23:59` ngày `05` theo `BR-08`), chuyển nguyên tử `SENT -> OVERDUE`, giữ nguyên `TotalAmount` (`BR-09`), bảo toàn tuyệt đối `DRAFT`/`PAID`/`CANCELLED` (`FR-27`), tự ghi `AuditLogs` `UPDATE` (`PerformedByUserId = null` — `NFR-11`), tạo `Notifications` chống trùng cho Khách thuê + Quản lý dãy + Chủ nhà và gửi Email HTML chịu lỗi độc lập.
+       - Tự động nhắc nợ lần 2 mốc quá hạn `>= 3` ngày (`FR-37`) có Idempotency tuyệt đối chống spam trùng.
+       - `GetOverdueInvoicesAsync` truy vấn danh sách `OVERDUE` sắp xếp theo số ngày trễ giảm dần (`DueDate` tăng dần), khóa phạm vi `BR-14` cho `Manager` (chặn `403` dãy ngoài phạm vi) và `FR-14` cho `Tenant`.
+     - Tạo mới [InvoiceOverdueBackgroundService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/BackgroundServices/InvoiceOverdueBackgroundService.cs) chạy tự động hàng ngày lúc `00:05` (`UTC+7`) và đăng ký trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs).
+     - Bổ sung `GET /api/invoices/overdue` và `POST /api/invoices/run-overdue-check` (`OwnerOnly`) vào [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs).
+  3. **Frontend Banner Nhắc Hóa đơn Quá hạn Trực tiếp (`NOTE-05`, `NFR-08`, `.agent/rules/clean-ui-copy.md`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`invoicesApi.getOverdue`, `invoicesApi.runOverdueCheck`).
+     - Tạo mới component dùng chung [OverdueInvoicesBanner.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/invoices/OverdueInvoicesBanner.tsx) hiển thị số lượng phòng quá hạn, tổng công nợ, tối đa 3 phòng trễ lâu nhất kèm số ngày trễ và thao tác 1 chạm.
+     - Tích hợp `OverdueInvoicesBanner` vào [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx) và [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) (hỗ trợ `?status=OVERDUE`, lọc quá hạn trên toàn bộ các kỳ và nút **Quét quá hạn** cho Chủ nhà).
+  4. **Bộ Kiểm thử Tự động [InvoiceOverdueTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceOverdueTests.cs) (`+12` lượt kiểm thử):**
+     - Kiểm chứng `CalculateDelayUntilNextRun` (`00:05 UTC+7`), ranh giới `23:59` ngày `05` vs `00:05` ngày `06` (`BR-08`), bất biến `TotalAmount` (`BR-09`), bảo toàn State Machine `DRAFT`/`PAID`/`CANCELLED` (`FR-27`), Idempotency chạy lặp trong ngày, nhắc nợ mốc `>= 3` ngày (`FR-37`) vs trễ `2` ngày, chịu lỗi Email, khách chưa có tài khoản, sắp xếp số ngày trễ & phân quyền `BR-14`/`FR-14`, và HTML encoding mẫu Email.
+     - Đồng bộ `FR-27`, `FR-28` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) và `NOTE-05` trong [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 252, Passed: 252, Failed: 0` — gồm `240` test cũ + `12` lượt kiểm thử Ngày 44).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 2.5s`, `Finished TypeScript in 1463ms`, `22/22` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên giao diện.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-044.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 45:** Toàn bộ vòng đời 4 trạng thái hóa đơn và cơ chế quá hạn tự động (`FR-27`, `FR-28`) đã hoàn thiện, sẵn sàng bước sang **Ngày 45 (Xuất & Xem trực tiếp Hóa đơn PDF chuẩn VNĐ nhúng trực tiếp trên màn hình — `FR-29`, `NOTE-06`, `NFR-12` — và Tổng duyệt Kết thúc Giai đoạn 4 / Sprint 2 `v0.4-phase4`)**.

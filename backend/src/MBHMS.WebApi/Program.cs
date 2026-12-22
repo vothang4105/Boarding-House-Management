@@ -24,6 +24,7 @@ builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddHostedService<ContractExpiryReminderBackgroundService>();
 builder.Services.AddHostedService<MonthlyInvoiceGenerationBackgroundService>();
+builder.Services.AddHostedService<InvoiceOverdueBackgroundService>();
 
 // 2. Cấu hình Global Exception Handling (.NET 10 IExceptionHandler)
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

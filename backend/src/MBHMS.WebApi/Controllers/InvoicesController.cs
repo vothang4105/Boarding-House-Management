@@ -11,10 +11,14 @@ namespace MBHMS.WebApi.Controllers;
 public class InvoicesController : BaseApiController
 {
     private readonly IInvoiceService _invoiceService;
+    private readonly IInvoiceOverdueService _invoiceOverdueService;
 
-    public InvoicesController(IInvoiceService invoiceService)
+    public InvoicesController(
+        IInvoiceService invoiceService,
+        IInvoiceOverdueService invoiceOverdueService)
     {
         _invoiceService = invoiceService;
+        _invoiceOverdueService = invoiceOverdueService;
     }
 
     /// <summary>
@@ -235,5 +239,38 @@ public class InvoicesController : BaseApiController
         return Ok(ApiResponse<MarkCashPaidResponseDto>.SuccessResult(
             result,
             $"Đã xác nhận thu tiền mặt cho hóa đơn {result.InvoiceCode}."));
+    }
+
+    /// <summary>
+    /// Lấy danh sách hóa đơn quá hạn sắp xếp theo số ngày trễ giảm dần theo phạm vi vai trò (FR-27, FR-28, BR-14, NOTE-05).
+    /// </summary>
+    [HttpGet("overdue")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OverdueInvoiceSummaryDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetOverdueInvoices(
+        [FromQuery] Guid? buildingId,
+        CancellationToken cancellationToken = default)
+    {
+        var items = await _invoiceOverdueService.GetOverdueInvoicesAsync(buildingId, cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<OverdueInvoiceSummaryDto>>.SuccessResult(
+            items,
+            "Lấy danh sách hóa đơn quá hạn thành công."));
+    }
+
+    /// <summary>
+    /// Chủ nhà kích hoạt quét chuyển quá hạn hóa đơn (SENT -> OVERDUE) và gửi nhắc nợ mốc >= 3 ngày ngay lập tức (FR-28, FR-37, BR-08).
+    /// </summary>
+    [HttpPost("run-overdue-check")]
+    [Authorize(Policy = "OwnerOnly")]
+    [ProducesResponseType(typeof(ApiResponse<ProcessOverdueInvoicesResultDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> RunOverdueCheck(CancellationToken cancellationToken = default)
+    {
+        var result = await _invoiceOverdueService.ProcessOverdueInvoicesAsync(cancellationToken);
+        var message = result.TransitionedToOverdueCount > 0 || result.Overdue3DayRemindersSentCount > 0
+            ? $"Đã chuyển {result.TransitionedToOverdueCount} hóa đơn sang quá hạn và gửi {result.Overdue3DayRemindersSentCount} nhắc nợ."
+            : "Không có hóa đơn mới nào cần chuyển quá hạn hoặc nhắc nợ.";
+
+        return Ok(ApiResponse<ProcessOverdueInvoicesResultDto>.SuccessResult(result, message));
     }
 }

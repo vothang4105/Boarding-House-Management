@@ -29,6 +29,7 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { InvoiceQrPaymentModal } from "@/components/invoices/InvoiceQrPaymentModal";
+import { OverdueInvoicesBanner } from "@/components/invoices/OverdueInvoicesBanner";
 import { useAuth } from "@/providers/AuthProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ import type {
   InvoiceExtraFeeItem,
   InvoiceListResult,
   InvoiceStatusCode,
+  OverdueInvoiceSummary,
   PaymentMethodCode,
   SendInvoicesBatchResponse,
 } from "@/types/api";
@@ -149,11 +151,27 @@ function InvoicesContent() {
   const [cashNote, setCashNote] = React.useState("");
   const [markingCash, setMarkingCash] = React.useState(false);
 
+  // Danh sách hóa đơn quá hạn cho Banner nhắc nhở trực tiếp & nút quét quá hạn của Chủ nhà
+  const [overdueInvoices, setOverdueInvoices] = React.useState<OverdueInvoiceSummary[]>([]);
+  const [runningOverdueCheck, setRunningOverdueCheck] = React.useState(false);
+  const [initialized, setInitialized] = React.useState(false);
+
   React.useEffect(() => {
     const curMonth = getCurrentMonthLocal();
-    setBillingMonth(curMonth);
+    const queryStatus =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("status")?.toUpperCase()
+        : null;
+
+    if (queryStatus === "OVERDUE") {
+      setSelectedStatus("OVERDUE");
+      setBillingMonth("");
+    } else {
+      setBillingMonth(curMonth);
+    }
     setGenMonth(curMonth);
     setBatchSendMonth(curMonth);
+    setInitialized(true);
   }, []);
 
   React.useEffect(() => {
@@ -180,12 +198,23 @@ function InvoicesContent() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  const loadOverdueInvoices = React.useCallback(async () => {
+    try {
+      const res = await invoicesApi.getOverdue(selectedBuildingId || undefined);
+      if (res.success && res.data) {
+        setOverdueInvoices(res.data);
+      }
+    } catch {
+      // Bỏ qua lỗi phụ khi tải danh sách nhắc công nợ quá hạn
+    }
+  }, [selectedBuildingId]);
+
   const loadInvoices = React.useCallback(async () => {
-    if (!billingMonth) return;
+    if (!initialized) return;
     setLoading(true);
     try {
       const res = await invoicesApi.list({
-        billingMonth,
+        billingMonth: billingMonth || undefined,
         buildingId: selectedBuildingId || undefined,
         status: selectedStatus || undefined,
         search: searchKeyword || undefined,
@@ -204,11 +233,43 @@ function InvoicesContent() {
     } finally {
       setLoading(false);
     }
-  }, [billingMonth, selectedBuildingId, selectedStatus, searchKeyword, page]);
+  }, [initialized, billingMonth, selectedBuildingId, selectedStatus, searchKeyword, page]);
 
   React.useEffect(() => {
     void loadInvoices();
   }, [loadInvoices]);
+
+  React.useEffect(() => {
+    if (!initialized) return;
+    void loadOverdueInvoices();
+  }, [initialized, loadOverdueInvoices]);
+
+  const handleRunOverdueCheck = async () => {
+    setRunningOverdueCheck(true);
+    try {
+      const res = await invoicesApi.runOverdueCheck();
+      if (res.success && res.data) {
+        const data = res.data;
+        if (data.transitionedToOverdueCount > 0 || data.overdue3DayRemindersSentCount > 0) {
+          toast.success(
+            res.message ||
+              `Đã chuyển ${data.transitionedToOverdueCount} hóa đơn sang quá hạn và gửi ${data.overdue3DayRemindersSentCount} nhắc nợ.`
+          );
+        } else {
+          toast.info(res.message || "Không có hóa đơn mới nào cần chuyển quá hạn.");
+        }
+        await Promise.all([loadInvoices(), loadOverdueInvoices()]);
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể quét hóa đơn quá hạn.");
+      } else {
+        toast.error("Không thể quét hóa đơn quá hạn.");
+      }
+    } finally {
+      setRunningOverdueCheck(false);
+    }
+  };
 
   const openGenerateDialog = () => {
     setGenMonth(billingMonth || getCurrentMonthLocal());
@@ -516,7 +577,7 @@ function InvoicesContent() {
         );
         setCashTarget(null);
         setCashNote("");
-        await loadInvoices();
+        await Promise.all([loadInvoices(), loadOverdueInvoices()]);
       }
     } catch (error) {
       if (axios.isAxiosError<ApiResponse<null>>(error)) {
@@ -552,6 +613,22 @@ function InvoicesContent() {
             {isOwner && (
               <Button
                 type="button"
+                variant="outline"
+                onClick={() => void handleRunOverdueCheck()}
+                disabled={runningOverdueCheck}
+                className="min-h-[44px] gap-1.5"
+              >
+                {runningOverdueCheck ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <AlertTriangle className="h-4 w-4" />
+                )}
+                Quét quá hạn
+              </Button>
+            )}
+            {isOwner && (
+              <Button
+                type="button"
                 onClick={openGenerateDialog}
                 className="min-h-[44px] gap-1.5"
               >
@@ -564,7 +641,7 @@ function InvoicesContent() {
               variant="outline"
               size="icon"
               aria-label="Làm mới danh sách hóa đơn"
-              onClick={() => void loadInvoices()}
+              onClick={() => void Promise.all([loadInvoices(), loadOverdueInvoices()])}
               disabled={loading}
               className="h-11 w-11"
             >
@@ -572,6 +649,16 @@ function InvoicesContent() {
             </Button>
           </div>
         </div>
+
+        <OverdueInvoicesBanner
+          items={overdueInvoices}
+          onFilterOverdue={() => {
+            setBillingMonth("");
+            setSelectedStatus("OVERDUE");
+            setPage(1);
+          }}
+          onSelectInvoice={(invoiceId) => void handleOpenDetail(invoiceId)}
+        />
 
         {/* KPI Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

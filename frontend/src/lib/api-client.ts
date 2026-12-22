@@ -34,7 +34,9 @@ import type {
   MarkCashPaidRequest,
   MarkCashPaidResponse,
   MeterPhotoSignedUrlResponse,
+  OverdueInvoiceSummary,
   PagedResponse,
+  ProcessOverdueInvoicesResult,
   ProvisionTenantAccountRequest,
   ProvisionTenantAccountResponse,
   RenewContractRequest,
@@ -750,6 +752,25 @@ export const invoicesApi = {
     const response = await apiClient.post<ApiResponse<MarkCashPaidResponse>>(
       `/invoices/${invoiceId}/mark-cash-paid`,
       payload ?? {}
+    );
+    return response.data;
+  },
+
+  async getOverdue(buildingId?: string): Promise<ApiResponse<OverdueInvoiceSummary[]>> {
+    const cleanParams: Record<string, string> = {};
+    if (buildingId) cleanParams.buildingId = buildingId;
+
+    const response = await apiClient.get<ApiResponse<OverdueInvoiceSummary[]>>(
+      "/invoices/overdue",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async runOverdueCheck(): Promise<ApiResponse<ProcessOverdueInvoicesResult>> {
+    const response = await apiClient.post<ApiResponse<ProcessOverdueInvoicesResult>>(
+      "/invoices/run-overdue-check",
+      {}
     );
     return response.data;
   },
