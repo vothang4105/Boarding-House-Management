@@ -1123,6 +1123,76 @@ namespace MBHMS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MBHMS.Domain.Entities.UtilityPriceSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("ElectricityUnitPrice")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.Property<decimal>("InternetUnitPricePerPerson")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<decimal>("ParkingUnitPricePerVehicle")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("WasteUnitPricePerRoom")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.Property<decimal>("WaterUnitPricePerPerson")
+                        .HasPrecision(12)
+                        .HasColumnType("numeric(12,0)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UtilityPriceSettings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_UtilityPriceSettings_Electricity", "\"ElectricityUnitPrice\" >= 0");
+
+                            t.HasCheckConstraint("CK_UtilityPriceSettings_Internet", "\"InternetUnitPricePerPerson\" >= 0");
+
+                            t.HasCheckConstraint("CK_UtilityPriceSettings_Parking", "\"ParkingUnitPricePerVehicle\" >= 0");
+
+                            t.HasCheckConstraint("CK_UtilityPriceSettings_Waste", "\"WasteUnitPricePerRoom\" >= 0");
+
+                            t.HasCheckConstraint("CK_UtilityPriceSettings_Water", "\"WaterUnitPricePerPerson\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("MBHMS.Domain.Entities.ViewingRequest", b =>
                 {
                     b.Property<Guid>("Id")

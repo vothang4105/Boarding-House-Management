@@ -36,7 +36,7 @@ public class DomainSchemaModelTests
     }
 
     [Fact]
-    public void Model_ShouldContainExactlySixteenPascalCaseTables()
+    public void Model_ShouldContainExactlySeventeenPascalCaseTables()
     {
         using var context = CreateContext();
 
@@ -44,7 +44,7 @@ public class DomainSchemaModelTests
         {
             "Users", "Buildings", "Rooms", "RoomImages", "ViewingRequests",
             "Tenants", "Contracts", "ContractMembers",
-            "ElectricityReadings",
+            "ElectricityReadings", "UtilityPriceSettings",
             "Invoices", "InvoiceExtraFees", "PaymentTransactions",
             "Tickets", "TicketComments", "Notifications", "AuditLogs"
         };
@@ -55,7 +55,7 @@ public class DomainSchemaModelTests
             .OrderBy(t => t)
             .ToArray();
 
-        Assert.Equal(16, actualTables.Length);
+        Assert.Equal(17, actualTables.Length);
         Assert.Equal(expectedTables.OrderBy(t => t).ToArray(), actualTables);
     }
 
@@ -71,6 +71,11 @@ public class DomainSchemaModelTests
             (typeof(Contract), nameof(Contract.MonthlyRent)),
             (typeof(Contract), nameof(Contract.DepositAmount)),
             (typeof(Contract), nameof(Contract.RefundedDepositAmount)),
+            (typeof(UtilityPriceSetting), nameof(UtilityPriceSetting.ElectricityUnitPrice)),
+            (typeof(UtilityPriceSetting), nameof(UtilityPriceSetting.WaterUnitPricePerPerson)),
+            (typeof(UtilityPriceSetting), nameof(UtilityPriceSetting.InternetUnitPricePerPerson)),
+            (typeof(UtilityPriceSetting), nameof(UtilityPriceSetting.WasteUnitPricePerRoom)),
+            (typeof(UtilityPriceSetting), nameof(UtilityPriceSetting.ParkingUnitPricePerVehicle)),
             (typeof(Invoice), nameof(Invoice.RoomPriceSnapshot)),
             (typeof(Invoice), nameof(Invoice.ElectricityPriceSnapshot)),
             (typeof(Invoice), nameof(Invoice.ElectricityAmount)),

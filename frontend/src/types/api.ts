@@ -558,3 +558,433 @@ export interface ContractExpiryReminderRunResult {
   processedAt: string;
   expiringContracts: ExpiringContractSummary[];
 }
+
+// ==========================================
+// Module 3: Chỉ số Điện & Ảnh Công tơ (FR-15..FR-20, BR-01, NOTE-06)
+// ==========================================
+
+export interface ElectricityReadingCurrent {
+  id: string;
+  newIndex: number;
+  usageKwh: number;
+  estimatedAmount: number;
+  isAbnormal: boolean;
+  abnormalPercentage: number | null;
+  abnormalWarningMessage: string | null;
+  hasMeterPhoto: boolean;
+  clientSyncId: string;
+  recordedAt: string;
+}
+
+export interface ElectricityRoomReadingRow {
+  roomId: string;
+  roomNumber: string;
+  roomStatus: RoomStatusCode;
+  roomStatusLabel: string;
+  representativeName: string | null;
+  oldIndex: number;
+  hasPreviousReading: boolean;
+  avgUsageLast3MonthsKwh: number | null;
+  isLockedByInvoice: boolean;
+  lockedInvoiceStatus: string | null;
+  currentReading: ElectricityReadingCurrent | null;
+}
+
+export interface ElectricityBuildingSheet {
+  buildingId: string;
+  buildingName: string;
+  billingMonth: string;
+  unitPricePerKwh: number;
+  totalRooms: number;
+  recordedRoomsCount: number;
+  abnormalRoomsCount: number;
+  totalUsageKwh: number;
+  totalEstimatedAmount: number;
+  rooms: ElectricityRoomReadingRow[];
+}
+
+export interface UpsertElectricityReadingRequest {
+  roomId: string;
+  billingMonth: string;
+  newIndex: number;
+  oldIndexOverride?: number | null;
+  clientSyncId?: string | null;
+  recordedAt?: string | null;
+}
+
+export interface UpsertElectricityReadingResponse {
+  id: string;
+  roomId: string;
+  roomNumber: string;
+  billingMonth: string;
+  oldIndex: number;
+  newIndex: number;
+  usageKwh: number;
+  estimatedAmount: number;
+  isAbnormal: boolean;
+  abnormalPercentage: number | null;
+  abnormalWarningMessage: string | null;
+  hasMeterPhoto: boolean;
+  clientSyncId: string;
+  recordedAt: string;
+}
+
+export interface MeterPhotoSignedUrlResponse {
+  readingId: string;
+  roomNumber: string;
+  billingMonth: string;
+  signedPhotoUrl: string;
+  expiresInSeconds: number;
+}
+
+export interface SyncElectricityReadingItem {
+  clientSyncId: string;
+  roomId: string;
+  billingMonth: string;
+  newIndex: number;
+  oldIndexOverride?: number | null;
+  recordedAt?: string | null;
+}
+
+export interface SyncElectricityReadingsBatchRequest {
+  readings: SyncElectricityReadingItem[];
+}
+
+export interface SyncBatchFailedItem {
+  clientSyncId: string;
+  roomId: string;
+  roomNumber: string | null;
+  billingMonth: string;
+  errorCode: string;
+  errorMessage: string;
+}
+
+export interface SyncBatchAbnormalAlert {
+  roomId: string;
+  roomNumber: string;
+  billingMonth: string;
+  usageKwh: number;
+  avgLast3MonthsKwh: number;
+  abnormalPercentage: number;
+}
+
+export interface SyncElectricityReadingsBatchResponse {
+  totalReceived: number;
+  syncedCount: number;
+  syncedIds: string[];
+  alreadySyncedIds: string[];
+  failedItems: SyncBatchFailedItem[];
+  abnormalAlerts: SyncBatchAbnormalAlert[];
+}
+
+export interface UtilityPrices {
+  electricityUnitPrice: number;
+  waterUnitPricePerPerson: number;
+  internetUnitPricePerPerson: number;
+  wasteUnitPricePerRoom: number;
+  parkingUnitPricePerVehicle: number;
+  isCustomized: boolean;
+  updatedAt: string | null;
+}
+
+export interface UpdateUtilityPricesRequest {
+  electricityUnitPrice: number;
+  waterUnitPricePerPerson: number;
+  internetUnitPricePerPerson: number;
+  wasteUnitPricePerRoom: number;
+  parkingUnitPricePerVehicle: number;
+}
+
+export interface RoomElectricityHistoryItem {
+  readingId: string;
+  billingMonth: string;
+  oldIndex: number;
+  newIndex: number;
+  usageKwh: number;
+  unitPricePerKwh: number;
+  amount: number;
+  isAbnormal: boolean;
+  hasMeterPhoto: boolean;
+  recordedAt: string;
+}
+
+export interface RoomElectricityHistory {
+  roomId: string;
+  roomNumber: string;
+  buildingName: string;
+  requestedMonths: number;
+  currentElectricityUnitPrice: number;
+  averageMonthlyKwh: number;
+  maxMonthlyKwh: number;
+  totalKwh: number;
+  totalAmount: number;
+  abnormalMonthsCount: number;
+  items: RoomElectricityHistoryItem[];
+}
+
+export interface RoomUtilityPreview {
+  roomId: string;
+  roomNumber: string;
+  buildingName: string;
+  billingMonth: string;
+  hasActiveContract: boolean;
+  contractCode: string | null;
+  representativeName: string | null;
+  hasElectricityReading: boolean;
+  electricityOldIndex: number;
+  electricityNewIndex: number;
+  roomPrice: number;
+  electricityUsageKwh: number;
+  electricityUnitPrice: number;
+  electricityAmount: number;
+  occupantsCount: number;
+  waterUnitPricePerPerson: number;
+  waterAmount: number;
+  internetUnitPricePerPerson: number;
+  internetAmount: number;
+  wasteUnitPricePerRoom: number;
+  wasteAmount: number;
+  vehicleCount: number;
+  parkingUnitPricePerVehicle: number;
+  parkingAmount: number;
+  totalUtilitiesAmount: number;
+  totalMonthlyEstimate: number;
+}
+
+export type InvoiceStatusCode = "DRAFT" | "SENT" | "PAID" | "OVERDUE" | "CANCELLED";
+export type PaymentMethodCode = "SEPAY_VIETQR" | "CASH";
+
+export interface GenerateMonthlyInvoicesRequest {
+  billingMonth: string;
+  buildingId?: string | null;
+  allowPartial?: boolean;
+}
+
+export interface MissingElectricityRoom {
+  roomId: string;
+  roomNumber: string;
+  buildingName: string;
+}
+
+export interface GenerateMonthlyInvoicesResult {
+  billingMonth: string;
+  generatedCount: number;
+  skippedExistingCount: number;
+  missingElectricityReadingRooms: MissingElectricityRoom[];
+  executionTimeMs: number;
+}
+
+export interface InvoiceListQueryParams {
+  billingMonth?: string;
+  buildingId?: string;
+  status?: InvoiceStatusCode | "";
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface InvoiceKpiSummary {
+  totalInvoices: number;
+  draftCount: number;
+  sentCount: number;
+  paidCount: number;
+  overdueCount: number;
+  totalExpectedAmount: number;
+  totalPaidAmount: number;
+  totalUnpaidAmount: number;
+}
+
+export interface InvoiceSummary {
+  id: string;
+  invoiceCode: string;
+  contractId: string;
+  billingMonth: string;
+  status: InvoiceStatusCode;
+  dueDate: string;
+  overdueDays: number;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  representativeTenantName: string;
+  representativeTenantPhone: string;
+  roomPriceSnapshot: number;
+  totalUtilitiesAmount: number;
+  extraFeesAmount: number;
+  totalAmount: number;
+  paymentMethod: PaymentMethodCode | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface InvoiceListResult {
+  invoices: PagedResponse<InvoiceSummary>;
+  summary: InvoiceKpiSummary;
+}
+
+export interface InvoiceRoomBrief {
+  id: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+}
+
+export interface InvoiceTenantBrief {
+  id: string;
+  fullName: string;
+  phoneNumber: string;
+}
+
+export interface InvoiceLineItems {
+  roomPriceSnapshot: number;
+  electricityOldIndex: number | null;
+  electricityNewIndex: number | null;
+  electricityUsageKwh: number;
+  electricityPriceSnapshot: number;
+  electricityAmount: number;
+  waterOccupantsCount: number;
+  waterPriceSnapshot: number;
+  waterAmount: number;
+  internetOccupantsCount: number;
+  internetPriceSnapshot: number;
+  internetAmount: number;
+  wastePriceSnapshot: number;
+  wasteAmount: number;
+  vehicleCountSnapshot: number;
+  parkingPriceSnapshot: number;
+  parkingAmount: number;
+  extraFeesAmount: number;
+}
+
+export interface InvoiceExtraFeeItem {
+  id: string;
+  feeName: string;
+  amount: number;
+  description: string | null;
+  createdAt: string;
+}
+
+export interface InvoicePaymentTransactionItem {
+  id: string;
+  externalTransactionId: string;
+  amount: number;
+  paymentMethod: PaymentMethodCode;
+  transactionDate: string;
+  createdAt: string;
+}
+
+export interface InvoiceDetail {
+  id: string;
+  invoiceCode: string;
+  contractId: string;
+  billingMonth: string;
+  status: InvoiceStatusCode;
+  dueDate: string;
+  overdueDays: number;
+  room: InvoiceRoomBrief;
+  representativeTenant: InvoiceTenantBrief;
+  lineItems: InvoiceLineItems;
+  extraFees: InvoiceExtraFeeItem[];
+  paymentTransactions: InvoicePaymentTransactionItem[];
+  totalAmount: number;
+  paymentMethod: PaymentMethodCode | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface UpsertInvoiceExtraFeeRequest {
+  feeName: string;
+  amount: number;
+  description?: string | null;
+}
+
+export interface InvoiceExtraFeesMutationResponse {
+  invoiceId: string;
+  invoiceCode: string;
+  extraFeesAmount: number;
+  totalAmount: number;
+  extraFees: InvoiceExtraFeeItem[];
+}
+
+export interface SendInvoiceResponse {
+  invoiceId: string;
+  invoiceCode: string;
+  status: InvoiceStatusCode;
+  notificationCreated: boolean;
+  emailSent: boolean;
+  recipientEmail: string | null;
+  emailWarning: string | null;
+}
+
+export interface SendInvoicesBatchRequest {
+  billingMonth: string;
+  buildingId?: string | null;
+}
+
+export interface SendInvoicesBatchResponse {
+  billingMonth: string;
+  sentCount: number;
+  notificationsCreated: number;
+  emailsSent: number;
+  emailsFailedOrSkipped: number;
+  sentInvoiceCodes: string[];
+}
+
+export interface InvoiceQrPayment {
+  invoiceId: string;
+  invoiceCode: string;
+  status: InvoiceStatusCode;
+  totalAmount: number;
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  transferContent: string;
+  qrImageUrl: string;
+  paidAt: string | null;
+}
+
+export interface MarkCashPaidRequest {
+  note?: string | null;
+}
+
+export interface MarkCashPaidResponse {
+  invoiceId: string;
+  invoiceCode: string;
+  status: InvoiceStatusCode;
+  paymentMethod: PaymentMethodCode;
+  totalAmount: number;
+  paidAt: string;
+  transactionId: string;
+  externalTransactionId: string;
+  notificationCreated: boolean;
+  emailSent: boolean;
+  emailWarning: string | null;
+}
+
+export interface OverdueInvoiceSummary {
+  id: string;
+  invoiceCode: string;
+  billingMonth: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  representativeTenantName: string;
+  representativeTenantPhone: string;
+  dueDate: string;
+  overdueDays: number;
+  totalAmount: number;
+}
+
+export interface ProcessOverdueInvoicesResult {
+  scannedCount: number;
+  transitionedToOverdueCount: number;
+  overdue3DayRemindersSentCount: number;
+  notificationsCreated: number;
+  emailsSent: number;
+  emailsFailedOrSkipped: number;
+  processedAt: string;
+  transitionedInvoiceCodes: string[];
+  remindedInvoiceCodes: string[];
+}

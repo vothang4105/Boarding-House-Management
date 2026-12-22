@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 
 namespace MBHMS.Infrastructure.Services;
@@ -229,5 +230,367 @@ public static class EmailTemplateBuilder
         """;
 
         return (subject, html);
+    }
+
+    public static (string Subject, string HtmlBody) BuildInvoicePublishedEmail(
+        string recipientName,
+        string invoiceCode,
+        string billingMonth,
+        string roomNumber,
+        string buildingName,
+        DateOnly dueDate,
+        decimal roomPrice,
+        int electricityUsageKwh,
+        decimal electricityUnitPrice,
+        decimal electricityAmount,
+        int waterOccupants,
+        decimal waterUnitPrice,
+        decimal waterAmount,
+        int internetOccupants,
+        decimal internetUnitPrice,
+        decimal internetAmount,
+        decimal wasteAmount,
+        int vehicleCount,
+        decimal parkingUnitPrice,
+        decimal parkingAmount,
+        decimal extraFeesAmount,
+        decimal totalAmount,
+        string actionUrl)
+    {
+        var safeName = WebUtility.HtmlEncode(recipientName);
+        var safeCode = WebUtility.HtmlEncode(invoiceCode);
+        var safeMonth = WebUtility.HtmlEncode(billingMonth);
+        var safeRoom = WebUtility.HtmlEncode(roomNumber);
+        var safeBuilding = WebUtility.HtmlEncode(buildingName);
+        var safeUrl = WebUtility.HtmlEncode(actionUrl);
+        var dueDateText = dueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+        var subject = $"[MBHMS] Hóa đơn tiền phòng kỳ {billingMonth} · Phòng {roomNumber} ({invoiceCode})";
+        var extraFeeText = extraFeesAmount < 0
+            ? $"-{FormatVnd(Math.Abs(extraFeesAmount))}"
+            : FormatVnd(extraFeesAmount);
+
+        var html = $"""
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>{WebUtility.HtmlEncode(subject)}</title>
+        </head>
+        <body style="margin:0;padding:0;background-color:#F4F7F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0D2422;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+            <tr>
+              <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #D9E4E2;border-radius:14px;overflow:hidden;">
+                  <tr>
+                    <td style="background-color:#0B2524;padding:24px 28px;">
+                      <div style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:-0.01em;">Nhà Trọ Chị Lan · MBHMS</div>
+                      <div style="font-size:12px;color:#99F6E4;margin-top:4px;">Thông báo hóa đơn tiền phòng &amp; dịch vụ</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:28px;">
+                      <h1 style="margin:0 0 8px 0;font-size:20px;line-height:1.35;color:#0D2422;">Hóa đơn kỳ {safeMonth} · Phòng {safeRoom}</h1>
+                      <p style="margin:0 0 18px 0;font-size:14px;line-height:1.6;color:#334E4C;">
+                        Xin chào <strong>{safeName}</strong>, hóa đơn tiền phòng và dịch vụ kỳ <strong>{safeMonth}</strong> của <strong>Phòng {safeRoom} · {safeBuilding}</strong> đã được phát hành.
+                      </p>
+
+                      <div style="background-color:#F0FDFA;border:1px solid #99F6E4;border-radius:10px;padding:14px 16px;margin-bottom:20px;">
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;color:#115E59;">
+                          <tr>
+                            <td style="padding:3px 0;"><strong>Mã hóa đơn:</strong> {safeCode}</td>
+                            <td align="right" style="padding:3px 0;"><strong>Hạn thanh toán:</strong> {dueDateText}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:6px 0 0 0;font-size:14px;color:#0D2422;"><strong>Tổng thanh toán:</strong></td>
+                            <td align="right" style="padding:6px 0 0 0;font-size:18px;font-weight:800;color:#0F766E;">{FormatVnd(totalAmount)}</td>
+                          </tr>
+                        </table>
+                      </div>
+
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden;font-size:13px;margin-bottom:22px;">
+                        <thead>
+                          <tr style="background-color:#F8FAFC;color:#475569;text-align:left;">
+                            <th style="padding:10px 12px;border-bottom:1px solid #E2E8F0;">Khoản mục</th>
+                            <th style="padding:10px 12px;border-bottom:1px solid #E2E8F0;">Chi tiết</th>
+                            <th align="right" style="padding:10px 12px;border-bottom:1px solid #E2E8F0;">Thành tiền</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">Tiền phòng</td>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;color:#64748B;">1 tháng</td>
+                            <td align="right" style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">{FormatVnd(roomPrice)}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">Tiền điện</td>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;color:#64748B;">{electricityUsageKwh} kWh × {FormatVnd(electricityUnitPrice)}</td>
+                            <td align="right" style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">{FormatVnd(electricityAmount)}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">Tiền nước</td>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;color:#64748B;">{waterOccupants} người × {FormatVnd(waterUnitPrice)}</td>
+                            <td align="right" style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">{FormatVnd(waterAmount)}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">Internet</td>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;color:#64748B;">{internetOccupants} người × {FormatVnd(internetUnitPrice)}</td>
+                            <td align="right" style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">{FormatVnd(internetAmount)}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">Thu gom rác</td>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;color:#64748B;">1 phòng</td>
+                            <td align="right" style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">{FormatVnd(wasteAmount)}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">Giữ xe máy</td>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;color:#64748B;">{vehicleCount} xe × {FormatVnd(parkingUnitPrice)}</td>
+                            <td align="right" style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">{FormatVnd(parkingAmount)}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">Phụ thu / Giảm trừ</td>
+                            <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;color:#64748B;">Điều chỉnh kỳ {safeMonth}</td>
+                            <td align="right" style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-weight:600;">{extraFeeText}</td>
+                          </tr>
+                          <tr style="background-color:#F0FDFA;">
+                            <td colspan="2" style="padding:11px 12px;font-weight:700;font-size:14px;color:#0D2422;">Tổng thanh toán</td>
+                            <td align="right" style="padding:11px 12px;font-weight:800;font-size:15px;color:#0F766E;">{FormatVnd(totalAmount)}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+
+                      <div style="text-align:center;margin:24px 0;">
+                        <a href="{safeUrl}" style="display:inline-block;background-color:#0F766E;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:13px 28px;border-radius:8px;">
+                          Xem hóa đơn &amp; thanh toán
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:16px 28px;border-top:1px solid #EBF1F0;font-size:11px;color:#647F7D;text-align:center;">
+                      Vui lòng thanh toán trước hạn <strong>{dueDateText}</strong>. Email gửi tự động từ Nhà Trọ Chị Lan (MBHMS).
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+        return (subject, html);
+    }
+
+    public static (string Subject, string HtmlBody) BuildPaymentReceiptEmail(
+        string recipientName,
+        string invoiceCode,
+        string billingMonth,
+        string roomNumber,
+        string buildingName,
+        decimal totalAmount,
+        string paymentMethodLabel,
+        DateTimeOffset paidAt,
+        string? note,
+        string actionUrl)
+    {
+        var safeName = WebUtility.HtmlEncode(recipientName);
+        var safeCode = WebUtility.HtmlEncode(invoiceCode);
+        var safeMonth = WebUtility.HtmlEncode(billingMonth);
+        var safeRoom = WebUtility.HtmlEncode(roomNumber);
+        var safeBuilding = WebUtility.HtmlEncode(buildingName);
+        var safeMethod = WebUtility.HtmlEncode(paymentMethodLabel);
+        var safeUrl = WebUtility.HtmlEncode(actionUrl);
+        var paidAtText = paidAt.ToString("HH:mm 'ngày' dd/MM/yyyy", CultureInfo.InvariantCulture);
+        var noteRow = !string.IsNullOrWhiteSpace(note)
+            ? $"""
+              <tr>
+                <td style="padding:8px 0;color:#64748B;">Ghi chú</td>
+                <td align="right" style="padding:8px 0;font-weight:600;color:#0D2422;">{WebUtility.HtmlEncode(note.Trim())}</td>
+              </tr>
+              """
+            : string.Empty;
+
+        var subject = $"[MBHMS] Biên lai thanh toán hóa đơn {invoiceCode} · Phòng {roomNumber}";
+        var html = $"""
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>{WebUtility.HtmlEncode(subject)}</title>
+        </head>
+        <body style="margin:0;padding:0;background-color:#F4F7F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0D2422;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+            <tr>
+              <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#FFFFFF;border:1px solid #D9E4E2;border-radius:14px;overflow:hidden;">
+                  <tr>
+                    <td style="background-color:#0B2524;padding:24px 28px;">
+                      <div style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:-0.01em;">Nhà Trọ Chị Lan · MBHMS</div>
+                      <div style="font-size:12px;color:#99F6E4;margin-top:4px;">Xác nhận biên lai thanh toán</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:28px;">
+                      <div style="display:inline-block;background-color:#DCFCE7;color:#15803D;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:12px;">
+                        Đã thanh toán thành công
+                      </div>
+                      <h1 style="margin:0 0 10px 0;font-size:20px;line-height:1.35;color:#0D2422;">Biên lai hóa đơn {safeCode}</h1>
+                      <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#334E4C;">
+                        Xin chào <strong>{safeName}</strong>, hệ thống đã ghi nhận khoản thanh toán hóa đơn kỳ <strong>{safeMonth}</strong> của <strong>Phòng {safeRoom} · {safeBuilding}</strong>.
+                      </p>
+
+                      <div style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:16px 18px;margin-bottom:22px;">
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
+                          <tr>
+                            <td style="padding:8px 0;border-bottom:1px solid #E2E8F0;color:#64748B;">Mã hóa đơn</td>
+                            <td align="right" style="padding:8px 0;border-bottom:1px solid #E2E8F0;font-weight:700;color:#0D2422;">{safeCode}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:8px 0;border-bottom:1px solid #E2E8F0;color:#64748B;">Số tiền đã thanh toán</td>
+                            <td align="right" style="padding:8px 0;border-bottom:1px solid #E2E8F0;font-size:16px;font-weight:800;color:#059669;">{FormatVnd(totalAmount)}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:8px 0;border-bottom:1px solid #E2E8F0;color:#64748B;">Phương thức</td>
+                            <td align="right" style="padding:8px 0;border-bottom:1px solid #E2E8F0;font-weight:600;color:#0D2422;">{safeMethod}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:8px 0;{(string.IsNullOrEmpty(noteRow) ? "" : "border-bottom:1px solid #E2E8F0;")}color:#64748B;">Thời gian ghi nhận</td>
+                            <td align="right" style="padding:8px 0;{(string.IsNullOrEmpty(noteRow) ? "" : "border-bottom:1px solid #E2E8F0;")}font-weight:600;color:#0D2422;">{paidAtText} (UTC+7)</td>
+                          </tr>
+                          {noteRow}
+                        </table>
+                      </div>
+
+                      <div style="text-align:center;margin:22px 0;">
+                        <a href="{safeUrl}" style="display:inline-block;background-color:#0F766E;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:13px 28px;border-radius:8px;">
+                          Xem lịch sử hóa đơn
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:16px 28px;border-top:1px solid #EBF1F0;font-size:11px;color:#647F7D;text-align:center;">
+                      Cảm ơn bạn đã thanh toán đúng hạn. Email gửi tự động từ Nhà Trọ Chị Lan (MBHMS).
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+        return (subject, html);
+    }
+
+    public static (string Subject, string HtmlBody) BuildInvoiceOverdueReminderEmail(
+        string recipientName,
+        string invoiceCode,
+        string billingMonth,
+        string roomNumber,
+        string buildingName,
+        DateOnly dueDate,
+        int overdueDays,
+        decimal totalAmount,
+        bool isThreeDayFollowUp,
+        string actionUrl)
+    {
+        var safeName = WebUtility.HtmlEncode(recipientName);
+        var safeCode = WebUtility.HtmlEncode(invoiceCode);
+        var safeMonth = WebUtility.HtmlEncode(billingMonth);
+        var safeRoom = WebUtility.HtmlEncode(roomNumber);
+        var safeBuilding = WebUtility.HtmlEncode(buildingName);
+        var safeUrl = WebUtility.HtmlEncode(actionUrl);
+        var dueDateText = dueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        var safeDays = Math.Max(1, overdueDays);
+
+        var badgeText = isThreeDayFollowUp
+            ? $"Nhắc thanh toán · Trễ hạn {safeDays} ngày"
+            : $"Quá hạn thanh toán · Trễ {safeDays} ngày";
+        var subject = isThreeDayFollowUp
+            ? $"[MBHMS] Nhắc thanh toán hóa đơn quá hạn {safeDays} ngày ({invoiceCode} · Phòng {roomNumber})"
+            : $"[MBHMS] Hóa đơn {invoiceCode} (Phòng {roomNumber}) đã quá hạn thanh toán";
+
+        var html = $"""
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>{WebUtility.HtmlEncode(subject)}</title>
+        </head>
+        <body style="margin:0;padding:0;background-color:#F4F7F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0D2422;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+            <tr>
+              <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#FFFFFF;border:1px solid #D9E4E2;border-radius:14px;overflow:hidden;">
+                  <tr>
+                    <td style="background-color:#0B2524;padding:24px 28px;">
+                      <div style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:-0.01em;">Nhà Trọ Chị Lan · MBHMS</div>
+                      <div style="font-size:12px;color:#FCA5A5;margin-top:4px;">Thông báo hóa đơn quá hạn thanh toán</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:28px;">
+                      <div style="display:inline-block;background-color:#FEE2E2;color:#B91C1C;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:12px;">
+                        {badgeText}
+                      </div>
+                      <h1 style="margin:0 0 10px 0;font-size:20px;line-height:1.35;color:#0D2422;">Hóa đơn {safeCode} đã quá hạn</h1>
+                      <p style="margin:0 0 18px 0;font-size:14px;line-height:1.6;color:#334E4C;">
+                        Xin chào <strong>{safeName}</strong>, hóa đơn tiền phòng kỳ <strong>{safeMonth}</strong> của <strong>Phòng {safeRoom} · {safeBuilding}</strong> đã quá hạn thanh toán kể từ ngày <strong>{dueDateText}</strong> (trễ <strong>{safeDays} ngày</strong>).
+                      </p>
+
+                      <div style="background-color:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:16px 18px;margin-bottom:22px;">
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
+                          <tr>
+                            <td style="padding:6px 0;border-bottom:1px solid #FECACA;color:#7F1D1D;">Mã hóa đơn</td>
+                            <td align="right" style="padding:6px 0;border-bottom:1px solid #FECACA;font-weight:700;color:#0D2422;">{safeCode}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:6px 0;border-bottom:1px solid #FECACA;color:#7F1D1D;">Hạn thanh toán</td>
+                            <td align="right" style="padding:6px 0;border-bottom:1px solid #FECACA;font-weight:600;color:#991B1B;">{dueDateText} (Trễ {safeDays} ngày)</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:8px 0 0 0;color:#7F1D1D;font-weight:600;">Số tiền cần thanh toán</td>
+                            <td align="right" style="padding:8px 0 0 0;font-size:18px;font-weight:800;color:#B91C1C;">{FormatVnd(totalAmount)}</td>
+                          </tr>
+                        </table>
+                      </div>
+
+                      <p style="margin:0 0 22px 0;font-size:13px;line-height:1.6;color:#475569;">
+                        Vui lòng quét mã VietQR trên Cổng Cư Dân hoặc thanh toán trực tiếp cho Quản lý để hoàn tất hóa đơn sớm nhất.
+                      </p>
+
+                      <div style="text-align:center;margin:22px 0;">
+                        <a href="{safeUrl}" style="display:inline-block;background-color:#0F766E;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:13px 28px;border-radius:8px;">
+                          Mở hóa đơn &amp; thanh toán ngay
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:16px 28px;border-top:1px solid #EBF1F0;font-size:11px;color:#647F7D;text-align:center;">
+                      Nếu bạn đã hoàn tất chuyển khoản, vui lòng bỏ qua thông báo này. Email gửi tự động từ Nhà Trọ Chị Lan (MBHMS).
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+        return (subject, html);
+    }
+
+    private static string FormatVnd(decimal amount)
+    {
+        return string.Format(CultureInfo.InvariantCulture, "{0:N0}", Math.Round(amount, 0, MidpointRounding.AwayFromZero))
+            .Replace(",", ".") + "₫";
     }
 }

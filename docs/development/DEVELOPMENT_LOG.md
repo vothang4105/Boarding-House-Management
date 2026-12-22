@@ -2036,3 +2036,339 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 | **DAY-035** | Kiểm thử Tích hợp E2E toàn Sprint 1 & Tổng duyệt Cuối Giai đoạn 3 (`v0.3-phase3`) | Toàn bộ `19/19` FRs Sprint 1 | **`141/141 PASS`** |
 
 - **Đánh giá sẵn sàng cho Giai đoạn 4 (Sprint 2 — Ngày 36):** Toàn bộ Sprint 1 đã vượt qua Definition of Done 100%, sẵn sàng Release **`v0.3-phase3`** lên `main` và bước sang **Ngày 36 (Nhập chỉ số điện hàng tháng, tính kWh & cảnh báo vượt 200% TB 3 tháng — `FR-15`, `FR-16`, `FR-17`, `BR-01`)**.
+
+
+
+---
+
+## [DAY-036] - 2026-12-25: Nhập Chỉ số Điện Hàng tháng, Tính kWh Tự động, Cảnh báo Bất thường > 200% TB 3 Tháng & Ảnh Công tơ (FR-15, FR-16, FR-17, BR-01, NOTE-06)
+
+- **Daily Plan:** [DAY-036.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-036.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(nhánh Sprint 2 mới tách từ `develop`; chờ người dùng kiểm duyệt để commit Ngày 36)*
+- **Thực hiện:**
+  1. **Mở rộng Hằng số & Tầng Application Chỉ số Điện (`FR-15`, `FR-16`, `FR-17`, `BR-01`):**
+     - Bổ sung `ElectricityAbnormalThresholdMultiplier = 2.0m`, `ElectricityAbnormalHistoryMonths = 3`, `MaxMeterPhotoSizeBytes = 5MB` vào [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Xây dựng [ElectricityReadingDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/DTOs/ElectricityReadingDtos.cs), [IElectricityReadingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Interfaces/IElectricityReadingService.cs) và [ElectricityReadingValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Validators/ElectricityReadingValidators.cs).
+  2. **Backend APIs Ghi Chỉ số Điện & Ảnh Công tơ (`/api/electricity-readings`):**
+     - Triển khai [ElectricityReadingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ElectricityReadingService.cs), đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs) và xây dựng [ElectricityReadingsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ElectricityReadingsController.cs):
+       - `GET /api/electricity-readings`: nạp bảng phòng theo Dãy & Tháng (`BR-14`), tự kế thừa `OldIndex` từ kỳ gần nhất trước đó, trả `AvgUsageLast3MonthsKwh`, `IsLockedByInvoice` và KPI tổng hợp.
+       - `POST /api/electricity-readings` & `POST /api/electricity-readings/with-photo`: cưỡng chế `NewIndex >= OldIndex` (`400`, `BR-01`), tính `UsageKwh` & thành tiền `3.500đ/kWh` (`FR-16`), cảnh báo bất thường `IsAbnormal = true` khi `UsageKwh > 200%` TB tối đa 3 kỳ trước (`FR-17`), chặn sửa khi hóa đơn kỳ đó đã phát hành (`SENT`/`PAID`/`OVERDUE`), hỗ trợ upload ảnh công tơ `<= 5MB` vào `private-documents` & tự xóa ảnh cũ khi ghi đè.
+       - `GET /api/electricity-readings/{id}/photo-url`: cấp Signed URL `900s` (`NFR-06`, `NOTE-06`) cho `Owner`, `Manager` đúng dãy (`BR-14`) và `Tenant` chính chủ phòng.
+  3. **Frontend Màn hình Ghi Chỉ số Điện (`/electricity`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`electricityApi`) và cập nhật [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) nối mục **Ghi điện nước** sang `/electricity`.
+     - Xây dựng [electricity/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/electricity/page.tsx) chuẩn `.agent/rules/clean-ui-copy.md` (`0` mã nội bộ/chữ thừa), responsive `360px` (`NFR-08`): chọn Dãy/Tháng, 4 KPI, nhập chỉ số tính kWh & VNĐ theo thời gian thực, huy hiệu cảnh báo vượt `200%` TB, tải & xem trực tiếp ảnh công tơ qua `FilePreviewModal` (`NOTE-06`), nút **Lưu** từng phòng & **Lưu tất cả phòng đã sửa**.
+  4. **Bộ Kiểm thử Tự động [ElectricityReadingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Electricity/ElectricityReadingTests.cs) (`12` test cases):**
+     - Kiểm chứng tháng đầu tiên có `OldIndexOverride`, tự kế thừa `OldIndex` kỳ trước, chặn `NewIndex < OldIndex` (`BR-01`), biên bất thường `201%` vs `200%` (`FR-17`), cho sửa khi hóa đơn `DRAFT` & chặn khi `SENT`, upload/xóa ảnh cũ/Signed URL `900s`, chặn ảnh sai định dạng/`> 5MB`, chặn định dạng tháng sai, `GetBuildingReadingsAsync`, cô lập `Manager` chéo dãy (`BR-14`) và phân quyền `Tenant` (`NFR-05`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 153, Passed: 153, Failed: 0` — gồm `141` test cũ + `12` test cases Ngày 36).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 13.6s`, `Finished TypeScript in 35.8s`, `20/20` static pages bao gồm `/electricity`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` mã nội bộ / chữ giải thích thừa trên UI `/electricity`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-036.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 37:** Toàn bộ luồng ghi chỉ số điện trực tuyến (`FR-15`–`FR-17`, `BR-01`) và ảnh công tơ (`NOTE-06`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 37 (Offline-First với `Dexie.js` `IndexedDB` + API Đồng bộ lô Idempotent `POST /api/electricity-readings/sync-batch` qua `ClientSyncId` — `FR-18`, `NFR-09`)**.
+
+
+
+---
+
+## [DAY-037] - 2026-12-26: Ghi Chỉ số Điện Ngoại tuyến Offline-First & Đồng bộ Lô Tự động Idempotent qua ClientSyncId (FR-18, NFR-09, BR-14, NOTE-05)
+
+- **Daily Plan:** [DAY-037.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-037.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 37)*
+- **Thực hiện:**
+  1. **Mở rộng Tầng Application & Backend API `POST /api/electricity-readings/sync-batch` (`FR-18`, `NFR-09`, `BR-14`):**
+     - Mở rộng [ElectricityReadingDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/DTOs/ElectricityReadingDtos.cs), [IElectricityReadingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Interfaces/IElectricityReadingService.cs) và [ElectricityReadingValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Validators/ElectricityReadingValidators.cs) (`SyncElectricityReadingsBatchRequestValidator` giới hạn `1..100` bản ghi/lần).
+     - Triển khai `SyncBatchAsync` trong [ElectricityReadingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ElectricityReadingService.cs) và thêm `[HttpPost("sync-batch")]` trong [ElectricityReadingsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ElectricityReadingsController.cs):
+       - Kiểm tra phân quyền `BR-14` cho **toàn bộ lô trước khi ghi** (nếu chứa phòng ngoài dãy Manager $\rightarrow$ `403 Forbidden` toàn lô).
+       - Chống trùng Idempotent qua `ClientSyncId` (`AlreadySyncedIds`, gồm cả trường hợp lặp ngay trong cùng payload).
+       - Sắp xếp tăng dần theo `BillingMonth` để các tháng nối tiếp trong cùng lô tự kế thừa đúng `OldIndex`, tách lỗi từng phần tử (`BR-01`, `FR-15` hóa đơn đã chốt, `NOT_FOUND`) vào `FailedItems` và gom cảnh báo `> 200%` vào `AbnormalAlerts`.
+  2. **Frontend Offline-First Storage & Auto-Sync (`FR-18`, `NFR-09`, `NOTE-05`):**
+     - Nâng cấp [offline-db.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/offline-db.ts) (Dexie v2): thêm bảng `cachedElectricitySheets` và mở rộng `PendingElectricityReading` (`clientSyncId`, `buildingId`, `oldIndexOverride`, `photoName`) cùng các helper `upsertPendingElectricityReading`, `removePendingByClientSyncIds`, `markPendingReadingFailed`, `cacheBuildingSheet`, `getCachedBuildingSheet`.
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`electricityApi.syncBatch`).
+     - Nâng cấp [electricity/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/electricity/page.tsx): nhận biết trạng thái mạng `online`/`offline`, tự cache bảng điện khi online và nạp cache khi ngoại tuyến, lưu hàng đợi kèm `clientSyncId`/`photoBlob` khi mất mạng hoặc lỗi kết nối, hiển thị huy hiệu **Chờ đồng bộ** / **Đồng bộ lỗi**, banner nhắc đồng bộ & tự động Auto-Sync khi mạng khôi phục.
+     - Bổ sung thanh nhắc chỉ số điện chờ đồng bộ trên [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx) (`NOTE-05`), tuân thủ `.agent/rules/clean-ui-copy.md` (`0` tên thư viện/mã nội bộ trên UI).
+  3. **Bộ Kiểm thử Tự động [ElectricitySyncBatchTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Electricity/ElectricitySyncBatchTests.cs) (`10` test cases) & cập nhật [ElectricityReadingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Electricity/ElectricityReadingTests.cs):**
+     - Kiểm chứng đồng bộ lô 3 phòng thành công, chống trùng Idempotent khi gửi lại lô và khi lặp trong cùng payload, lô hỗn hợp (thành công + trùng + vi phạm `BR-01`), phòng đã chốt hóa đơn `SENT`, cảnh báo bất thường `AbnormalAlerts`, nối chuỗi `OldIndex` nhiều tháng liên tiếp trong 1 lô, chặn mảng rỗng/`101` phần tử (`400`), chặn `Manager` chéo dãy toàn lô (`403` – `BR-14`) và chặn `Tenant` (`403` – `NFR-05`).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`): **PASS** (`Total tests: 163, Passed: 163, Failed: 0` — gồm `153` test cũ + `10` test cases Ngày 37).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 13.9s`, `Finished TypeScript in 38.0s`, `20/20` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/electricity` và `/dashboard`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-037.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 38:** Luồng ghi chỉ số điện Offline-First & Auto-Sync Idempotent (`FR-18`, `NFR-09`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 38 (Tính toán tiền Dịch vụ Nước/Internet/Rác/Xe tự động `BR-01`–`BR-05` & Biểu đồ Lịch sử Tiêu thụ Điện 12 Tháng cho Quản lý và Khách thuê — `FR-19`, `FR-20`)**.
+
+
+
+---
+
+## [DAY-038] - 2026-12-27: Đơn giá Dịch vụ Chủ nhà Tùy chỉnh (Điện, Nước, Internet, Rác, Xe), Tính phí Tự động & Biểu đồ Lịch sử Điện 12 Tháng Recharts (FR-19, FR-20, BR-01–BR-05, NOTE-07)
+
+- **Daily Plan:** [DAY-038.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-038.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 38)*
+- **Thực hiện:**
+  1. **Cấu hình Đơn giá Dịch vụ do Chủ nhà Tùy chỉnh (`NOTE-07`, `BR-01`–`BR-05`):**
+     - Tạo thực thể [UtilityPriceSetting.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Entities/UtilityPriceSetting.cs) kế thừa `AuditableEntity` và cấu hình Fluent API [UtilityPriceSettingConfiguration.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/Configurations/UtilityPriceSettingConfiguration.cs) (`UtilityPriceSettings`, 5 cột tiền `HasPrecision(12, 0)` $\leftrightarrow$ `numeric(12,0)`, check constraints `>= 0`, soft-delete query filter).
+     - Mở rộng [IApplicationDbContext.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Common/Interfaces/IApplicationDbContext.cs), [AppDbContext.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Persistence/AppDbContext.cs) và sinh EF Core Migration sạch `20261220162824_AddUtilityPriceSettings`.
+     - Triển khai [IUtilityPriceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Interfaces/IUtilityPriceService.cs), [UtilityPriceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/UtilityPriceService.cs) (đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs)) và [UtilityPricesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/UtilityPricesController.cs):
+       - `GET /api/utility-prices` (`[Authorize]`): trả đơn giá hiện hành (mặc định khởi tạo theo `BusinessRulesConstants` khi chưa tùy chỉnh).
+       - `PUT /api/utility-prices` (`[Authorize(Policy = "OwnerOnly")]`): chỉ Chủ nhà (`OWNER`) được phép chỉnh sửa (`403 Forbidden` cho `Manager` & `Tenant`); hóa đơn lịch sử giữ nguyên 17 cột Snapshot bất biến (`FR-22`).
+  2. **Bộ Tính Phí Dịch Vụ Dùng Chung & API Lịch sử Điện 12 Tháng (`FR-19`, `FR-20`, `BR-14`):**
+     - Xây dựng [UtilityFeeCalculator.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Services/UtilityFeeCalculator.cs) tính chuẩn từng đồng cho Tiền phòng, Điện (`UsageKwh × ElectricityUnitPrice`), Nước khoán (`Số người × WaterUnitPricePerPerson`), Internet (`Số người × InternetUnitPricePerPerson`), Thu gom rác (`WasteUnitPricePerRoom`), Giữ xe máy (`VehicleCount × ParkingUnitPricePerVehicle`) và Phụ thu.
+     - Mở rộng [ElectricityReadingDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/DTOs/ElectricityReadingDtos.cs), [IElectricityReadingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Interfaces/IElectricityReadingService.cs), [ElectricityReadingValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/ElectricityReadings/Validators/ElectricityReadingValidators.cs), [ElectricityReadingService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ElectricityReadingService.cs) và [ElectricityReadingsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ElectricityReadingsController.cs):
+       - Tiêm `IUtilityPriceService` để toàn bộ bảng ghi chỉ số điện & dự toán luôn áp dụng đơn giá Chủ nhà vừa cấu hình.
+       - `GET /api/rooms/{id}/electricity-history?months=12`: cắt tối đa `12` kỳ gần nhất (`1..24`), sắp xếp tăng dần theo `BillingMonth`, trả thống kê (`AverageMonthlyKwh`, `MaxMonthlyKwh`, `TotalKwh`, `TotalAmount`, `AbnormalMonthsCount`) và phân quyền chặt `Owner` / `Manager` đúng dãy (`BR-14`) / `Tenant` chính chủ phòng (`FR-20`, `NFR-05`).
+       - `GET /api/electricity-readings/rooms/{roomId}/utility-preview?billingMonth=YYYY-MM`: phân rã chi phí dự kiến 6 khoản dựa trên hợp đồng `ACTIVE` (`1 + Members.Count`, `VehicleCount`), chỉ số điện kỳ tương ứng và đơn giá hiện hành.
+  3. **Frontend Cấu hình Đơn giá (`OWNER`), Biểu đồ Recharts 12 Tháng & Cổng Khách thuê:**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`utilityPricesApi`, `electricityApi.getRoomHistory`, `electricityApi.getRoomUtilityPreview`).
+     - Xây dựng component dùng chung [RoomElectricityHistoryPanel.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/electricity/RoomElectricityHistoryPanel.tsx) (biểu đồ cột `Recharts` 12 tháng Trust Teal `#0F766E` / bất thường Amber `#D97706`, 3 chỉ số tổng hợp, bảng đối chiếu từng kỳ có nút **Xem** ảnh công tơ qua `FilePreviewModal` `NOTE-06`, và thẻ **Chi phí dự kiến** 6 dòng).
+     - Nâng cấp [electricity/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/electricity/page.tsx): thêm nút **Đơn giá dịch vụ** (chỉ hiển thị với `OWNER`, ẩn với `MANAGER`) mở Dialog chỉnh sửa 5 đơn giá kèm ví dụ tính trực tiếp, thanh tóm tắt 5 đơn giá đang áp dụng và nút **Lịch sử** trên mỗi phòng.
+     - Nâng cấp [my-contracts/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-contracts/page.tsx) tích hợp trực tiếp `RoomElectricityHistoryPanel` ngay bên dưới thông tin hợp đồng của khách thuê.
+  4. **Bộ Kiểm thử Tự động & Cập nhật Schema Guardrail (`+13` test cases mới):**
+     - Tạo [UtilityCalculationAndHistoryTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Electricity/UtilityCalculationAndHistoryTests.cs) (`13` test cases) và cập nhật [ElectricityReadingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Electricity/ElectricityReadingTests.cs), [ElectricitySyncBatchTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Electricity/ElectricitySyncBatchTests.cs).
+     - Cập nhật [DomainSchemaModelTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Infrastructure/DomainSchemaModelTests.cs) (đã được người dùng phê duyệt bổ sung phạm vi): kiểm chứng `17` bảng PascalCase (thêm `UtilityPriceSettings`) và `24` cột tiền `numeric(12,0)` (thêm `5` cột đơn giá dịch vụ).
+     - Đồng bộ [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) (`FR-19`, `FR-20` $\rightarrow$ `100%` Module 3) và bổ sung `NOTE-07` vào [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 176, Passed: 176, Failed: 0` — gồm `163` test cũ + `13` test cases Ngày 38).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 34.4s`, `Finished TypeScript in 43s`, `20/20` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `RoomElectricityHistoryPanel.tsx`, `/electricity` và `/my-contracts`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-038.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 39:** Hoàn tất 100% Module 3 (`FR-15`–`FR-20`) kèm cơ chế đơn giá dịch vụ động do Chủ nhà tùy chỉnh (`NOTE-07`). Sẵn sàng bước sang **Ngày 39 (Cronjob Tự động Sinh Hóa đơn Hàng loạt ngày 28 hàng tháng `< 30s` với 17 cột Snapshot bất biến từ `IUtilityPriceService` & `UtilityFeeCalculator` — `FR-21`, `FR-22`, `BR-07`, `NFR-02`)**.
+
+
+
+---
+
+## [DAY-039] - 2026-12-28: Cronjob Tự động Sinh Hóa đơn Hàng loạt Ngày 28, Snapshot 17 Cột Bất biến & Màn hình Quản lý Hóa đơn (FR-21, FR-22, BR-07, BR-08, NFR-02, NFR-11)
+
+- **Daily Plan:** [DAY-039.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-039.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 39)*
+- **Thực hiện:**
+  1. **Tầng Application cho Module Hóa đơn (`FR-21`, `FR-22`):**
+     - Tạo [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs), [IInvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoiceService.cs) và [InvoiceValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Validators/InvoiceValidators.cs).
+  2. **Backend `InvoiceService`, Cronjob Ngày 28 & `InvoicesController` (`BR-01`–`BR-08`, `NFR-02`, `NFR-11`, `NOTE-07`):**
+     - Triển khai [InvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs) (đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs)) và [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs):
+       - `POST /api/invoices/generate-monthly` (`OwnerOnly`): truy vấn theo lô không N+1 (hợp đồng `ACTIVE`, hóa đơn hiện có, chỉ số điện kỳ đó), đọc đơn giá hiện hành từ `IUtilityPriceService` (`NOTE-07`), tính toán bằng `UtilityFeeCalculator`, khóa cứng **17 cột Snapshot bất biến** (`HD{YYYYMM}{Room}` chuẩn chữ/số tương thích Regex SePay, `Status = DRAFT`, `DueDate` ngày `05` tháng kế tiếp), Idempotent bỏ qua phòng đã có hóa đơn, chặn `400` phòng thiếu số điện ở chế độ thủ công nghiêm ngặt (hoặc bỏ qua có báo cáo ở chế độ Cronjob/`AllowPartial`) và tự động ghi vết `AuditLogs` `INSERT`.
+       - `GET /api/invoices` & `GET /api/invoices/{id}`: lọc đa chiều + phân trang + 4 KPI, tính `OverdueDays`, nạp `ElectricityOldIndex`/`ElectricityNewIndex` & `ExtraFees`, khóa phân quyền `Owner` / `Manager` đúng dãy (`BR-14`) / `Tenant` chính chủ và **ẩn tuyệt đối hóa đơn `DRAFT`** (`FR-27`).
+     - Triển khai [MonthlyInvoiceGenerationBackgroundService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/BackgroundServices/MonthlyInvoiceGenerationBackgroundService.cs) (đăng ký trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs)): chạy tự động lúc `00:00` ngày `28` hàng tháng (`Asia/Ho_Chi_Minh` UTC+7), chia nhỏ `Task.Delay` theo chu kỳ `<= 1 ngày` để tránh tràn giới hạn `int.MaxValue` ms.
+  3. **Frontend Màn hình Quản lý Hóa đơn (`/invoices`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`invoicesApi`) và cập nhật [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) nối mục **Hóa đơn & QR SePay** sang `/invoices`.
+     - Xây dựng [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) chuẩn `.agent/rules/clean-ui-copy.md` (`0` vi phạm), responsive `360px` (`NFR-08`): 4 KPI, bộ lọc đa chiều, bảng Desktop + thẻ Mobile 4 màu trạng thái, Dialog **Tạo hóa đơn tháng** (chỉ hiện với `OWNER`, cảnh báo phòng thiếu số điện nối thẳng sang `/electricity`) và Dialog **Chi tiết hóa đơn 7 khoản mục**.
+  4. **Bộ Kiểm thử Tự động & Benchmark 64 Phòng [InvoiceGenerationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceGenerationTests.cs) (`+14` test cases):**
+     - Kiểm chứng 17 cột Snapshot chuẩn từng đồng, chuyển năm `2026-12 -> 2027-01-05`, dùng đơn giá Chủ nhà tùy chỉnh & giữ bất biến sau khi đổi giá, Idempotency, chặn `400` thiếu chỉ số điện vs chế độ Cronjob, **Benchmark 64 phòng / 3 dãy hoàn tất `< 30 giây`** kèm `64` `AuditLogs` (`NFR-02`, `NFR-11`), xử lý mã trùng sau `CANCELLED`, chặn `403` `Manager`/`Tenant`, phạm vi `BR-14` & ẩn `DRAFT` `FR-27`, chi tiết chỉ số điện/`ExtraFees`/`OverdueDays`, hàm tính lịch Cronjob ngày `28` và `AuditLogs` `PerformedByUserId = null` cho hệ thống.
+     - Đồng bộ `FR-21`, `FR-22` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 190, Passed: 190, Failed: 0` — gồm `176` test cũ + `14` test cases Ngày 39).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 11.7s`, `Finished TypeScript in 36.6s`, `21/21` static pages bao gồm `/invoices`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/invoices`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-039.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 40:** Toàn bộ nền tảng sinh hóa đơn tự động ngày 28, Snapshot 17 cột bất biến & giao diện `/invoices` đã hoàn chỉnh, sẵn sàng bước sang **Ngày 40 (Quản lý Phụ thu / Giảm trừ Hóa đơn Nháp `DRAFT` — `POST/PUT/DELETE /api/invoices/{id}/extra-fees` — `FR-23`, `NFR-11`)**.
+
+
+
+---
+
+## [DAY-040] - 2026-12-29: Quản lý Phụ thu / Giảm trừ trên Hóa đơn Nháp DRAFT, Tự động Tính lại Tổng tiền & Ghi vết AuditLogs (FR-23, BR-14, NFR-11)
+
+- **Daily Plan:** [DAY-040.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-040.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 40)*
+- **Thực hiện:**
+  1. **Mở rộng Tầng Application & Backend API Phụ thu / Giảm trừ (`FR-23`, `BR-14`, `NFR-11`):**
+     - Bổ sung `UpsertInvoiceExtraFeeRequestDto`, `InvoiceExtraFeesMutationResponseDto`, `AddExtraFeeAsync`/`UpdateExtraFeeAsync`/`DeleteExtraFeeAsync` và `UpsertInvoiceExtraFeeRequestValidator` vào [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs), [IInvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoiceService.cs) và [InvoiceValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Validators/InvoiceValidators.cs).
+     - Triển khai logic CRUD phụ thu/giảm trừ trên [InvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs) và 3 endpoints `POST / PUT / DELETE /api/invoices/{id}/extra-fees` trong [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs):
+       - Hỗ trợ cả **Phụ thu** (`Amount > 0`) và **Giảm trừ** (`Amount < 0`), chặn `Amount == 0` (`400`), chặn khoản giảm trừ khiến `TotalAmount < 0` (`400` `FR-23`), và khóa cứng chỉ cho sửa khi `Status == DRAFT` (`400` cho `SENT`/`PAID`/`OVERDUE`/`CANCELLED`).
+       - Tự động tính lại `ExtraFeesAmount` và `TotalAmount` nguyên tử trong cùng transaction `SaveChangesAsync`, tự kích hoạt `AuditLogSaveChangesInterceptor` ghi `AuditLogs` `UPDATE` (`NFR-11`).
+       - Khóa chặt phân quyền: `Owner` toàn bộ dãy, `Manager` chỉ dãy phụ trách (`BR-14`, chặn `403` dãy khác), `Tenant` chặn `403`.
+  2. **Frontend Quản lý Phụ thu & Giảm trừ trên `/invoices`:**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`invoicesApi.addExtraFee`, `updateExtraFee`, `deleteExtraFee`).
+     - Nâng cấp Dialog **Chi tiết hóa đơn** trong [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) chuẩn `.agent/rules/clean-ui-copy.md` (`0` vi phạm), responsive `360px`: với hóa đơn `Nháp` hiển thị form thêm/sửa inline chọn chế độ **Phụ thu** / **Giảm trừ**, nút **Sửa** / **Xóa** từng dòng, cập nhật tức thì bảng 7 khoản mục, Tổng thanh toán và 4 KPI; với hóa đơn đã phát hành hiển thị chỉ đọc.
+  3. **Bộ Kiểm thử Tự động [InvoiceExtraFeesTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceExtraFeesTests.cs) (`+14` lượt kiểm thử) & cập nhật [InvoiceGenerationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceGenerationTests.cs):**
+     - Kiểm chứng thêm phụ thu dương + `AuditLogs` `UPDATE`, thêm giảm trừ âm, sửa khoản phụ thu, xóa khoản phụ thu, chặn `Amount == 0` & tên rỗng, chặn tổng tiền âm không làm biến đổi DB, chặn toàn bộ 4 trạng thái `SENT`/`PAID`/`OVERDUE`/`CANCELLED`, phạm vi `Manager` `BR-14`, chặn `Tenant` `403`, `404` chéo hóa đơn & kết hợp nhiều khoản phụ thu/giảm trừ nối tiếp.
+     - Đồng bộ `FR-23` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 204, Passed: 204, Failed: 0` — gồm `190` test cũ + `14` lượt kiểm thử Ngày 40).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 11.3s`, `Finished TypeScript in 4.5s`, `21/21` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/invoices`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-040.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 41:** Toàn bộ luồng hoàn thiện Hóa đơn Nháp (`FR-21`–`FR-23`) đã xong, sẵn sàng bước sang **Ngày 41 (Phát hành Hóa đơn `DRAFT -> SENT` đơn lẻ & hàng loạt kèm gửi Email HTML qua Resend + Thông báo In-app — `FR-24`, `FR-37`)**.
+
+
+
+---
+
+## [DAY-041] - 2026-12-30: Phát hành Hóa đơn (DRAFT -> SENT) Đơn lẻ & Hàng loạt, Gửi Email HTML Resend + Thông báo In-app & Cổng Hóa đơn Khách thuê (FR-24, FR-37, BR-14, NFR-11, NOTE-05)
+
+- **Daily Plan:** [DAY-041.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-041.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 41)*
+- **Thực hiện:**
+  1. **Mẫu Email HTML Hóa đơn & Tầng Application (`FR-24`, `FR-37`, `NFR-12`):**
+     - Mở rộng [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs), [IInvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoiceService.cs) và [InvoiceValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Validators/InvoiceValidators.cs) (`SendInvoiceResponseDto`, `SendInvoicesBatchRequestDto`, `SendInvoicesBatchResponseDto`, `SendInvoicesBatchRequestValidator`).
+     - Bổ sung `BuildInvoicePublishedEmail` vào [EmailTemplateBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailTemplateBuilder.cs): mẫu email HTML tiếng Việt có dấu (Trust Teal `#0F766E`), hiển thị mã hóa đơn, hạn thanh toán, bảng 7 khoản mục bất biến định dạng VNĐ và nút CTA mở `/my-invoices`.
+  2. **Backend API Phát hành Đơn lẻ & Hàng loạt (`POST /api/invoices/{id}/send` & `POST /api/invoices/send-batch`):**
+     - Mở rộng [InvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs) và [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs):
+       - Chuyển nguyên tử `DRAFT -> SENT` (khóa phụ thu `FR-23`, tự ghi `AuditLogs` `UPDATE` `NFR-11`), tạo bản ghi `Notifications` (`NotificationType.Invoice`) cho tài khoản khách thuê và gửi Email HTML qua `IEmailService` theo cơ chế **chịu lỗi Email độc lập** (lỗi Email không rollback trạng thái `SENT` & `Notifications`, và lỗi 1 phòng trong batch không chặn các phòng còn lại).
+       - Khóa chặt phân quyền: `Manager` chỉ phát hành dãy phụ trách (`BR-14`, kể cả khi gọi batch bỏ trống `buildingId`), chặn `403` `Tenant`, chặn `400` hóa đơn không phải `DRAFT`.
+  3. **Frontend Quản trị (`/invoices`) & Cổng Hóa đơn Khách thuê (`/my-invoices`, `/portal`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts), [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`invoicesApi.send`, `sendBatch`) và thêm mục **Hóa đơn của tôi** (`/my-invoices`) vào [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx).
+     - Nâng cấp [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx): thêm nút **Phát hành** trên dòng Nháp + trong Dialog Chi tiết và nút **Phát hành cả kỳ** kèm Dialog báo cáo kết quả.
+     - Tạo trang [my-invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-invoices/page.tsx) chỉ đọc cho Khách thuê (3 KPI, lọc trạng thái, bảng Desktop + thẻ Mobile `360px`, Dialog Chi tiết 7 khoản mục).
+     - Nâng cấp [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx): nạp hóa đơn thật, hiển thị **Banner nhắc hóa đơn chưa thanh toán trực tiếp trên màn hình (`NOTE-05`)** và kích hoạt thẻ **Hóa đơn & Thanh toán** nối sang `/my-invoices`.
+  4. **Bộ Kiểm thử Tự động [InvoicePublishingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoicePublishingTests.cs) (`+12` lượt kiểm thử) & cập nhật [InvoiceGenerationTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceGenerationTests.cs), [InvoiceExtraFeesTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceExtraFeesTests.cs):**
+     - Kiểm chứng phát hành đơn lẻ + `Notifications` + Email HTML + `AuditLogs` `UPDATE`, chịu lỗi Email không rollback, khách không có tài khoản/email, chặn 4 trạng thái không phải `DRAFT`, batch + cô lập lỗi email + chống gửi trùng, khóa `Manager` `BR-14` kể cả batch `buildingId = null`, chặn `Tenant` `403` & xác minh `Tenant` thấy ngay hóa đơn sau khi phát hành, validate `BillingMonth`, và kiểm chứng HTML encode + 7 khoản mục của `EmailTemplateBuilder`.
+     - Đồng bộ `FR-24` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) và `NOTE-05` trong [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 216, Passed: 216, Failed: 0` — gồm `204` test cũ + `12` lượt kiểm thử Ngày 41).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 9.3s`, `Finished TypeScript in 3.2s`, `22/22` static pages bao gồm `/my-invoices`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/invoices`, `/my-invoices` và `/portal`.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-041.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 42:** Luồng phát hành hóa đơn (`FR-24`) và cổng hóa đơn khách thuê đã hoàn chỉnh, sẵn sàng bước sang **Ngày 42 (Thanh toán SePay VietQR động `GET /api/invoices/{id}/qr` & Xác nhận Thu tiền mặt `POST /api/invoices/{id}/mark-cash-paid` — `FR-25`, `CR-01`)**.
+
+
+
+---
+
+## [DAY-042] - 2026-12-31: Thanh toán SePay VietQR Động (GET /qr), Xác nhận Thu Tiền mặt (mark-cash-paid) & Biên lai Thanh toán (FR-25, CR-01, BR-14, NFR-07, NFR-11)
+
+- **Daily Plan:** [DAY-042.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-042.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 42)*
+- **Thực hiện:**
+  1. **Cấu hình `SePay`, Tầng Application & Mẫu Email Biên lai (`FR-25`, `CR-01`, `NFR-12`):**
+     - Bổ sung `BankName` & `AccountHolder` mẫu (không chứa credentials thật) vào [appsettings.json](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/appsettings.json).
+     - Mở rộng [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs), [IInvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoiceService.cs) và [InvoiceValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Validators/InvoiceValidators.cs) (`InvoiceQrPaymentDto`, `MarkCashPaidRequestDto`, `MarkCashPaidResponseDto`, `MarkCashPaidRequestValidator`).
+     - Bổ sung `BuildPaymentReceiptEmail` vào [EmailTemplateBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailTemplateBuilder.cs) (Email HTML tiếng Việt biên lai thanh toán).
+  2. **Backend API VietQR & Thu tiền mặt (`GET /api/invoices/{id}/qr` & `POST /api/invoices/{id}/mark-cash-paid`):**
+     - Mở rộng [InvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs) và [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs):
+       - `GET /api/invoices/{id}/qr`: sinh URL ảnh mã VietQR động của SePay (`acc`, `bank`, `amount`, `des = InvoiceCode`, `template`), chặn `400` cho `DRAFT`/`CANCELLED` và khóa phân quyền chặt `Owner` / `Manager` (`BR-14`) / `Tenant` chính chủ (`404` nếu `DRAFT`, `403` phòng khác).
+       - `POST /api/invoices/{id}/mark-cash-paid` (`OwnerOrManager`): chỉ chấp nhận `SENT`/`OVERDUE`, lưu nguyên tử `PaymentTransactions` (`CASH`, `ExternalTransactionId` duy nhất, `GatewayResponsePayload` JSON), chuyển `Invoice -> PAID`, tạo `Notifications` In-app, ghi `AuditLogs` `UPDATE` (`NFR-11`) và gửi Email biên lai chịu lỗi độc lập.
+  3. **Frontend `InvoiceQrPaymentModal` ($\le 3$ chạm `NFR-07`) & Luồng Thu tiền mặt:**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`invoicesApi.getQr`, `invoicesApi.markCashPaid`).
+     - Xây dựng component dùng chung [InvoiceQrPaymentModal.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/invoices/InvoiceQrPaymentModal.tsx): hiển thị mã QR SePay, thông tin ngân hàng, nút **Sao chép** 1 chạm STK & nội dung chuyển khoản `HD...`, tự kiểm tra trạng thái thanh toán mỗi `6` giây và tự chuyển sang trạng thái **Đã thanh toán thành công**.
+     - Nâng cấp [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) (nút **Mã QR**, nút & Dialog **Xác nhận thu tiền mặt** trên bảng/thẻ/chi tiết), [my-invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-invoices/page.tsx) và [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx) (1 chạm mở **Thanh toán VietQR** trực tiếp từ Banner/Thẻ hóa đơn).
+  4. **Bộ Kiểm thử Tự động [InvoicePaymentTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoicePaymentTests.cs) (`+12` lượt kiểm thử) & cập nhật 3 tệp test hóa đơn hiện có:**
+     - Kiểm chứng URL SePay VietQR & metadata, chặn `DRAFT`/`CANCELLED`, phân quyền 3 vai trò (`BR-14`/`NFR-05`), thu tiền mặt từ `SENT`/`OVERDUE`, xác minh `PaymentTransactions` JSON/`Notifications`/`AuditLogs`/Email biên lai, chịu lỗi Email độc lập, chặn thu tiền lặp, giới hạn độ dài `Note` và `BuildPaymentReceiptEmail`.
+     - Đồng bộ `FR-25` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 228, Passed: 228, Failed: 0` — gồm `216` test cũ + `12` lượt kiểm thử Ngày 42).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 6.7s`, `Finished TypeScript in 10.1s`, `22/22` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên giao diện.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-042.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 43:** Luồng thanh toán VietQR động & thu tiền mặt (`FR-25`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 43 (Webhook Đối soát Thanh toán Tự động SePay `POST /api/webhooks/sepay` — xác thực `Apikey` hằng thời gian, chống trùng `ExternalTransactionId`, bóc tách mã `HD\d{6}[A-Z0-9]+` — `FR-26`, `CR-01`)**.
+
+
+---
+
+## [DAY-043] - 2027-01-01: Webhook Đối soát Thanh toán Tự động SePay (POST /api/webhooks/sepay), Xác thực Apikey Hằng thời gian & Lịch sử Giao dịch (FR-26, CR-01, NFR-11)
+
+- **Daily Plan:** [DAY-043.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-043.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 43)*
+- **Thực hiện:**
+  1. **Tầng Application cho SePay Webhook & Mở rộng Chi tiết Hóa đơn (`FR-26`, `CR-01`):**
+     - Tạo mới [SePayWebhookDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Payments/DTOs/SePayWebhookDtos.cs) (`SePayWebhookPayloadDto`, `SePayWebhookResultDto`) và [ISePayWebhookService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Payments/Interfaces/ISePayWebhookService.cs) (`VerifyWebhookApiKey`, `ExtractInvoiceCode`, `ProcessWebhookAsync`).
+     - Mở rộng [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs) bổ sung `InvoicePaymentTransactionItemDto` và thuộc tính `PaymentTransactions` trên `InvoiceDetailDto`.
+  2. **Backend Dịch vụ Đối soát Idempotent & Endpoint `POST /api/webhooks/sepay` (`FR-26`, `CR-01`, `NFR-11`):**
+     - Tạo mới [SePayWebhookService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/SePayWebhookService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - Xác thực `Authorization: Apikey <SEPAY_WEBHOOK_SECRET>` bằng so sánh hằng thời gian `CryptographicOperations.FixedTimeEquals` (chặn thiếu Header, sai tiền tố, sai khóa và giá trị placeholder `YOUR_SEPAY_WEBHOOK_SECRET`).
+       - Quét bóc tách mã hóa đơn `HD\d{6}[A-Z0-9]+` theo thứ tự ưu tiên `code` $\rightarrow$ `content` $\rightarrow$ `description`.
+       - Xử lý trọn bộ 4 nhánh đối soát Idempotent: bỏ qua `transferType != "in"` (`Ignored = true`), chống trùng tuyệt đối qua `ExternalTransactionId` (`Duplicate = true`), gửi `Notification` cảnh báo cho `OWNER` khi không khớp mã / chuyển thiếu tiền / hóa đơn không thể thu (`DRAFT`/`PAID`/`CANCELLED`), và chuyển nguyên tử `SENT`/`OVERDUE -> PAID` (`SEPAY_VIETQR`, lưu `PaymentTransactions` kèm `GatewayResponsePayload` dạng `jsonb`, ghi `AuditLogs` `PerformedByUserId = null`, tạo `Notifications` cho cả Khách thuê và Chủ nhà, gửi Email biên lai chịu lỗi độc lập).
+     - Tạo mới [WebhooksController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/WebhooksController.cs) (`[AllowAnonymous]`, `POST /api/webhooks/sepay` trả `401 Unauthorized` khi `Apikey` không hợp lệ và `200 OK` đúng hợp đồng SePay).
+     - Mở rộng [InvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs) nạp `.Include(i => i.PaymentTransactions)` trong `GetInvoiceByIdAsync`.
+  3. **Frontend Lịch sử Giao dịch trên `/invoices` & `/my-invoices` (`NFR-08`, `.agent/rules/clean-ui-copy.md`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) bổ sung `InvoicePaymentTransactionItem` và trường `paymentTransactions` trên `InvoiceDetail`.
+     - Nâng cấp [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) và [my-invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-invoices/page.tsx) hiển thị khối **Lịch sử giao dịch** (Phương thức thanh toán, Mã giao dịch, Thời gian, Số tiền VNĐ) trong Dialog Chi tiết Hóa đơn.
+  4. **Bộ Kiểm thử Tự động [SePayWebhookTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Payments/SePayWebhookTests.cs) (`+12` lượt kiểm thử):**
+     - Kiểm chứng `VerifyWebhookApiKey` hằng thời gian, HTTP `401`/`200` của `WebhooksController`, khớp hóa đơn `SENT` qua `code` và `OVERDUE` qua `content`, chống trùng Idempotent `ExternalTransactionId`, bỏ qua `transferType = "out"`, cảnh báo `OWNER` khi thiếu tiền / không khớp mã / chuyển lặp vào hóa đơn `PAID`, nhận dư tiền, chịu lỗi Email biên lai, `AuditLogs` `PerformedByUserId = null` và `InvoiceService.GetInvoiceByIdAsync` trả `PaymentTransactions`.
+     - Đồng bộ `FR-26` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 240, Passed: 240, Failed: 0` — gồm `228` test cũ + `12` lượt kiểm thử Ngày 43).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 11.3s`, `Finished TypeScript in 16.2s`, `22/22` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên giao diện.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-043.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 44:** Luồng đối soát tự động SePay Webhook (`FR-26`, `CR-01`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 44 (Cronjob Tự động Chuyển Quá hạn `OVERDUE` sau 23:59 ngày 05 & Nhắc nợ tự động — `FR-27`, `FR-28`, `BR-08`, `BR-09`)**.
+
+
+---
+
+## [DAY-044] - 2027-01-02: Cronjob Tự động Chuyển Quá hạn Hóa đơn (OVERDUE) sau 23:59 Ngày 05, Nhắc Nợ 3 Ngày & Banner Công nợ Trực tiếp (FR-27, FR-28, FR-37, BR-08, BR-09, NOTE-05)
+
+- **Daily Plan:** [DAY-044.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-044.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 44)*
+- **Thực hiện:**
+  1. **Tầng Application & Mẫu Email Nhắc Nợ (`FR-27`, `FR-28`, `FR-37`, `NFR-12`):**
+     - Mở rộng [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs) bổ sung `OverdueInvoiceSummaryDto` và `ProcessOverdueInvoicesResultDto`.
+     - Tạo mới [IInvoiceOverdueService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoiceOverdueService.cs) (`ProcessOverdueInvoicesAsync`, `GetOverdueInvoicesAsync`).
+     - Bổ sung `BuildInvoiceOverdueReminderEmail` vào [EmailTemplateBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailTemplateBuilder.cs) (HTML tiếng Việt encode chống XSS, số ngày trễ, tổng tiền giữ nguyên không lãi phạt `BR-09`, nút CTA mở `/my-invoices`).
+  2. **Backend Dịch vụ Quá hạn Idempotent, Cronjob `00:05 UTC+7` & API Endpoints:**
+     - Tạo mới [InvoiceOverdueService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceOverdueService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - Quét các hóa đơn `SENT` có `DueDate < today (UTC+7)` (từ `00:00` ngày `06` sau mốc `23:59` ngày `05` theo `BR-08`), chuyển nguyên tử `SENT -> OVERDUE`, giữ nguyên `TotalAmount` (`BR-09`), bảo toàn tuyệt đối `DRAFT`/`PAID`/`CANCELLED` (`FR-27`), tự ghi `AuditLogs` `UPDATE` (`PerformedByUserId = null` — `NFR-11`), tạo `Notifications` chống trùng cho Khách thuê + Quản lý dãy + Chủ nhà và gửi Email HTML chịu lỗi độc lập.
+       - Tự động nhắc nợ lần 2 mốc quá hạn `>= 3` ngày (`FR-37`) có Idempotency tuyệt đối chống spam trùng.
+       - `GetOverdueInvoicesAsync` truy vấn danh sách `OVERDUE` sắp xếp theo số ngày trễ giảm dần (`DueDate` tăng dần), khóa phạm vi `BR-14` cho `Manager` (chặn `403` dãy ngoài phạm vi) và `FR-14` cho `Tenant`.
+     - Tạo mới [InvoiceOverdueBackgroundService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/BackgroundServices/InvoiceOverdueBackgroundService.cs) chạy tự động hàng ngày lúc `00:05` (`UTC+7`) và đăng ký trong [Program.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Program.cs).
+     - Bổ sung `GET /api/invoices/overdue` và `POST /api/invoices/run-overdue-check` (`OwnerOnly`) vào [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs).
+  3. **Frontend Banner Nhắc Hóa đơn Quá hạn Trực tiếp (`NOTE-05`, `NFR-08`, `.agent/rules/clean-ui-copy.md`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`invoicesApi.getOverdue`, `invoicesApi.runOverdueCheck`).
+     - Tạo mới component dùng chung [OverdueInvoicesBanner.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/invoices/OverdueInvoicesBanner.tsx) hiển thị số lượng phòng quá hạn, tổng công nợ, tối đa 3 phòng trễ lâu nhất kèm số ngày trễ và thao tác 1 chạm.
+     - Tích hợp `OverdueInvoicesBanner` vào [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx) và [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) (hỗ trợ `?status=OVERDUE`, lọc quá hạn trên toàn bộ các kỳ và nút **Quét quá hạn** cho Chủ nhà).
+  4. **Bộ Kiểm thử Tự động [InvoiceOverdueTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoiceOverdueTests.cs) (`+12` lượt kiểm thử):**
+     - Kiểm chứng `CalculateDelayUntilNextRun` (`00:05 UTC+7`), ranh giới `23:59` ngày `05` vs `00:05` ngày `06` (`BR-08`), bất biến `TotalAmount` (`BR-09`), bảo toàn State Machine `DRAFT`/`PAID`/`CANCELLED` (`FR-27`), Idempotency chạy lặp trong ngày, nhắc nợ mốc `>= 3` ngày (`FR-37`) vs trễ `2` ngày, chịu lỗi Email, khách chưa có tài khoản, sắp xếp số ngày trễ & phân quyền `BR-14`/`FR-14`, và HTML encoding mẫu Email.
+     - Đồng bộ `FR-27`, `FR-28` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) và `NOTE-05` trong [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 252, Passed: 252, Failed: 0` — gồm `240` test cũ + `12` lượt kiểm thử Ngày 44).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 2.5s`, `Finished TypeScript in 1463ms`, `22/22` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên giao diện.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-044.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 45:** Toàn bộ vòng đời 4 trạng thái hóa đơn và cơ chế quá hạn tự động (`FR-27`, `FR-28`) đã hoàn thiện, sẵn sàng bước sang **Ngày 45 (Xuất & Xem trực tiếp Hóa đơn PDF chuẩn VNĐ nhúng trực tiếp trên màn hình — `FR-29`, `NOTE-06`, `NFR-12` — và Tổng duyệt Kết thúc Giai đoạn 4 / Sprint 2 `v0.4-phase4`)**.
+
+
+---
+
+## [DAY-045] - 2027-01-03: Xuất & Xem Trực tiếp Hóa đơn PDF chuẩn VNĐ (FR-29, NOTE-06), Kiểm thử E2E Sprint 2 & Tổng duyệt Cuối Giai đoạn 4 (v0.4-phase4)
+
+- **Daily Plan:** [DAY-045.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-045.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng duyệt báo cáo nghiệm thu cuối Giai đoạn 4 để Commit, Merge `develop -> main` và gắn Tag `v0.4-phase4`)*
+- **Thực hiện:**
+  1. **Backend Xuất Hóa đơn PDF Chuẩn A4 Định dạng VNĐ (`FR-29`, `NFR-12`, `BR-14`):**
+     - Cài đặt gói được phê duyệt duy nhất: `QuestPDF` (`2026.9.2`, Community License) vào [MBHMS.Infrastructure.csproj](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/MBHMS.Infrastructure.csproj).
+     - Bổ sung `InvoicePdfFileDto` trong [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs) và tạo [IInvoicePdfService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoicePdfService.cs).
+     - Triển khai [InvoicePdfService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoicePdfService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs): kế thừa 100% kiểm soát phân quyền 3 vai trò qua `IInvoiceService.GetInvoiceByIdAsync`, dựng mẫu hóa đơn A4 tiếng Việt đầy đủ 7 khoản mục Snapshot VNĐ, chi tiết phụ thu/giảm trừ, thông tin chuyển khoản VietQR hoặc biên lai giao dịch đã thanh toán và thời điểm xuất bản `UTC+7`.
+     - Bổ sung `GET /api/invoices/{id}/pdf` trên [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs) trả `application/pdf` kèm Header `Content-Disposition: inline; filename="HoaDon_{InvoiceCode}.pdf"`.
+  2. **Frontend Xem Trực tiếp PDF Hóa đơn (`NOTE-06`, `.agent/rules/clean-ui-copy.md`, `NFR-08`):**
+     - Bổ sung `invoicesApi.getPdfBlob` vào [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Tạo component dùng chung [InvoicePdfInlinePanel.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/invoices/InvoicePdfInlinePanel.tsx) tự động nạp blob PDF kèm JWT và **nhúng hiển thị trực tiếp bằng `<iframe>`** kèm 3 nút gọn (**Toàn màn hình** qua `FilePreviewModal`, **Mở tab mới**, **Tải xuống**).
+     - Tích hợp trực tiếp vào Dialog Chi tiết Hóa đơn trên [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) và [my-invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-invoices/page.tsx).
+  3. **Kiểm thử PDF & Kiểm thử Tích hợp Xuyên Luồng Toàn Sprint 2 (`+10` lượt kiểm thử):**
+     - Tạo [InvoicePdfTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoicePdfTests.cs) (`+6` tests): kiểm chứng tệp `%PDF-` hợp lệ cho hóa đơn `PAID` (kèm giảm trừ & giao dịch SePay) và `SENT` (kèm phụ thu & thông tin chuyển khoản), khóa `BR-14` cho `Manager` (`403`), ẩn `DRAFT` với `Tenant` (`404`) và chặn `Tenant` xem phòng khác (`403`).
+     - Tạo [Sprint2EndToEndLifecycleTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Integration/Sprint2EndToEndLifecycleTests.cs) (`+4` kịch bản E2E): (1) Đơn giá tùy chỉnh → Điện Offline Sync (`ClientSyncId`, `>200%`) → Sinh hóa đơn ngày 28 → Phụ thu → Phát hành → SePay VietQR & Webhook tự động `PAID` → Xuất PDF; (2) Phát hành → Quá hạn sau `23:59` ngày `05` (không lãi phạt) → Nhắc nợ 3 ngày → Thu tiền mặt → Sạch công nợ; (3) Bất biến 17 cột Snapshot khi thay đổi đơn giá dịch vụ; (4) Ma trận bảo mật Sprint 2 (`BR-14`, `OwnerOnly`, `Tenant` ẩn `DRAFT`, `SePay Apikey`).
+  4. **Tổng Duyệt 4 Trụ Cột Cuối Giai đoạn 4 (`AGENTS.md` Quy tắc #6) & Đồng bộ Hồ sơ:**
+     - Cập nhật [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) (`15/15` Sprint 2 FRs hoàn tất 100%), [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md) (`NOTE-06`), [PROJECT_STATE.md](file:///d:/TaDuss/Boarding-House-Management/docs/PROJECT_STATE.md) và [README.md](file:///d:/TaDuss/Boarding-House-Management/README.md) sang mốc **`v0.4-phase4`**.
+- **Kiểm chứng (Phase 4 Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Error(s)`, `0` C# compiler warnings; ghi nhận 2 cảnh báo NuGet advisory chuyển tiếp `NU1903` trên `Microsoft.Bcl.Cryptography 10.0.2`).
+  - Unit & E2E Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 262, Passed: 262, Failed: 0, Skipped: 0`).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 2.4s`, `Finished TypeScript in 1503ms`, `22/22` static pages, `0 Errors`).
+  - Security Audit: **PASS** (`0` real credentials/secrets leaked).
+  - Clean UI Copy Audit (`.agent/rules/clean-ui-copy.md`): **PASS** (`0` vi phạm trên giao diện).
+  - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-045.md`): xác nhận kết quả ngay sau bước ghi log.
+
+### Bảng Tổng Kết Giai Đoạn 4 — Sprint 2 (Ngày 36 – Ngày 45 | Tag: `v0.4-phase4`)
+
+| Ngày | Nội dung Hoàn thành | Yêu cầu (`FR`/`BR`/`NFR`/`NOTE`) | Số Tests PASS |
+| :---: | :--- | :--- | :---: |
+| **DAY-036** | Nhập chỉ số điện hàng tháng, tính kWh, cảnh báo `> 200%` TB 3 tháng & ảnh công tơ | `FR-15`–`FR-17`, `BR-01`, `NOTE-06` | `153/153` |
+| **DAY-037** | Offline-First `Dexie.js` (`IndexedDB`) & đồng bộ lô Idempotent qua `ClientSyncId` | `FR-18`, `NFR-09`, `NOTE-05` | `163/163` |
+| **DAY-038** | Đơn giá dịch vụ Chủ nhà tùy chỉnh (`UtilityPriceSettings`), máy tính phí & biểu đồ điện 12 tháng | `FR-19`, `FR-20`, `BR-01..05`, `NOTE-07` | `176/176` |
+| **DAY-039** | Cronjob sinh hóa đơn ngày 28 (64 phòng `< 30s`), 17 cột Snapshot bất biến & trang `/invoices` | `FR-21`, `FR-22`, `BR-07`, `NFR-02`, `NFR-11` | `190/190` |
+| **DAY-040** | CRUD Phụ thu & Giảm trừ trên hóa đơn Nháp (`DRAFT`) kèm tự tính tổng & `AuditLogs` | `FR-23`, `BR-14`, `NFR-11` | `204/204` |
+| **DAY-041** | Phát hành đơn lẻ & hàng loạt (`DRAFT -> SENT`), Email HTML Resend, In-app & `/my-invoices` | `FR-24`, `FR-37`, `NOTE-05`, `NFR-11` | `216/216` |
+| **DAY-042** | SePay VietQR động (`GET /qr`, $\le 3$ chạm), xác nhận thu tiền mặt & Email biên lai | `FR-25`, `CR-01`, `NFR-07`, `NFR-11` | `228/228` |
+| **DAY-043** | SePay Webhook (`POST /api/webhooks/sepay`) `Apikey` hằng thời gian, Idempotent & Lịch sử GD | `FR-26`, `CR-01`, `NFR-11` | `240/240` |
+| **DAY-044** | Cronjob quá hạn `00:05 UTC+7` sau `23:59` ngày `05`, nhắc nợ 3 ngày & `OverdueInvoicesBanner` | `FR-27`, `FR-28`, `FR-37`, `BR-08`, `BR-09`, `NOTE-05` | `252/252` |
+| **DAY-045** | Xuất & xem trực tiếp PDF Hóa đơn A4 VNĐ (`QuestPDF`), E2E Sprint 2 & Tổng duyệt Phase 4 | `FR-29`, `NOTE-06`, `NFR-12`, **`v0.4-phase4`** | **`262/262`** |
+
+- **Đánh giá sẵn sàng bước sang Giai đoạn 5 (Sprint 3 — Ngày 46–55):** Toàn bộ `15/15` FRs Sprint 2 đã hoàn tất 100%, sẵn sàng chốt Release **`v0.4-phase4`** lên `main` và bước sang **Ngày 46 (Báo cáo sự cố Ticket kèm tối đa 3 ảnh — `FR-30`)**.
+
+- **Bổ sung theo phê duyệt trước khi Release `v0.4-phase4`:** Đã nâng cấp gói `Microsoft.Bcl.Cryptography` lên `11.0.1` trong [MBHMS.WebApi.csproj](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/MBHMS.WebApi.csproj) vá triệt để cảnh báo bảo mật chuyển tiếp `NU1903` (`GHSA-jhxf-6qff-p2jg`); kiểm chứng lại `dotnet build backend/MBHMS.sln --no-restore` đạt tuyệt đối **`0 Warning(s), 0 Error(s)`** và `262/262` Unit/E2E Tests PASS (`0 Failed, 0 Skipped`).

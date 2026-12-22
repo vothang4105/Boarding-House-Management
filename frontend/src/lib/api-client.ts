@@ -16,26 +16,46 @@ import type {
   CreateManagerRequest,
   CreateRoomRequest,
   CreateTenantRequest,
+  ElectricityBuildingSheet,
   ExpiringContractSummary,
   ForgotPasswordRequest,
+  GenerateMonthlyInvoicesRequest,
+  GenerateMonthlyInvoicesResult,
   HealthCheckData,
+  InvoiceDetail,
+  InvoiceExtraFeesMutationResponse,
+  InvoiceListQueryParams,
+  InvoiceListResult,
+  InvoiceQrPayment,
   LoginRequest,
   LoginResponse,
   ManagerAccount,
   ManagerListResponse,
+  MarkCashPaidRequest,
+  MarkCashPaidResponse,
+  MeterPhotoSignedUrlResponse,
+  OverdueInvoiceSummary,
   PagedResponse,
+  ProcessOverdueInvoicesResult,
   ProvisionTenantAccountRequest,
   ProvisionTenantAccountResponse,
   RenewContractRequest,
   ResetPasswordRequest,
   ResetPasswordResponse,
   RoomDetailItem,
+  RoomElectricityHistory,
   RoomGridQueryParams,
   RoomGridResponse,
   RoomImageItem,
   RoomItem,
   RoomQueryParams,
   RoomStatusCode,
+  RoomUtilityPreview,
+  SendInvoiceResponse,
+  SendInvoicesBatchRequest,
+  SendInvoicesBatchResponse,
+  SyncElectricityReadingsBatchRequest,
+  SyncElectricityReadingsBatchResponse,
   TenantDetail,
   TenantIdCardSignedUrlResponse,
   TenantIdCardStatus,
@@ -49,7 +69,12 @@ import type {
   UpdateProfileRequest,
   UpdateRoomRequest,
   UpdateTenantRequest,
+  UpdateUtilityPricesRequest,
+  UpsertElectricityReadingRequest,
+  UpsertElectricityReadingResponse,
+  UpsertInvoiceExtraFeeRequest,
   UserProfile,
+  UtilityPrices,
 } from "@/types/api";
 import type { AuthUser } from "@/types/domain";
 
@@ -519,6 +544,242 @@ export const contractsApi = {
       "/contracts/run-expiry-reminders",
       {}
     );
+    return response.data;
+  },
+};
+
+export const electricityApi = {
+  async getSheet(params?: {
+    buildingId?: string;
+    billingMonth?: string;
+  }): Promise<ApiResponse<ElectricityBuildingSheet>> {
+    const cleanParams: Record<string, string> = {};
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params?.billingMonth) cleanParams.billingMonth = params.billingMonth;
+
+    const response = await apiClient.get<ApiResponse<ElectricityBuildingSheet>>(
+      "/electricity-readings",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async upsert(
+    payload: UpsertElectricityReadingRequest
+  ): Promise<ApiResponse<UpsertElectricityReadingResponse>> {
+    const response = await apiClient.post<ApiResponse<UpsertElectricityReadingResponse>>(
+      "/electricity-readings",
+      payload
+    );
+    return response.data;
+  },
+
+  async upsertWithPhoto(
+    payload: UpsertElectricityReadingRequest,
+    meterPhoto: File
+  ): Promise<ApiResponse<UpsertElectricityReadingResponse>> {
+    const formData = new FormData();
+    formData.append("roomId", payload.roomId);
+    formData.append("billingMonth", payload.billingMonth);
+    formData.append("newIndex", String(payload.newIndex));
+    if (typeof payload.oldIndexOverride === "number") {
+      formData.append("oldIndexOverride", String(payload.oldIndexOverride));
+    }
+    if (payload.clientSyncId) {
+      formData.append("clientSyncId", payload.clientSyncId);
+    }
+    if (payload.recordedAt) {
+      formData.append("recordedAt", payload.recordedAt);
+    }
+    formData.append("meterPhoto", meterPhoto);
+
+    const response = await apiClient.post<ApiResponse<UpsertElectricityReadingResponse>>(
+      "/electricity-readings/with-photo",
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 30000,
+      }
+    );
+    return response.data;
+  },
+
+  async getPhotoUrl(readingId: string): Promise<ApiResponse<MeterPhotoSignedUrlResponse>> {
+    const response = await apiClient.get<ApiResponse<MeterPhotoSignedUrlResponse>>(
+      `/electricity-readings/${readingId}/photo-url`
+    );
+    return response.data;
+  },
+
+  async syncBatch(
+    payload: SyncElectricityReadingsBatchRequest
+  ): Promise<ApiResponse<SyncElectricityReadingsBatchResponse>> {
+    const response = await apiClient.post<ApiResponse<SyncElectricityReadingsBatchResponse>>(
+      "/electricity-readings/sync-batch",
+      payload
+    );
+    return response.data;
+  },
+
+  async getRoomHistory(
+    roomId: string,
+    months = 12
+  ): Promise<ApiResponse<RoomElectricityHistory>> {
+    const response = await apiClient.get<ApiResponse<RoomElectricityHistory>>(
+      `/rooms/${roomId}/electricity-history`,
+      { params: { months } }
+    );
+    return response.data;
+  },
+
+  async getRoomUtilityPreview(
+    roomId: string,
+    billingMonth?: string
+  ): Promise<ApiResponse<RoomUtilityPreview>> {
+    const response = await apiClient.get<ApiResponse<RoomUtilityPreview>>(
+      `/electricity-readings/rooms/${roomId}/utility-preview`,
+      { params: billingMonth ? { billingMonth } : undefined }
+    );
+    return response.data;
+  },
+};
+
+export const utilityPricesApi = {
+  async get(): Promise<ApiResponse<UtilityPrices>> {
+    const response = await apiClient.get<ApiResponse<UtilityPrices>>("/utility-prices");
+    return response.data;
+  },
+
+  async update(payload: UpdateUtilityPricesRequest): Promise<ApiResponse<UtilityPrices>> {
+    const response = await apiClient.put<ApiResponse<UtilityPrices>>("/utility-prices", payload);
+    return response.data;
+  },
+};
+
+export const invoicesApi = {
+  async list(params?: InvoiceListQueryParams): Promise<ApiResponse<InvoiceListResult>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.billingMonth) cleanParams.billingMonth = params.billingMonth;
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params?.status) cleanParams.status = params.status;
+    if (params?.search?.trim()) cleanParams.search = params.search.trim();
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<InvoiceListResult>>("/invoices", {
+      params: cleanParams,
+    });
+    return response.data;
+  },
+
+  async getById(id: string): Promise<ApiResponse<InvoiceDetail>> {
+    const response = await apiClient.get<ApiResponse<InvoiceDetail>>(`/invoices/${id}`);
+    return response.data;
+  },
+
+  async generateMonthly(
+    payload: GenerateMonthlyInvoicesRequest
+  ): Promise<ApiResponse<GenerateMonthlyInvoicesResult>> {
+    const response = await apiClient.post<ApiResponse<GenerateMonthlyInvoicesResult>>(
+      "/invoices/generate-monthly",
+      payload
+    );
+    return response.data;
+  },
+
+  async addExtraFee(
+    invoiceId: string,
+    payload: UpsertInvoiceExtraFeeRequest
+  ): Promise<ApiResponse<InvoiceExtraFeesMutationResponse>> {
+    const response = await apiClient.post<ApiResponse<InvoiceExtraFeesMutationResponse>>(
+      `/invoices/${invoiceId}/extra-fees`,
+      payload
+    );
+    return response.data;
+  },
+
+  async updateExtraFee(
+    invoiceId: string,
+    feeId: string,
+    payload: UpsertInvoiceExtraFeeRequest
+  ): Promise<ApiResponse<InvoiceExtraFeesMutationResponse>> {
+    const response = await apiClient.put<ApiResponse<InvoiceExtraFeesMutationResponse>>(
+      `/invoices/${invoiceId}/extra-fees/${feeId}`,
+      payload
+    );
+    return response.data;
+  },
+
+  async deleteExtraFee(
+    invoiceId: string,
+    feeId: string
+  ): Promise<ApiResponse<InvoiceExtraFeesMutationResponse>> {
+    const response = await apiClient.delete<ApiResponse<InvoiceExtraFeesMutationResponse>>(
+      `/invoices/${invoiceId}/extra-fees/${feeId}`
+    );
+    return response.data;
+  },
+
+  async send(invoiceId: string): Promise<ApiResponse<SendInvoiceResponse>> {
+    const response = await apiClient.post<ApiResponse<SendInvoiceResponse>>(
+      `/invoices/${invoiceId}/send`,
+      {}
+    );
+    return response.data;
+  },
+
+  async sendBatch(
+    payload: SendInvoicesBatchRequest
+  ): Promise<ApiResponse<SendInvoicesBatchResponse>> {
+    const response = await apiClient.post<ApiResponse<SendInvoicesBatchResponse>>(
+      "/invoices/send-batch",
+      payload
+    );
+    return response.data;
+  },
+
+  async getQr(invoiceId: string): Promise<ApiResponse<InvoiceQrPayment>> {
+    const response = await apiClient.get<ApiResponse<InvoiceQrPayment>>(
+      `/invoices/${invoiceId}/qr`
+    );
+    return response.data;
+  },
+
+  async markCashPaid(
+    invoiceId: string,
+    payload?: MarkCashPaidRequest
+  ): Promise<ApiResponse<MarkCashPaidResponse>> {
+    const response = await apiClient.post<ApiResponse<MarkCashPaidResponse>>(
+      `/invoices/${invoiceId}/mark-cash-paid`,
+      payload ?? {}
+    );
+    return response.data;
+  },
+
+  async getOverdue(buildingId?: string): Promise<ApiResponse<OverdueInvoiceSummary[]>> {
+    const cleanParams: Record<string, string> = {};
+    if (buildingId) cleanParams.buildingId = buildingId;
+
+    const response = await apiClient.get<ApiResponse<OverdueInvoiceSummary[]>>(
+      "/invoices/overdue",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async runOverdueCheck(): Promise<ApiResponse<ProcessOverdueInvoicesResult>> {
+    const response = await apiClient.post<ApiResponse<ProcessOverdueInvoicesResult>>(
+      "/invoices/run-overdue-check",
+      {}
+    );
+    return response.data;
+  },
+
+  async getPdfBlob(invoiceId: string): Promise<Blob> {
+    const response = await apiClient.get<Blob>(`/invoices/${invoiceId}/pdf`, {
+      responseType: "blob",
+      timeout: 30000,
+    });
     return response.data;
   },
 };

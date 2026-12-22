@@ -14,6 +14,7 @@ public interface IApplicationDbContext
     DbSet<Contract> Contracts { get; }
     DbSet<ContractMember> ContractMembers { get; }
     DbSet<ElectricityReading> ElectricityReadings { get; }
+    DbSet<UtilityPriceSetting> UtilityPriceSettings { get; }
     DbSet<Invoice> Invoices { get; }
     DbSet<InvoiceExtraFee> InvoiceExtraFees { get; }
     DbSet<PaymentTransaction> PaymentTransactions { get; }

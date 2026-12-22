@@ -66,6 +66,7 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<Contract> Contracts => Set<Contract>();
     public DbSet<ContractMember> ContractMembers => Set<ContractMember>();
     public DbSet<ElectricityReading> ElectricityReadings => Set<ElectricityReading>();
+    public DbSet<UtilityPriceSetting> UtilityPriceSettings => Set<UtilityPriceSetting>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InvoiceExtraFee> InvoiceExtraFees => Set<InvoiceExtraFee>();
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
