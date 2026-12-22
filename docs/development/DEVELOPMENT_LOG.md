@@ -2257,3 +2257,35 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên giao diện.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-042.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 43:** Luồng thanh toán VietQR động & thu tiền mặt (`FR-25`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 43 (Webhook Đối soát Thanh toán Tự động SePay `POST /api/webhooks/sepay` — xác thực `Apikey` hằng thời gian, chống trùng `ExternalTransactionId`, bóc tách mã `HD\d{6}[A-Z0-9]+` — `FR-26`, `CR-01`)**.
+
+
+---
+
+## [DAY-043] - 2027-01-01: Webhook Đối soát Thanh toán Tự động SePay (POST /api/webhooks/sepay), Xác thực Apikey Hằng thời gian & Lịch sử Giao dịch (FR-26, CR-01, NFR-11)
+
+- **Daily Plan:** [DAY-043.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-043.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 43)*
+- **Thực hiện:**
+  1. **Tầng Application cho SePay Webhook & Mở rộng Chi tiết Hóa đơn (`FR-26`, `CR-01`):**
+     - Tạo mới [SePayWebhookDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Payments/DTOs/SePayWebhookDtos.cs) (`SePayWebhookPayloadDto`, `SePayWebhookResultDto`) và [ISePayWebhookService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Payments/Interfaces/ISePayWebhookService.cs) (`VerifyWebhookApiKey`, `ExtractInvoiceCode`, `ProcessWebhookAsync`).
+     - Mở rộng [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs) bổ sung `InvoicePaymentTransactionItemDto` và thuộc tính `PaymentTransactions` trên `InvoiceDetailDto`.
+  2. **Backend Dịch vụ Đối soát Idempotent & Endpoint `POST /api/webhooks/sepay` (`FR-26`, `CR-01`, `NFR-11`):**
+     - Tạo mới [SePayWebhookService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/SePayWebhookService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - Xác thực `Authorization: Apikey <SEPAY_WEBHOOK_SECRET>` bằng so sánh hằng thời gian `CryptographicOperations.FixedTimeEquals` (chặn thiếu Header, sai tiền tố, sai khóa và giá trị placeholder `YOUR_SEPAY_WEBHOOK_SECRET`).
+       - Quét bóc tách mã hóa đơn `HD\d{6}[A-Z0-9]+` theo thứ tự ưu tiên `code` $\rightarrow$ `content` $\rightarrow$ `description`.
+       - Xử lý trọn bộ 4 nhánh đối soát Idempotent: bỏ qua `transferType != "in"` (`Ignored = true`), chống trùng tuyệt đối qua `ExternalTransactionId` (`Duplicate = true`), gửi `Notification` cảnh báo cho `OWNER` khi không khớp mã / chuyển thiếu tiền / hóa đơn không thể thu (`DRAFT`/`PAID`/`CANCELLED`), và chuyển nguyên tử `SENT`/`OVERDUE -> PAID` (`SEPAY_VIETQR`, lưu `PaymentTransactions` kèm `GatewayResponsePayload` dạng `jsonb`, ghi `AuditLogs` `PerformedByUserId = null`, tạo `Notifications` cho cả Khách thuê và Chủ nhà, gửi Email biên lai chịu lỗi độc lập).
+     - Tạo mới [WebhooksController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/WebhooksController.cs) (`[AllowAnonymous]`, `POST /api/webhooks/sepay` trả `401 Unauthorized` khi `Apikey` không hợp lệ và `200 OK` đúng hợp đồng SePay).
+     - Mở rộng [InvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs) nạp `.Include(i => i.PaymentTransactions)` trong `GetInvoiceByIdAsync`.
+  3. **Frontend Lịch sử Giao dịch trên `/invoices` & `/my-invoices` (`NFR-08`, `.agent/rules/clean-ui-copy.md`):**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) bổ sung `InvoicePaymentTransactionItem` và trường `paymentTransactions` trên `InvoiceDetail`.
+     - Nâng cấp [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) và [my-invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-invoices/page.tsx) hiển thị khối **Lịch sử giao dịch** (Phương thức thanh toán, Mã giao dịch, Thời gian, Số tiền VNĐ) trong Dialog Chi tiết Hóa đơn.
+  4. **Bộ Kiểm thử Tự động [SePayWebhookTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Payments/SePayWebhookTests.cs) (`+12` lượt kiểm thử):**
+     - Kiểm chứng `VerifyWebhookApiKey` hằng thời gian, HTTP `401`/`200` của `WebhooksController`, khớp hóa đơn `SENT` qua `code` và `OVERDUE` qua `content`, chống trùng Idempotent `ExternalTransactionId`, bỏ qua `transferType = "out"`, cảnh báo `OWNER` khi thiếu tiền / không khớp mã / chuyển lặp vào hóa đơn `PAID`, nhận dư tiền, chịu lỗi Email biên lai, `AuditLogs` `PerformedByUserId = null` và `InvoiceService.GetInvoiceByIdAsync` trả `PaymentTransactions`.
+     - Đồng bộ `FR-26` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 240, Passed: 240, Failed: 0` — gồm `228` test cũ + `12` lượt kiểm thử Ngày 43).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 11.3s`, `Finished TypeScript in 16.2s`, `22/22` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên giao diện.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-043.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 44:** Luồng đối soát tự động SePay Webhook (`FR-26`, `CR-01`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 44 (Cronjob Tự động Chuyển Quá hạn `OVERDUE` sau 23:59 ngày 05 & Nhắc nợ tự động — `FR-27`, `FR-28`, `BR-08`, `BR-09`)**.

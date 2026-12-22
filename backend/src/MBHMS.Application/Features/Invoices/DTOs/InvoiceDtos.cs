@@ -124,6 +124,16 @@ public sealed record InvoiceExtraFeeItemDto
     public DateTimeOffset CreatedAt { get; init; }
 }
 
+public sealed record InvoicePaymentTransactionItemDto
+{
+    public Guid Id { get; init; }
+    public string ExternalTransactionId { get; init; } = string.Empty;
+    public decimal Amount { get; init; }
+    public string PaymentMethod { get; init; } = string.Empty;
+    public DateTimeOffset TransactionDate { get; init; }
+    public DateTimeOffset CreatedAt { get; init; }
+}
+
 public sealed record InvoiceDetailDto
 {
     public Guid Id { get; init; }
@@ -137,6 +147,8 @@ public sealed record InvoiceDetailDto
     public InvoiceTenantBriefDto RepresentativeTenant { get; init; } = new();
     public InvoiceLineItemsDto LineItems { get; init; } = new();
     public IReadOnlyList<InvoiceExtraFeeItemDto> ExtraFees { get; init; } = Array.Empty<InvoiceExtraFeeItemDto>();
+    public IReadOnlyList<InvoicePaymentTransactionItemDto> PaymentTransactions { get; init; } =
+        Array.Empty<InvoicePaymentTransactionItemDto>();
     public decimal TotalAmount { get; init; }
     public string? PaymentMethod { get; init; }
     public DateTimeOffset? PaidAt { get; init; }

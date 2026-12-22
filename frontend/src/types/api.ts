@@ -864,6 +864,15 @@ export interface InvoiceExtraFeeItem {
   createdAt: string;
 }
 
+export interface InvoicePaymentTransactionItem {
+  id: string;
+  externalTransactionId: string;
+  amount: number;
+  paymentMethod: PaymentMethodCode;
+  transactionDate: string;
+  createdAt: string;
+}
+
 export interface InvoiceDetail {
   id: string;
   invoiceCode: string;
@@ -876,6 +885,7 @@ export interface InvoiceDetail {
   representativeTenant: InvoiceTenantBrief;
   lineItems: InvoiceLineItems;
   extraFees: InvoiceExtraFeeItem[];
+  paymentTransactions: InvoicePaymentTransactionItem[];
   totalAmount: number;
   paymentMethod: PaymentMethodCode | null;
   paidAt: string | null;

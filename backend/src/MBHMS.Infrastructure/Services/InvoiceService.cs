@@ -409,6 +409,7 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.Contract)
                 .ThenInclude(c => c.RepresentativeTenant)
             .Include(i => i.ExtraFees)
+            .Include(i => i.PaymentTransactions)
             .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted, cancellationToken);
 
         if (invoice is null)
@@ -501,6 +502,18 @@ public class InvoiceService : IInvoiceService
                     Amount = ef.Amount,
                     Description = ef.Description,
                     CreatedAt = ef.CreatedAt
+                })
+                .ToList(),
+            PaymentTransactions = invoice.PaymentTransactions
+                .OrderBy(pt => pt.TransactionDate)
+                .Select(pt => new InvoicePaymentTransactionItemDto
+                {
+                    Id = pt.Id,
+                    ExternalTransactionId = pt.ExternalTransactionId,
+                    Amount = pt.Amount,
+                    PaymentMethod = FormatPaymentMethod(pt.PaymentMethod) ?? "CASH",
+                    TransactionDate = pt.TransactionDate,
+                    CreatedAt = pt.CreatedAt
                 })
                 .ToList(),
             TotalAmount = invoice.TotalAmount,

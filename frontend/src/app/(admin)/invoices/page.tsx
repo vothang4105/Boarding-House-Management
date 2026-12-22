@@ -1486,6 +1486,29 @@ function InvoicesContent() {
                 )
               )}
 
+              {selectedDetail.paymentTransactions?.length > 0 && (
+                <div className="rounded-xl border border-border p-3.5 space-y-2 text-xs tabular-nums">
+                  <div className="font-semibold text-foreground">Lịch sử giao dịch</div>
+                  <div className="divide-y divide-border">
+                    {selectedDetail.paymentTransactions.map((tx) => (
+                      <div key={tx.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-foreground">
+                            {getPaymentMethodLabel(tx.paymentMethod)}
+                          </div>
+                          <div className="text-muted-foreground font-mono break-all">
+                            {tx.externalTransactionId} · {formatDateTimeVN(tx.transactionDate)}
+                          </div>
+                        </div>
+                        <span className="font-bold text-emerald-600 shrink-0">
+                          {formatVND(tx.amount)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {(selectedDetail.status === "SENT" || selectedDetail.status === "OVERDUE") && (
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                   <Button
