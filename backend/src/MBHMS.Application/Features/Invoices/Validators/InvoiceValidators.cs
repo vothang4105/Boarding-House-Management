@@ -51,3 +51,14 @@ public class SendInvoicesBatchRequestValidator : AbstractValidator<SendInvoicesB
             .WithMessage("Kỳ hóa đơn phải đúng định dạng YYYY-MM.");
     }
 }
+
+public class MarkCashPaidRequestValidator : AbstractValidator<MarkCashPaidRequestDto>
+{
+    public MarkCashPaidRequestValidator()
+    {
+        RuleFor(x => x.Note)
+            .MaximumLength(500)
+            .When(x => !string.IsNullOrEmpty(x.Note))
+            .WithMessage("Ghi chú thu tiền mặt không được vượt quá 500 ký tự.");
+    }
+}

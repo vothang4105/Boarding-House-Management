@@ -10,11 +10,13 @@ import {
   Clock,
   Eye,
   Loader2,
+  QrCode,
   Receipt,
   RefreshCw,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { InvoiceQrPaymentModal } from "@/components/invoices/InvoiceQrPaymentModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -70,6 +72,14 @@ function TenantInvoicesContent() {
   const [detailOpen, setDetailOpen] = React.useState(false);
   const [detailLoading, setDetailLoading] = React.useState(false);
   const [selectedDetail, setSelectedDetail] = React.useState<InvoiceDetail | null>(null);
+
+  const [qrInvoiceId, setQrInvoiceId] = React.useState<string | null>(null);
+  const [qrOpen, setQrOpen] = React.useState(false);
+
+  const handleOpenQr = (invoiceId: string) => {
+    setQrInvoiceId(invoiceId);
+    setQrOpen(true);
+  };
 
   const loadInvoices = React.useCallback(async () => {
     setLoading(true);
@@ -261,16 +271,29 @@ function TenantInvoicesContent() {
                             <Badge variant={badgeMeta.variant}>{badgeMeta.label}</Badge>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => void handleOpenDetail(inv.id)}
-                              className="h-8 gap-1 text-xs"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                              Chi tiết
-                            </Button>
+                            <div className="flex items-center justify-end gap-1.5">
+                              {(inv.status === "SENT" || inv.status === "OVERDUE") && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => handleOpenQr(inv.id)}
+                                  className="h-8 gap-1 text-xs"
+                                >
+                                  <QrCode className="h-3.5 w-3.5" />
+                                  Thanh toán VietQR
+                                </Button>
+                              )}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void handleOpenDetail(inv.id)}
+                                className="h-8 gap-1 text-xs"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                                Chi tiết
+                              </Button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -321,15 +344,27 @@ function TenantInvoicesContent() {
                       </div>
                     </div>
 
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => void handleOpenDetail(inv.id)}
-                      className="w-full min-h-[42px] gap-1.5 text-xs"
-                    >
-                      <Eye className="h-4 w-4" />
-                      Xem chi tiết hóa đơn
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {(inv.status === "SENT" || inv.status === "OVERDUE") && (
+                        <Button
+                          type="button"
+                          onClick={() => handleOpenQr(inv.id)}
+                          className="flex-1 min-h-[42px] gap-1.5 text-xs"
+                        >
+                          <QrCode className="h-4 w-4" />
+                          Thanh toán VietQR
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => void handleOpenDetail(inv.id)}
+                        className="flex-1 min-h-[42px] gap-1.5 text-xs"
+                      >
+                        <Eye className="h-4 w-4" />
+                        Chi tiết
+                      </Button>
+                    </div>
                   </div>
                 );
               })}
@@ -547,10 +582,32 @@ function TenantInvoicesContent() {
                   </div>
                 </div>
               )}
+              {(selectedDetail.status === "SENT" || selectedDetail.status === "OVERDUE") && (
+                <div className="flex justify-end pt-1">
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setDetailOpen(false);
+                      handleOpenQr(selectedDetail.id);
+                    }}
+                    className="min-h-[42px] gap-1.5"
+                  >
+                    <QrCode className="h-4 w-4" />
+                    Thanh toán VietQR
+                  </Button>
+                </div>
+              )}
             </div>
           ) : null}
         </DialogContent>
       </Dialog>
+
+      <InvoiceQrPaymentModal
+        invoiceId={qrInvoiceId}
+        open={qrOpen}
+        onOpenChange={setQrOpen}
+        onPaid={() => void loadInvoices()}
+      />
     </AppShell>
   );
 }

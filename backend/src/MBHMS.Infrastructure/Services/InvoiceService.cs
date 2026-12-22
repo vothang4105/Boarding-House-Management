@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using FluentValidation;
 using MBHMS.Application.Common.Interfaces;
 using MBHMS.Application.Common.Models;
@@ -32,6 +33,7 @@ public class InvoiceService : IInvoiceService
     private readonly IValidator<GenerateMonthlyInvoicesRequestDto> _generateValidator;
     private readonly IValidator<UpsertInvoiceExtraFeeRequestDto> _extraFeeValidator;
     private readonly IValidator<SendInvoicesBatchRequestDto> _sendBatchValidator;
+    private readonly IValidator<MarkCashPaidRequestDto> _markCashPaidValidator;
 
     public InvoiceService(
         IApplicationDbContext dbContext,
@@ -43,7 +45,8 @@ public class InvoiceService : IInvoiceService
         ILogger<InvoiceService> logger,
         IValidator<GenerateMonthlyInvoicesRequestDto> generateValidator,
         IValidator<UpsertInvoiceExtraFeeRequestDto> extraFeeValidator,
-        IValidator<SendInvoicesBatchRequestDto> sendBatchValidator)
+        IValidator<SendInvoicesBatchRequestDto> sendBatchValidator,
+        IValidator<MarkCashPaidRequestDto> markCashPaidValidator)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
@@ -55,6 +58,7 @@ public class InvoiceService : IInvoiceService
         _generateValidator = generateValidator;
         _extraFeeValidator = extraFeeValidator;
         _sendBatchValidator = sendBatchValidator;
+        _markCashPaidValidator = markCashPaidValidator;
     }
 
     public async Task<GenerateMonthlyInvoicesResultDto> GenerateMonthlyInvoicesAsync(
@@ -838,6 +842,273 @@ public class InvoiceService : IInvoiceService
             EmailsFailedOrSkipped = emailsFailedOrSkipped,
             SentInvoiceCodes = draftInvoices.Select(i => i.InvoiceCode).ToList()
         };
+    }
+
+    public async Task<InvoiceQrPaymentDto> GetInvoiceQrAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken = default)
+    {
+        var invoice = await _dbContext.Invoices
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(i => i.Room)
+                .ThenInclude(r => r.Building)
+            .Include(i => i.Contract)
+                .ThenInclude(c => c.RepresentativeTenant)
+            .FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted, cancellationToken);
+
+        if (invoice is null)
+        {
+            throw new NotFoundException("Hóa đơn", invoiceId);
+        }
+
+        if (_currentUserService.IsManager)
+        {
+            if (invoice.Room.Building.ManagerId != _currentUserService.UserId)
+            {
+                throw new ForbiddenAccessException("Bạn không có quyền xem mã thanh toán của dãy trọ khác.");
+            }
+        }
+        else if (_currentUserService.IsTenant)
+        {
+            if (invoice.Contract.RepresentativeTenant.UserId != _currentUserService.UserId)
+            {
+                throw new ForbiddenAccessException("Bạn không có quyền xem mã thanh toán của phòng khác.");
+            }
+
+            if (invoice.Status == InvoiceStatus.Draft)
+            {
+                throw new NotFoundException("Hóa đơn", invoiceId);
+            }
+        }
+        else if (!_currentUserService.IsOwner)
+        {
+            throw new ForbiddenAccessException("Bạn không có quyền truy cập mã thanh toán này.");
+        }
+
+        if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled)
+        {
+            throw new BusinessRuleException(
+                "FR-25",
+                "Chỉ có thể tạo mã thanh toán VietQR cho hóa đơn đã phát hành.");
+        }
+
+        var bankCode = (_configuration["SePay:BankCode"] ?? "MBBank").Trim();
+        var bankName = (_configuration["SePay:BankName"] ?? "Ngân hàng TMCP Quân Đội").Trim();
+        var accountNumber = (_configuration["SePay:AccountNumber"] ?? "0987654321").Trim();
+        var accountHolder = (_configuration["SePay:AccountHolder"] ?? "NGUYEN THI LAN").Trim();
+        var qrBaseUrl = (_configuration["SePay:QrBaseUrl"] ?? "https://qr.sepay.vn/img").Trim().TrimEnd('?');
+        var qrTemplate = (_configuration["SePay:QrTemplate"] ?? "compact").Trim();
+
+        var integerAmount = (long)Math.Round(invoice.TotalAmount, 0, MidpointRounding.AwayFromZero);
+        var transferContent = invoice.InvoiceCode;
+        var qrImageUrl =
+            $"{qrBaseUrl}?acc={Uri.EscapeDataString(accountNumber)}&bank={Uri.EscapeDataString(bankCode)}&amount={integerAmount}&des={Uri.EscapeDataString(transferContent)}&template={Uri.EscapeDataString(qrTemplate)}";
+
+        return new InvoiceQrPaymentDto
+        {
+            InvoiceId = invoice.Id,
+            InvoiceCode = invoice.InvoiceCode,
+            Status = FormatStatus(invoice.Status),
+            TotalAmount = invoice.TotalAmount,
+            BankCode = bankCode,
+            BankName = bankName,
+            AccountNumber = accountNumber,
+            AccountHolder = accountHolder,
+            TransferContent = transferContent,
+            QrImageUrl = qrImageUrl,
+            PaidAt = invoice.PaidAt
+        };
+    }
+
+    public async Task<MarkCashPaidResponseDto> MarkCashPaidAsync(
+        Guid invoiceId,
+        MarkCashPaidRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUserService.IsOwner && !_currentUserService.IsManager)
+        {
+            throw new ForbiddenAccessException("Chỉ Chủ nhà hoặc Quản lý dãy mới có quyền xác nhận thu tiền mặt.");
+        }
+
+        var normalizedNote = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        var normalizedRequest = new MarkCashPaidRequestDto { Note = normalizedNote };
+        var validationResult = await _markCashPaidValidator.ValidateAsync(normalizedRequest, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
+            throw new ValidationException(errors);
+        }
+
+        var invoice = await _dbContext.Invoices
+            .IgnoreQueryFilters()
+            .Include(i => i.Room)
+                .ThenInclude(r => r.Building)
+            .Include(i => i.Contract)
+                .ThenInclude(c => c.RepresentativeTenant)
+                    .ThenInclude(t => t.User)
+            .FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted, cancellationToken);
+
+        if (invoice is null)
+        {
+            throw new NotFoundException("Hóa đơn", invoiceId);
+        }
+
+        if (_currentUserService.IsManager && invoice.Room.Building.ManagerId != _currentUserService.UserId)
+        {
+            throw new ForbiddenAccessException("Bạn không có quyền xác nhận thu tiền cho dãy trọ khác.");
+        }
+
+        if (invoice.Status == InvoiceStatus.Paid)
+        {
+            throw new BusinessRuleException("FR-25", "Hóa đơn này đã được thanh toán trước đó.");
+        }
+
+        if (invoice.Status is not (InvoiceStatus.Sent or InvoiceStatus.Overdue))
+        {
+            throw new BusinessRuleException(
+                "FR-25",
+                "Chỉ có thể xác nhận thu tiền mặt cho hóa đơn đã phát hành hoặc quá hạn.");
+        }
+
+        var now = _dateTimeProvider.NowOffset;
+        var externalTxId = $"CASH-{invoice.InvoiceCode}-{now:yyyyMMddHHmmssfff}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+
+        var payloadJson = JsonSerializer.Serialize(new
+        {
+            paymentMethod = "CASH",
+            recordedByUserId = _currentUserService.UserId,
+            recordedByEmail = _currentUserService.Email,
+            note = normalizedNote
+        });
+
+        var transaction = new PaymentTransaction
+        {
+            Id = Guid.CreateVersion7(),
+            InvoiceId = invoice.Id,
+            ExternalTransactionId = externalTxId,
+            Amount = invoice.TotalAmount,
+            PaymentMethod = PaymentMethod.Cash,
+            TransactionDate = now,
+            GatewayResponsePayload = payloadJson,
+            CreatedAt = now
+        };
+
+        await _dbContext.PaymentTransactions.AddAsync(transaction, cancellationToken);
+
+        invoice.Status = InvoiceStatus.Paid;
+        invoice.PaymentMethod = PaymentMethod.Cash;
+        invoice.PaidAt = now;
+
+        var notificationCreated = false;
+        var tenant = invoice.Contract.RepresentativeTenant;
+        if (tenant.UserId.HasValue && (tenant.User is null || !tenant.User.IsDeleted))
+        {
+            var totalFormatted = FormatVnd(invoice.TotalAmount);
+            await _dbContext.Notifications.AddAsync(new Notification
+            {
+                Id = Guid.CreateVersion7(),
+                UserId = tenant.UserId.Value,
+                Title = $"Đã thanh toán hóa đơn {invoice.InvoiceCode}",
+                Content = $"Hệ thống đã xác nhận thanh toán tiền mặt {totalFormatted} cho Phòng {invoice.Room.RoomNumber}.",
+                Type = NotificationType.Invoice,
+                IsRead = false,
+                CreatedAt = now
+            }, cancellationToken);
+            notificationCreated = true;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var (emailSent, emailWarning) = await TrySendPaymentReceiptEmailAsync(
+            invoice,
+            paymentMethodLabel: "Tiền mặt",
+            paidAt: now,
+            note: normalizedNote,
+            cancellationToken: cancellationToken);
+
+        return new MarkCashPaidResponseDto
+        {
+            InvoiceId = invoice.Id,
+            InvoiceCode = invoice.InvoiceCode,
+            Status = FormatStatus(invoice.Status),
+            PaymentMethod = "CASH",
+            TotalAmount = invoice.TotalAmount,
+            PaidAt = now,
+            TransactionId = transaction.Id,
+            ExternalTransactionId = externalTxId,
+            NotificationCreated = notificationCreated,
+            EmailSent = emailSent,
+            EmailWarning = emailWarning
+        };
+    }
+
+    private async Task<(bool EmailSent, string? Warning)> TrySendPaymentReceiptEmailAsync(
+        Invoice invoice,
+        string paymentMethodLabel,
+        DateTimeOffset paidAt,
+        string? note,
+        CancellationToken cancellationToken)
+    {
+        var tenant = invoice.Contract.RepresentativeTenant;
+        var recipientEmail = !string.IsNullOrWhiteSpace(tenant.User?.Email)
+            ? tenant.User.Email.Trim()
+            : tenant.Email?.Trim();
+
+        if (string.IsNullOrWhiteSpace(recipientEmail))
+        {
+            return (false, "Khách thuê chưa có địa chỉ email để gửi biên lai.");
+        }
+
+        var frontendUrl = (_configuration["Frontend:BaseUrl"]
+            ?? _configuration["FrontendUrl"]
+            ?? "http://localhost:3000").TrimEnd('/');
+        var actionUrl = $"{frontendUrl}/my-invoices";
+
+        var (subject, htmlBody) = EmailTemplateBuilder.BuildPaymentReceiptEmail(
+            recipientName: tenant.FullName,
+            invoiceCode: invoice.InvoiceCode,
+            billingMonth: invoice.BillingMonth,
+            roomNumber: invoice.Room.RoomNumber,
+            buildingName: invoice.Room.Building.Name,
+            totalAmount: invoice.TotalAmount,
+            paymentMethodLabel: paymentMethodLabel,
+            paidAt: paidAt,
+            note: note,
+            actionUrl: actionUrl);
+
+        try
+        {
+            await _emailService.SendEmailAsync(
+                recipientEmail,
+                subject,
+                htmlBody,
+                isHtml: true,
+                cancellationToken: cancellationToken);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Không thể gửi email biên lai hóa đơn {InvoiceCode} tới {RecipientEmail}. Trạng thái PAID vẫn được bảo toàn.",
+                invoice.InvoiceCode,
+                recipientEmail);
+            return (false, "Đã xác nhận thanh toán nhưng gửi email biên lai thất bại.");
+        }
+    }
+
+    private static string FormatVnd(decimal amount)
+    {
+        return string.Format(
+            CultureInfo.InvariantCulture,
+            "{0:N0}",
+            Math.Round(amount, 0, MidpointRounding.AwayFromZero))
+            .Replace(",", ".") + "₫";
     }
 
     private Notification BuildInvoiceNotification(Invoice invoice, Guid recipientUserId)

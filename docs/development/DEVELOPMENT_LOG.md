@@ -2225,3 +2225,35 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên `/invoices`, `/my-invoices` và `/portal`.
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-041.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 42:** Luồng phát hành hóa đơn (`FR-24`) và cổng hóa đơn khách thuê đã hoàn chỉnh, sẵn sàng bước sang **Ngày 42 (Thanh toán SePay VietQR động `GET /api/invoices/{id}/qr` & Xác nhận Thu tiền mặt `POST /api/invoices/{id}/mark-cash-paid` — `FR-25`, `CR-01`)**.
+
+
+
+---
+
+## [DAY-042] - 2026-12-31: Thanh toán SePay VietQR Động (GET /qr), Xác nhận Thu Tiền mặt (mark-cash-paid) & Biên lai Thanh toán (FR-25, CR-01, BR-14, NFR-07, NFR-11)
+
+- **Daily Plan:** [DAY-042.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-042.md)
+- **Branch:** `feat/sprint2-utilities-billing` *(chờ người dùng kiểm duyệt để commit Ngày 42)*
+- **Thực hiện:**
+  1. **Cấu hình `SePay`, Tầng Application & Mẫu Email Biên lai (`FR-25`, `CR-01`, `NFR-12`):**
+     - Bổ sung `BankName` & `AccountHolder` mẫu (không chứa credentials thật) vào [appsettings.json](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/appsettings.json).
+     - Mở rộng [InvoiceDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/DTOs/InvoiceDtos.cs), [IInvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Interfaces/IInvoiceService.cs) và [InvoiceValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Invoices/Validators/InvoiceValidators.cs) (`InvoiceQrPaymentDto`, `MarkCashPaidRequestDto`, `MarkCashPaidResponseDto`, `MarkCashPaidRequestValidator`).
+     - Bổ sung `BuildPaymentReceiptEmail` vào [EmailTemplateBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailTemplateBuilder.cs) (Email HTML tiếng Việt biên lai thanh toán).
+  2. **Backend API VietQR & Thu tiền mặt (`GET /api/invoices/{id}/qr` & `POST /api/invoices/{id}/mark-cash-paid`):**
+     - Mở rộng [InvoiceService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs) và [InvoicesController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/InvoicesController.cs):
+       - `GET /api/invoices/{id}/qr`: sinh URL ảnh mã VietQR động của SePay (`acc`, `bank`, `amount`, `des = InvoiceCode`, `template`), chặn `400` cho `DRAFT`/`CANCELLED` và khóa phân quyền chặt `Owner` / `Manager` (`BR-14`) / `Tenant` chính chủ (`404` nếu `DRAFT`, `403` phòng khác).
+       - `POST /api/invoices/{id}/mark-cash-paid` (`OwnerOrManager`): chỉ chấp nhận `SENT`/`OVERDUE`, lưu nguyên tử `PaymentTransactions` (`CASH`, `ExternalTransactionId` duy nhất, `GatewayResponsePayload` JSON), chuyển `Invoice -> PAID`, tạo `Notifications` In-app, ghi `AuditLogs` `UPDATE` (`NFR-11`) và gửi Email biên lai chịu lỗi độc lập.
+  3. **Frontend `InvoiceQrPaymentModal` ($\le 3$ chạm `NFR-07`) & Luồng Thu tiền mặt:**
+     - Đồng bộ [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts) (`invoicesApi.getQr`, `invoicesApi.markCashPaid`).
+     - Xây dựng component dùng chung [InvoiceQrPaymentModal.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/invoices/InvoiceQrPaymentModal.tsx): hiển thị mã QR SePay, thông tin ngân hàng, nút **Sao chép** 1 chạm STK & nội dung chuyển khoản `HD...`, tự kiểm tra trạng thái thanh toán mỗi `6` giây và tự chuyển sang trạng thái **Đã thanh toán thành công**.
+     - Nâng cấp [invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/invoices/page.tsx) (nút **Mã QR**, nút & Dialog **Xác nhận thu tiền mặt** trên bảng/thẻ/chi tiết), [my-invoices/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-invoices/page.tsx) và [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx) (1 chạm mở **Thanh toán VietQR** trực tiếp từ Banner/Thẻ hóa đơn).
+  4. **Bộ Kiểm thử Tự động [InvoicePaymentTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Invoices/InvoicePaymentTests.cs) (`+12` lượt kiểm thử) & cập nhật 3 tệp test hóa đơn hiện có:**
+     - Kiểm chứng URL SePay VietQR & metadata, chặn `DRAFT`/`CANCELLED`, phân quyền 3 vai trò (`BR-14`/`NFR-05`), thu tiền mặt từ `SENT`/`OVERDUE`, xác minh `PaymentTransactions` JSON/`Notifications`/`AuditLogs`/Email biên lai, chịu lỗi Email độc lập, chặn thu tiền lặp, giới hạn độ dài `Note` và `BuildPaymentReceiptEmail`.
+     - Đồng bộ `FR-25` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -p:UseSharedCompilation=false -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total tests: 228, Passed: 228, Failed: 0` — gồm `216` test cũ + `12` lượt kiểm thử Ngày 42).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 6.7s`, `Finished TypeScript in 10.1s`, `22/22` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: `0` vi phạm trên giao diện.
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-042.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 43:** Luồng thanh toán VietQR động & thu tiền mặt (`FR-25`) đã hoàn chỉnh, sẵn sàng bước sang **Ngày 43 (Webhook Đối soát Thanh toán Tự động SePay `POST /api/webhooks/sepay` — xác thực `Apikey` hằng thời gian, chống trùng `ExternalTransactionId`, bóc tách mã `HD\d{6}[A-Z0-9]+` — `FR-26`, `CR-01`)**.

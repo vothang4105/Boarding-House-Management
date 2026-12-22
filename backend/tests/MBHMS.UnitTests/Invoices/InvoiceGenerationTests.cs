@@ -78,7 +78,8 @@ public class InvoiceGenerationTests
             NullLogger<InvoiceService>.Instance,
             new GenerateMonthlyInvoicesRequestValidator(),
             new UpsertInvoiceExtraFeeRequestValidator(),
-            new SendInvoicesBatchRequestValidator());
+            new SendInvoicesBatchRequestValidator(),
+            new MarkCashPaidRequestValidator());
 
         return (priceService, invoiceService);
     }

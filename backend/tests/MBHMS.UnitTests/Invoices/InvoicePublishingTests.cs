@@ -96,7 +96,8 @@ public class InvoicePublishingTests
             NullLogger<InvoiceService>.Instance,
             new GenerateMonthlyInvoicesRequestValidator(),
             new UpsertInvoiceExtraFeeRequestValidator(),
-            new SendInvoicesBatchRequestValidator());
+            new SendInvoicesBatchRequestValidator(),
+            new MarkCashPaidRequestValidator());
     }
 
     private sealed record SeedInfo(

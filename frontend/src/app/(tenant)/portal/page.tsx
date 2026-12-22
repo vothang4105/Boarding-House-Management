@@ -11,12 +11,14 @@ import {
   FileText,
   Loader2,
   Maximize2,
+  QrCode,
   Receipt,
   Wrench,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
+import { InvoiceQrPaymentModal } from "@/components/invoices/InvoiceQrPaymentModal";
 import {
   FilePreviewModal,
   type PreviewFileItem,
@@ -52,6 +54,19 @@ export default function TenantPortalPage() {
   const [inlinePdfLoading, setInlinePdfLoading] = React.useState(false);
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [previewFiles, setPreviewFiles] = React.useState<PreviewFileItem[]>([]);
+  const [qrInvoiceId, setQrInvoiceId] = React.useState<string | null>(null);
+  const [qrOpen, setQrOpen] = React.useState(false);
+
+  const reloadInvoices = React.useCallback(async () => {
+    try {
+      const invoicesRes = await invoicesApi.list({ page: 1, pageSize: 10 });
+      if (invoicesRes.success && invoicesRes.data) {
+        setInvoices(invoicesRes.data.invoices.items);
+      }
+    } catch {
+      // Bỏ qua lỗi làm mới
+    }
+  }, []);
 
   React.useEffect(() => {
     let active = true;
@@ -173,12 +188,25 @@ export default function TenantPortalPage() {
                   </div>
                 </div>
               </div>
-              <Link href="/my-invoices" className="shrink-0">
-                <Button size="sm" className="min-h-[40px] gap-1.5 w-full sm:w-auto">
-                  <Receipt className="w-4 h-4" />
-                  Xem hóa đơn
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setQrInvoiceId(unpaidInvoices[0].id);
+                    setQrOpen(true);
+                  }}
+                  className="min-h-[40px] gap-1.5"
+                >
+                  <QrCode className="w-4 h-4" />
+                  Thanh toán VietQR
                 </Button>
-              </Link>
+                <Link href="/my-invoices">
+                  <Button size="sm" variant="outline" className="min-h-[40px] gap-1.5">
+                    <Receipt className="w-4 h-4" />
+                    Xem hóa đơn
+                  </Button>
+                </Link>
+              </div>
             </section>
           )}
 
@@ -299,10 +327,23 @@ export default function TenantPortalPage() {
                     </div>
                   </CardContent>
                 )}
-                <CardFooter className="pt-2">
+                <CardFooter className="pt-2 flex flex-wrap gap-2">
+                  {unpaidInvoices.length > 0 && (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setQrInvoiceId(unpaidInvoices[0].id);
+                        setQrOpen(true);
+                      }}
+                      className="w-full sm:w-auto gap-1.5 min-h-[42px]"
+                    >
+                      <QrCode className="w-4 h-4" />
+                      Thanh toán VietQR
+                    </Button>
+                  )}
                   <Link href="/my-invoices" className="w-full sm:w-auto">
                     <Button
-                      variant={unpaidInvoices.length > 0 ? "default" : "outline"}
+                      variant="outline"
                       className="w-full sm:w-auto gap-1.5 min-h-[42px]"
                     >
                       <Receipt className="w-4 h-4" />
@@ -402,6 +443,13 @@ export default function TenantPortalPage() {
           onOpenChange={setPreviewOpen}
           files={previewFiles}
           initialIndex={0}
+        />
+
+        <InvoiceQrPaymentModal
+          invoiceId={qrInvoiceId}
+          open={qrOpen}
+          onOpenChange={setQrOpen}
+          onPaid={() => void reloadInvoices()}
         />
       </AppShell>
     </RoleGuard>

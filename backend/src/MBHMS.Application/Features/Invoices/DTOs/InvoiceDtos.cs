@@ -185,3 +185,38 @@ public sealed record SendInvoicesBatchResponseDto
     public int EmailsFailedOrSkipped { get; init; }
     public IReadOnlyList<string> SentInvoiceCodes { get; init; } = Array.Empty<string>();
 }
+
+public sealed record InvoiceQrPaymentDto
+{
+    public Guid InvoiceId { get; init; }
+    public string InvoiceCode { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public decimal TotalAmount { get; init; }
+    public string BankCode { get; init; } = string.Empty;
+    public string BankName { get; init; } = string.Empty;
+    public string AccountNumber { get; init; } = string.Empty;
+    public string AccountHolder { get; init; } = string.Empty;
+    public string TransferContent { get; init; } = string.Empty;
+    public string QrImageUrl { get; init; } = string.Empty;
+    public DateTimeOffset? PaidAt { get; init; }
+}
+
+public sealed record MarkCashPaidRequestDto
+{
+    public string? Note { get; init; }
+}
+
+public sealed record MarkCashPaidResponseDto
+{
+    public Guid InvoiceId { get; init; }
+    public string InvoiceCode { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public string PaymentMethod { get; init; } = string.Empty;
+    public decimal TotalAmount { get; init; }
+    public DateTimeOffset PaidAt { get; init; }
+    public Guid TransactionId { get; init; }
+    public string ExternalTransactionId { get; init; } = string.Empty;
+    public bool NotificationCreated { get; init; }
+    public bool EmailSent { get; init; }
+    public string? EmailWarning { get; init; }
+}

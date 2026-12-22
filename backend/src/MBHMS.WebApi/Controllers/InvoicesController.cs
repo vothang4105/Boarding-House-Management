@@ -194,4 +194,46 @@ public class InvoicesController : BaseApiController
 
         return Ok(ApiResponse<SendInvoicesBatchResponseDto>.SuccessResult(result, message));
     }
+
+    /// <summary>
+    /// Lấy thông tin và URL ảnh mã QR động SePay VietQR cho hóa đơn (FR-25, CR-01, BR-14).
+    /// </summary>
+    [HttpGet("{id:guid}/qr")]
+    [ProducesResponseType(typeof(ApiResponse<InvoiceQrPaymentDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetInvoiceQr(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var qr = await _invoiceService.GetInvoiceQrAsync(id, cancellationToken);
+        return Ok(ApiResponse<InvoiceQrPaymentDto>.SuccessResult(
+            qr,
+            "Lấy mã thanh toán VietQR thành công."));
+    }
+
+    /// <summary>
+    /// Xác nhận thu tiền mặt trực tiếp cho hóa đơn SENT hoặc OVERDUE (FR-25, BR-14, NFR-11).
+    /// </summary>
+    [HttpPost("{id:guid}/mark-cash-paid")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<MarkCashPaidResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> MarkCashPaid(
+        Guid id,
+        [FromBody] MarkCashPaidRequestDto? request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _invoiceService.MarkCashPaidAsync(
+            id,
+            request ?? new MarkCashPaidRequestDto(),
+            cancellationToken);
+
+        return Ok(ApiResponse<MarkCashPaidResponseDto>.SuccessResult(
+            result,
+            $"Đã xác nhận thu tiền mặt cho hóa đơn {result.InvoiceCode}."));
+    }
 }

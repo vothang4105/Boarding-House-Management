@@ -6,6 +6,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  Banknote,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -16,6 +17,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  QrCode,
   Receipt,
   RefreshCw,
   Search,
@@ -26,6 +28,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { InvoiceQrPaymentModal } from "@/components/invoices/InvoiceQrPaymentModal";
 import { useAuth } from "@/providers/AuthProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -133,6 +136,18 @@ function InvoicesContent() {
   const [batchSendBuildingId, setBatchSendBuildingId] = React.useState("");
   const [sendingBatch, setSendingBatch] = React.useState(false);
   const [batchSendResult, setBatchSendResult] = React.useState<SendInvoicesBatchResponse | null>(null);
+
+  // Thanh toán VietQR & Xác nhận thu tiền mặt (FR-25)
+  const [qrInvoiceId, setQrInvoiceId] = React.useState<string | null>(null);
+  const [qrOpen, setQrOpen] = React.useState(false);
+  const [cashTarget, setCashTarget] = React.useState<{
+    id: string;
+    invoiceCode: string;
+    roomNumber: string;
+    totalAmount: number;
+  } | null>(null);
+  const [cashNote, setCashNote] = React.useState("");
+  const [markingCash, setMarkingCash] = React.useState(false);
 
   React.useEffect(() => {
     const curMonth = getCurrentMonthLocal();
@@ -461,6 +476,59 @@ function InvoicesContent() {
     }
   };
 
+  const openQrModal = (invoiceId: string) => {
+    setQrInvoiceId(invoiceId);
+    setQrOpen(true);
+  };
+
+  const openCashDialog = (target: {
+    id: string;
+    invoiceCode: string;
+    roomNumber: string;
+    totalAmount: number;
+  }) => {
+    setCashTarget(target);
+    setCashNote("");
+  };
+
+  const handleConfirmCashPayment = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!cashTarget) return;
+
+    setMarkingCash(true);
+    try {
+      const res = await invoicesApi.markCashPaid(cashTarget.id, {
+        note: cashNote.trim() || null,
+      });
+      if (res.success && res.data) {
+        const paidData = res.data;
+        toast.success(res.message || `Đã xác nhận thu tiền mặt hóa đơn ${paidData.invoiceCode}.`);
+        setSelectedDetail((prev) =>
+          prev && prev.id === paidData.invoiceId
+            ? {
+                ...prev,
+                status: paidData.status,
+                paymentMethod: paidData.paymentMethod,
+                paidAt: paidData.paidAt,
+                overdueDays: 0,
+              }
+            : prev
+        );
+        setCashTarget(null);
+        setCashNote("");
+        await loadInvoices();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể xác nhận thu tiền mặt.");
+      } else {
+        toast.error("Không thể xác nhận thu tiền mặt.");
+      }
+    } finally {
+      setMarkingCash(false);
+    }
+  };
+
   const summary = result?.summary;
   const paged = result?.invoices;
   const items = paged?.items ?? [];
@@ -727,6 +795,36 @@ function InvoicesContent() {
                                   Phát hành
                                 </Button>
                               )}
+                              {(inv.status === "SENT" || inv.status === "OVERDUE") && (
+                                <>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => openQrModal(inv.id)}
+                                    className="h-8 gap-1 text-xs"
+                                  >
+                                    <QrCode className="h-3.5 w-3.5" />
+                                    Mã QR
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={() =>
+                                      openCashDialog({
+                                        id: inv.id,
+                                        invoiceCode: inv.invoiceCode,
+                                        roomNumber: inv.roomNumber,
+                                        totalAmount: inv.totalAmount,
+                                      })
+                                    }
+                                    className="h-8 gap-1 text-xs"
+                                  >
+                                    <Banknote className="h-3.5 w-3.5" />
+                                    Thu tiền mặt
+                                  </Button>
+                                </>
+                              )}
                               <Button
                                 type="button"
                                 size="sm"
@@ -791,7 +889,7 @@ function InvoicesContent() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {inv.status === "DRAFT" && (
                         <Button
                           type="button"
@@ -806,6 +904,34 @@ function InvoicesContent() {
                           )}
                           Phát hành
                         </Button>
+                      )}
+                      {(inv.status === "SENT" || inv.status === "OVERDUE") && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => openQrModal(inv.id)}
+                            className="min-h-[42px] gap-1.5 text-xs"
+                          >
+                            <QrCode className="h-4 w-4" />
+                            Mã QR
+                          </Button>
+                          <Button
+                            type="button"
+                            onClick={() =>
+                              openCashDialog({
+                                id: inv.id,
+                                invoiceCode: inv.invoiceCode,
+                                roomNumber: inv.roomNumber,
+                                totalAmount: inv.totalAmount,
+                              })
+                            }
+                            className="flex-1 min-h-[42px] gap-1.5 text-xs"
+                          >
+                            <Banknote className="h-4 w-4" />
+                            Thu tiền mặt
+                          </Button>
+                        </>
                       )}
                       <Button
                         type="button"
@@ -1359,10 +1485,115 @@ function InvoicesContent() {
                   </div>
                 )
               )}
+
+              {(selectedDetail.status === "SENT" || selectedDetail.status === "OVERDUE") && (
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => openQrModal(selectedDetail.id)}
+                    className="min-h-[42px] gap-1.5"
+                  >
+                    <QrCode className="h-4 w-4" />
+                    Mã VietQR
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      openCashDialog({
+                        id: selectedDetail.id,
+                        invoiceCode: selectedDetail.invoiceCode,
+                        roomNumber: selectedDetail.room.roomNumber,
+                        totalAmount: selectedDetail.totalAmount,
+                      })
+                    }
+                    className="min-h-[42px] gap-1.5"
+                  >
+                    <Banknote className="h-4 w-4" />
+                    Xác nhận thu tiền mặt
+                  </Button>
+                </div>
+              )}
             </div>
           ) : null}
         </DialogContent>
       </Dialog>
+
+      {/* Dialog Xác nhận thu tiền mặt */}
+      <Dialog open={Boolean(cashTarget)} onOpenChange={(open) => !open && setCashTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Xác nhận thu tiền mặt</DialogTitle>
+            <DialogDescription className="sr-only">
+              Đánh dấu hóa đơn đã thanh toán bằng tiền mặt và gửi biên lai
+            </DialogDescription>
+          </DialogHeader>
+
+          {cashTarget && (
+            <form onSubmit={handleConfirmCashPayment} className="space-y-4">
+              <div className="rounded-xl border border-border bg-muted/25 p-3.5 space-y-1.5 text-xs tabular-nums">
+                <div className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Mã hóa đơn</span>
+                  <span className="font-mono font-bold text-foreground">
+                    {cashTarget.invoiceCode}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Phòng</span>
+                  <span className="font-semibold text-foreground">
+                    Phòng {cashTarget.roomNumber}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2 pt-1.5 border-t border-border">
+                  <span className="font-semibold text-foreground">Số tiền thu</span>
+                  <span className="text-base font-bold text-primary">
+                    {formatVND(cashTarget.totalAmount)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="cash-note" className="text-sm font-medium text-foreground">
+                  Ghi chú thu tiền
+                </label>
+                <Input
+                  id="cash-note"
+                  maxLength={500}
+                  value={cashNote}
+                  onChange={(e) => setCashNote(e.target.value)}
+                  placeholder="Thu tiền mặt trực tiếp tại phòng..."
+                />
+              </div>
+
+              <DialogFooter className="gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setCashTarget(null)}
+                  className="min-h-[42px]"
+                >
+                  Hủy
+                </Button>
+                <Button type="submit" disabled={markingCash} className="min-h-[42px] gap-1.5">
+                  {markingCash ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Banknote className="h-4 w-4" />
+                  )}
+                  Xác nhận đã thu
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <InvoiceQrPaymentModal
+        invoiceId={qrInvoiceId}
+        open={qrOpen}
+        onOpenChange={setQrOpen}
+        onPaid={() => void loadInvoices()}
+      />
 
       {/* Dialog Phát hành Hóa đơn Hàng loạt */}
       <Dialog open={batchSendDialogOpen} onOpenChange={setBatchSendDialogOpen}>

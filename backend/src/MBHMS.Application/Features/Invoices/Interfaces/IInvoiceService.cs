@@ -64,4 +64,19 @@ public interface IInvoiceService
     Task<SendInvoicesBatchResponseDto> SendInvoicesBatchAsync(
         SendInvoicesBatchRequestDto request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sinh thông tin và URL mã QR động SePay VietQR cho hóa đơn (FR-25, CR-01, BR-14).
+    /// </summary>
+    Task<InvoiceQrPaymentDto> GetInvoiceQrAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Xác nhận thu tiền mặt trực tiếp cho hóa đơn SENT/OVERDUE và ghi giao dịch thanh toán (FR-25, BR-14, NFR-11).
+    /// </summary>
+    Task<MarkCashPaidResponseDto> MarkCashPaidAsync(
+        Guid invoiceId,
+        MarkCashPaidRequestDto request,
+        CancellationToken cancellationToken = default);
 }

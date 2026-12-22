@@ -26,10 +26,13 @@ import type {
   InvoiceExtraFeesMutationResponse,
   InvoiceListQueryParams,
   InvoiceListResult,
+  InvoiceQrPayment,
   LoginRequest,
   LoginResponse,
   ManagerAccount,
   ManagerListResponse,
+  MarkCashPaidRequest,
+  MarkCashPaidResponse,
   MeterPhotoSignedUrlResponse,
   PagedResponse,
   ProvisionTenantAccountRequest,
@@ -729,6 +732,24 @@ export const invoicesApi = {
     const response = await apiClient.post<ApiResponse<SendInvoicesBatchResponse>>(
       "/invoices/send-batch",
       payload
+    );
+    return response.data;
+  },
+
+  async getQr(invoiceId: string): Promise<ApiResponse<InvoiceQrPayment>> {
+    const response = await apiClient.get<ApiResponse<InvoiceQrPayment>>(
+      `/invoices/${invoiceId}/qr`
+    );
+    return response.data;
+  },
+
+  async markCashPaid(
+    invoiceId: string,
+    payload?: MarkCashPaidRequest
+  ): Promise<ApiResponse<MarkCashPaidResponse>> {
+    const response = await apiClient.post<ApiResponse<MarkCashPaidResponse>>(
+      `/invoices/${invoiceId}/mark-cash-paid`,
+      payload ?? {}
     );
     return response.data;
   },

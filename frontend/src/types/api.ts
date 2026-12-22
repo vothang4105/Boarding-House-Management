@@ -919,3 +919,35 @@ export interface SendInvoicesBatchResponse {
   emailsFailedOrSkipped: number;
   sentInvoiceCodes: string[];
 }
+
+export interface InvoiceQrPayment {
+  invoiceId: string;
+  invoiceCode: string;
+  status: InvoiceStatusCode;
+  totalAmount: number;
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  transferContent: string;
+  qrImageUrl: string;
+  paidAt: string | null;
+}
+
+export interface MarkCashPaidRequest {
+  note?: string | null;
+}
+
+export interface MarkCashPaidResponse {
+  invoiceId: string;
+  invoiceCode: string;
+  status: InvoiceStatusCode;
+  paymentMethod: PaymentMethodCode;
+  totalAmount: number;
+  paidAt: string;
+  transactionId: string;
+  externalTransactionId: string;
+  notificationCreated: boolean;
+  emailSent: boolean;
+  emailWarning: string | null;
+}
