@@ -64,11 +64,14 @@ public static class BusinessRulesConstants
     public const int ActivationTokenExpiryHours = 24;
     public const int ResetPasswordTokenExpiryMinutes = 15;
 
-    // FR-06 / FR-07 / FR-09 / NFR-06 / NOTE-06: Giới hạn ảnh phòng, ảnh CCCD, PDF hợp đồng & Signed URL thời hạn ngắn (15 phút)
+    // FR-06 / FR-07 / FR-09 / FR-30 / NFR-06 / NOTE-06: Giới hạn ảnh phòng, ảnh CCCD, ảnh sự cố, PDF hợp đồng & Signed URL thời hạn ngắn (15 phút)
     public const int MaxRoomImagesCount = 5;
     public const long MaxRoomImageSizeBytes = 5L * 1024 * 1024;
     public const long MaxIdCardImageSizeBytes = 5L * 1024 * 1024;
     public const long MaxMeterPhotoSizeBytes = 5L * 1024 * 1024;
+    public const int MaxTicketImagesCount = 3;
+    public const long MaxTicketImageSizeBytes = 5L * 1024 * 1024;
+    public const int TicketCloseWaitDays = 3;
     public const long MaxContractPdfSizeBytes = 10L * 1024 * 1024;
     public const int DefaultSignedUrlExpirySeconds = 900;
 }

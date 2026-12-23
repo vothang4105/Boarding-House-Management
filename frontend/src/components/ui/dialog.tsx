@@ -58,10 +58,21 @@ function DialogContent({
 }: React.HTMLAttributes<HTMLDivElement>) {
   const { open, onOpenChange } = useDialog();
 
+  React.useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onOpenChange(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onOpenChange]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
@@ -73,7 +84,7 @@ function DialogContent({
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative z-50 w-full max-w-lg rounded-xl border bg-background p-6 shadow-lg duration-200 sm:rounded-lg",
+          "relative z-50 w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-xl border bg-background p-4 sm:p-6 shadow-lg duration-200 sm:rounded-lg",
           className
         )}
         {...props}
@@ -81,11 +92,12 @@ function DialogContent({
         {children}
         <button
           type="button"
+          aria-label="Đóng hộp thoại"
           onClick={() => onOpenChange(false)}
-          className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"
+          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-md opacity-75 ring-offset-background transition-opacity hover:bg-muted hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"
         >
           <X className="h-4 w-4" />
-          <span className="sr-only">Close</span>
+          <span className="sr-only">Đóng</span>
         </button>
       </div>
     </div>

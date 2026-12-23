@@ -12,12 +12,17 @@ using MBHMS.WebApi.Middlewares;
 using MBHMS.WebApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Đăng ký các tầng kiến trúc Clean Architecture & Ngữ cảnh Người dùng hiện tại (BR-14, NFR-05)
+var localUploadsRoot = Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "uploads");
+Directory.CreateDirectory(localUploadsRoot);
+builder.Configuration["Storage:LocalUploadsRoot"] = localUploadsRoot;
+
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddApplicationServices();
@@ -185,6 +190,11 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 
 app.UseCors(corsPolicyName);
 app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(localUploadsRoot),
+    RequestPath = "/uploads"
+});
 app.UseRateLimiter();
 
 app.UseAuthentication();

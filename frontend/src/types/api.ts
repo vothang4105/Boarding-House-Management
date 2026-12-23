@@ -227,12 +227,20 @@ export interface RoomDetailItem {
 
 export interface CreateRoomRequest {
   buildingId: string;
-  roomNumber: string;
+  floor?: number;
+  roomNumber?: string;
   roomType: RoomTypeCode;
   areaSquareMeters: number;
   basePrice: number;
   maxOccupants: number;
   status: RoomStatusCode;
+}
+
+export interface NextRoomCodeResponse {
+  buildingId: string;
+  buildingPrefix: string;
+  floor: number;
+  nextRoomNumber: string;
 }
 
 export interface UpdateRoomRequest {
@@ -988,3 +996,282 @@ export interface ProcessOverdueInvoicesResult {
   transitionedInvoiceCodes: string[];
   remindedInvoiceCodes: string[];
 }
+
+export type TicketSeverityCode = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+export type TicketStatusCode = "NEW" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+
+export interface TicketListQueryParams {
+  buildingId?: string;
+  status?: TicketStatusCode | "";
+  severity?: TicketSeverityCode | "";
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface TicketImageItem {
+  index: number;
+  signedUrl: string;
+  expiresInSeconds: number;
+}
+
+export interface TicketCommentItem {
+  id: string;
+  userId: string;
+  authorName: string;
+  authorRole: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface TicketSummary {
+  id: string;
+  ticketCode: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  tenantId: string;
+  tenantName: string;
+  tenantPhone: string;
+  title: string;
+  severity: TicketSeverityCode;
+  severityLabel: string;
+  status: TicketStatusCode;
+  statusLabel: string;
+  imageCount: number;
+  commentCount: number;
+  rating: number | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+}
+
+export interface TicketDetail {
+  id: string;
+  ticketCode: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  tenantId: string;
+  tenantName: string;
+  tenantPhone: string;
+  title: string;
+  description: string;
+  severity: TicketSeverityCode;
+  severityLabel: string;
+  status: TicketStatusCode;
+  statusLabel: string;
+  images: TicketImageItem[];
+  rating: number | null;
+  ratingComment: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  comments: TicketCommentItem[];
+}
+
+export interface CreateTicketPayload {
+  title: string;
+  description: string;
+  severity: TicketSeverityCode;
+  images?: File[];
+}
+
+export interface UpdateTicketStatusRequest {
+  status: TicketStatusCode;
+}
+
+export interface CreateTicketCommentRequest {
+  content: string;
+}
+
+export interface RateTicketRequest {
+  rating: number;
+  ratingComment?: string | null;
+}
+
+export type NotificationTypeCode = "INVOICE" | "TICKET" | "CONTRACT" | "SYSTEM";
+
+export interface NotificationListQueryParams {
+  unreadOnly?: boolean;
+  type?: NotificationTypeCode | "";
+  page?: number;
+  pageSize?: number;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  content: string;
+  type: NotificationTypeCode;
+  typeLabel: string;
+  isRead: boolean;
+  targetUrl: string;
+  createdAt: string;
+}
+
+export interface NotificationInboxResponse {
+  unreadCount: number;
+  page: PagedResponse<NotificationItem>;
+}
+
+export interface MarkNotificationsReadResponse {
+  unreadCount: number;
+  markedCount: number;
+}
+
+export interface BroadcastBuildingNotificationRequest {
+  buildingId: string;
+  title: string;
+  content: string;
+  sendEmail: boolean;
+}
+
+export interface BroadcastNotificationResult {
+  buildingId: string;
+  buildingName: string;
+  title: string;
+  recipientCount: number;
+  inAppSentCount: number;
+  emailSentCount: number;
+  emailFailedCount: number;
+  sentAt: string;
+}
+
+export interface DashboardSummaryQueryParams {
+  buildingId?: string;
+  billingMonth?: string;
+}
+
+export interface DashboardKpis {
+  totalRooms: number;
+  occupiedRooms: number;
+  emptyRooms: number;
+  depositedRooms: number;
+  maintenanceRooms: number;
+  occupancyRatePercent: number;
+  monthlyCollectedRevenue: number;
+  monthlyExpectedRevenue: number;
+  collectionRatePercent: number;
+  overdueInvoicesCount: number;
+  overdueTotalAmount: number;
+  openTicketsCount: number;
+  urgentTicketsCount: number;
+}
+
+export interface DashboardBuildingBreakdown {
+  buildingId: string;
+  buildingName: string;
+  totalRooms: number;
+  occupiedRooms: number;
+  emptyRooms: number;
+  occupancyRatePercent: number;
+  monthlyCollectedRevenue: number;
+  overdueInvoicesCount: number;
+  openTicketsCount: number;
+}
+
+export interface DashboardSummary {
+  billingMonth: string;
+  buildingId: string | null;
+  kpis: DashboardKpis;
+  expiringContractsIn30DaysCount: number;
+  pendingViewingRequestsCount: number;
+  buildings: DashboardBuildingBreakdown[];
+  generatedAt: string;
+  queryExecutionMs: number;
+}
+
+export interface RevenueReportQueryParams {
+  months?: number;
+  buildingId?: string;
+}
+
+export interface RevenueMonthPoint {
+  billingMonth: string;
+  monthLabel: string;
+  paidAmount: number;
+  pendingAmount: number;
+  overdueAmount: number;
+  expectedAmount: number;
+  paidCount: number;
+  unpaidCount: number;
+}
+
+export interface RevenueBestMonth {
+  billingMonth: string;
+  monthLabel: string;
+  paidAmount: number;
+}
+
+export interface RevenueReport {
+  currency: string;
+  months: number;
+  buildingId: string | null;
+  buildingName: string | null;
+  totalCollected12Months: number;
+  totalExpected12Months: number;
+  totalOverdue12Months: number;
+  averageMonthlyRevenue: number;
+  bestMonth: RevenueBestMonth | null;
+  series: RevenueMonthPoint[];
+}
+
+export interface OverdueDebtItem {
+  invoiceId: string;
+  invoiceCode: string;
+  billingMonth: string;
+  buildingId: string;
+  buildingName: string;
+  roomNumber: string;
+  tenantName: string;
+  tenantPhone: string;
+  dueDate: string;
+  overdueDays: number;
+  totalAmount: number;
+}
+
+export interface OverdueDebtsReport {
+  buildingId: string | null;
+  buildingName: string | null;
+  totalOverdueCount: number;
+  totalOverdueAmount: number;
+  averageOverdueDays: number;
+  maxOverdueDays: number;
+  items: OverdueDebtItem[];
+}
+
+export interface BuildingOccupancyItem {
+  buildingId: string;
+  buildingName: string;
+  totalRooms: number;
+  occupiedRooms: number;
+  emptyRooms: number;
+  depositedRooms: number;
+  maintenanceRooms: number;
+  occupancyRatePercent: number;
+}
+
+export interface MonthlyOccupancyPoint {
+  billingMonth: string;
+  monthLabel: string;
+  totalRooms: number;
+  occupiedRooms: number;
+  occupancyRatePercent: number;
+}
+
+export interface OccupancyReport {
+  months: number;
+  buildingId: string | null;
+  buildingName: string | null;
+  totalRooms: number;
+  occupiedRooms: number;
+  emptyRooms: number;
+  currentOccupancyRatePercent: number;
+  buildings: BuildingOccupancyItem[];
+  monthlySeries: MonthlyOccupancyPoint[];
+}
+
+export type ExportReportType = "revenue" | "overdue-debts" | "occupancy";

@@ -15,13 +15,14 @@ import {
   BarChart3,
   LogOut,
   ShieldCheck,
+  TrendingUp,
   UserRound,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 
-interface SidebarItem {
+export interface SidebarItem {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -38,25 +39,42 @@ const adminNavItems: SidebarItem[] = [
   { label: "Quản lý tài khoản", href: "/managers", icon: Users, ownerOnly: true },
   { label: "Ghi điện nước", href: "/electricity", icon: Zap },
   { label: "Hóa đơn & QR SePay", href: "/invoices", icon: Receipt },
-  { label: "Sự cố & Sửa chữa", href: "/dashboard#tickets", icon: Wrench },
+  { label: "Sự cố & Sửa chữa", href: "/tickets", icon: Wrench },
+  { label: "Báo cáo & Thống kê", href: "/reports", icon: TrendingUp },
 ];
 
 const tenantNavItems: SidebarItem[] = [
   { label: "Cổng cư dân", href: "/portal", icon: ShieldCheck },
   { label: "Hóa đơn của tôi", href: "/my-invoices", icon: Receipt },
   { label: "Hợp đồng của tôi", href: "/my-contracts", icon: FileText },
+  { label: "Báo cáo sự cố", href: "/my-tickets", icon: Wrench },
   { label: "Danh sách phòng trống", href: "/rooms", icon: BedDouble },
   { label: "Trang chủ", href: "/", icon: LayoutDashboard },
 ];
 
-function getInitials(fullName?: string): string {
+const guestNavItems: SidebarItem[] = [
+  { label: "Trang chủ", href: "/", icon: LayoutDashboard },
+  { label: "Danh sách phòng trống", href: "/rooms", icon: BedDouble },
+];
+
+export function getNavigationItemsForRole(role?: string): SidebarItem[] {
+  if (role === "TENANT") {
+    return tenantNavItems;
+  }
+  if (role === "OWNER" || role === "MANAGER") {
+    return adminNavItems.filter((item) => !item.ownerOnly || role === "OWNER");
+  }
+  return guestNavItems;
+}
+
+export function getInitials(fullName?: string): string {
   if (!fullName) return "MB";
   const parts = fullName.trim().split(/\s+/);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function getRoleLabel(role?: string): string {
+export function getRoleLabel(role?: string): string {
   switch (role) {
     case "OWNER":
       return "Chủ trọ";
@@ -73,12 +91,10 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuth();
 
-  const navItems = React.useMemo(() => {
-    if (user?.role === "TENANT") {
-      return tenantNavItems;
-    }
-    return adminNavItems.filter((item) => !item.ownerOnly || user?.role === "OWNER");
-  }, [user?.role]);
+  const navItems = React.useMemo(
+    () => getNavigationItemsForRole(user?.role),
+    [user?.role]
+  );
 
   return (
     <aside

@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using FluentValidation;
 using MBHMS.Application.Common.Interfaces;
 using MBHMS.Application.Common.Models;
@@ -148,6 +150,32 @@ public class RoomService : IRoomService
         return MapRoomDetailDto(room);
     }
 
+    public async Task<NextRoomCodeDto> GetNextRoomCodeAsync(
+        Guid buildingId,
+        int floor = 1,
+        CancellationToken cancellationToken = default)
+    {
+        if (floor is < 1 or > 99)
+        {
+            throw new DomainValidationException(new Dictionary<string, string[]>
+            {
+                ["Floor"] = new[] { "Số tầng hợp lệ từ 1 đến 99." }
+            });
+        }
+
+        var building = await EnsureBuildingScopeAsync(buildingId, cancellationToken);
+        var prefix = ExtractBuildingPrefix(building.Name);
+        var nextRoomNumber = await GenerateNextRoomNumberAsync(building.Id, prefix, floor, cancellationToken);
+
+        return new NextRoomCodeDto
+        {
+            BuildingId = building.Id,
+            BuildingPrefix = prefix,
+            Floor = floor,
+            NextRoomNumber = nextRoomNumber
+        };
+    }
+
     public async Task<RoomDetailDto> CreateRoomAsync(
         CreateRoomRequestDto request,
         CancellationToken cancellationToken = default)
@@ -168,18 +196,28 @@ public class RoomService : IRoomService
                 "BR-10");
         }
 
-        var normalizedRoomNumber = request.RoomNumber.Trim().ToUpperInvariant();
-        var duplicateExists = await _dbContext.Rooms
-            .IgnoreQueryFilters()
-            .AnyAsync(
-                r => !r.IsDeleted
-                     && r.BuildingId == request.BuildingId
-                     && r.RoomNumber.ToLower() == normalizedRoomNumber.ToLower(),
-                cancellationToken);
-
-        if (duplicateExists)
+        string normalizedRoomNumber;
+        if (string.IsNullOrWhiteSpace(request.RoomNumber))
         {
-            throw new ConflictException($"Mã phòng \"{normalizedRoomNumber}\" đã tồn tại trong {building.Name}.");
+            var floor = request.Floor ?? 1;
+            var prefix = ExtractBuildingPrefix(building.Name);
+            normalizedRoomNumber = await GenerateNextRoomNumberAsync(building.Id, prefix, floor, cancellationToken);
+        }
+        else
+        {
+            normalizedRoomNumber = request.RoomNumber.Trim().ToUpperInvariant();
+            var duplicateExists = await _dbContext.Rooms
+                .IgnoreQueryFilters()
+                .AnyAsync(
+                    r => !r.IsDeleted
+                         && r.BuildingId == request.BuildingId
+                         && r.RoomNumber.ToLower() == normalizedRoomNumber.ToLower(),
+                    cancellationToken);
+
+            if (duplicateExists)
+            {
+                throw new ConflictException($"Mã phòng \"{normalizedRoomNumber}\" đã tồn tại trong {building.Name}.");
+            }
         }
 
         var room = new Room
@@ -821,6 +859,142 @@ public class RoomService : IRoomService
             CreatedAt = room.CreatedAt,
             UpdatedAt = room.UpdatedAt
         };
+    }
+
+    private static readonly HashSet<string> BuildingLabelKeywords = new(StringComparer.Ordinal)
+    {
+        "DAY", "KHU", "TOA", "BLOCK", "NHA", "LO", "AREA", "BUILDING"
+    };
+
+    private static readonly HashSet<string> BuildingFillerWords = new(StringComparer.Ordinal)
+    {
+        "DAY", "KHU", "TOA", "BLOCK", "NHA", "TRO", "LO", "AREA", "BUILDING"
+    };
+
+    private async Task<string> GenerateNextRoomNumberAsync(
+        Guid buildingId,
+        string buildingPrefix,
+        int floor,
+        CancellationToken cancellationToken)
+    {
+        var existingRoomNumbers = await _dbContext.Rooms
+            .IgnoreQueryFilters()
+            .Where(r => r.BuildingId == buildingId)
+            .Select(r => r.RoomNumber)
+            .ToListAsync(cancellationToken);
+
+        var existingSet = new HashSet<string>(
+            existingRoomNumbers
+                .Where(n => !string.IsNullOrWhiteSpace(n))
+                .Select(n => n.Trim().ToUpperInvariant()),
+            StringComparer.OrdinalIgnoreCase);
+
+        var floorPrefix = $"{buildingPrefix}{floor}";
+        var maxSequence = 0;
+
+        foreach (var existing in existingSet)
+        {
+            if (!existing.StartsWith(floorPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var suffix = existing[floorPrefix.Length..];
+            if (suffix.Length == 2
+                && int.TryParse(suffix, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
+                && parsed > maxSequence)
+            {
+                maxSequence = parsed;
+            }
+        }
+
+        var nextSequence = maxSequence + 1;
+        var candidate = $"{floorPrefix}{nextSequence:D2}";
+        while (existingSet.Contains(candidate))
+        {
+            nextSequence++;
+            candidate = $"{floorPrefix}{nextSequence:D2}";
+        }
+
+        return candidate;
+    }
+
+    private static string ExtractBuildingPrefix(string? buildingName)
+    {
+        if (string.IsNullOrWhiteSpace(buildingName))
+        {
+            return "P";
+        }
+
+        var normalized = RemoveDiacriticsToAsciiUpper(buildingName);
+        var tokens = new List<string>();
+        var current = new StringBuilder();
+
+        foreach (var ch in normalized)
+        {
+            if (char.IsAsciiLetterOrDigit(ch))
+            {
+                current.Append(ch);
+            }
+            else if (current.Length > 0)
+            {
+                tokens.Add(current.ToString());
+                current.Clear();
+            }
+        }
+
+        if (current.Length > 0)
+        {
+            tokens.Add(current.ToString());
+        }
+
+        for (var i = 0; i < tokens.Count - 1; i++)
+        {
+            if (BuildingLabelKeywords.Contains(tokens[i])
+                && tokens[i + 1].Length is >= 1 and <= 2
+                && tokens[i + 1].All(char.IsAsciiLetter))
+            {
+                return tokens[i + 1];
+            }
+        }
+
+        var standaloneLetter = tokens.FirstOrDefault(t => t.Length == 1 && char.IsAsciiLetter(t[0]));
+        if (!string.IsNullOrEmpty(standaloneLetter))
+        {
+            return standaloneLetter;
+        }
+
+        var meaningfulToken = tokens.FirstOrDefault(t =>
+            !BuildingFillerWords.Contains(t) && t.Any(char.IsAsciiLetter));
+        if (!string.IsNullOrEmpty(meaningfulToken))
+        {
+            return meaningfulToken.First(char.IsAsciiLetter).ToString();
+        }
+
+        var firstLetter = normalized.FirstOrDefault(char.IsAsciiLetter);
+        return firstLetter != default ? firstLetter.ToString() : "P";
+    }
+
+    private static string RemoveDiacriticsToAsciiUpper(string input)
+    {
+        var formD = input.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(formD.Length);
+
+        foreach (var ch in formD)
+        {
+            if (ch is 'Đ' or 'đ')
+            {
+                sb.Append('D');
+                continue;
+            }
+
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+            {
+                sb.Append(char.ToUpperInvariant(ch));
+            }
+        }
+
+        return sb.ToString();
     }
 
     private static async Task ValidateOrThrowAsync<T>(

@@ -32,18 +32,18 @@ export function OverdueInvoicesBanner({
   return (
     <section
       aria-label="Nhắc nhở hóa đơn quá hạn"
-      className="rounded-xl border border-rose-300 bg-rose-50/80 dark:border-rose-900/70 dark:bg-rose-950/25 p-4 space-y-3"
+      className="rounded-xl border border-rose-300 bg-rose-50/80 p-4 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-400 shrink-0">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/15 text-rose-700 shrink-0">
             <AlertTriangle className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
             <h2 className="text-sm font-bold text-foreground">
               {items.length} hóa đơn quá hạn thanh toán
             </h2>
-            <span className="text-sm font-bold text-rose-700 dark:text-rose-400 tabular-nums">
+            <span className="text-sm font-bold text-rose-700 tabular-nums">
               {formatVND(totalDebt)}
             </span>
           </div>
@@ -100,7 +100,7 @@ export function OverdueInvoicesBanner({
                   <CalendarClock className="h-3.5 w-3.5" />
                   Hạn {formatDateVN(item.dueDate)}
                 </span>
-                <span className="font-semibold text-rose-700 dark:text-rose-400">
+                <span className="font-semibold text-rose-700">
                   {formatVND(item.totalAmount)}
                 </span>
               </div>
