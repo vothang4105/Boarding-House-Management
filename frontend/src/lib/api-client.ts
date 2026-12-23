@@ -18,6 +18,8 @@ import type {
   CreateManagerRequest,
   CreateRoomRequest,
   CreateTenantRequest,
+  DashboardSummary,
+  DashboardSummaryQueryParams,
   ElectricityBuildingSheet,
   ExpiringContractSummary,
   ForgotPasswordRequest,
@@ -917,6 +919,22 @@ export const notificationsApi = {
     const response = await apiClient.post<ApiResponse<BroadcastNotificationResult>>(
       "/notifications/broadcast",
       payload
+    );
+    return response.data;
+  },
+};
+
+export const dashboardApi = {
+  async getSummary(
+    params?: DashboardSummaryQueryParams
+  ): Promise<ApiResponse<DashboardSummary>> {
+    const cleanParams: Record<string, string> = {};
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params?.billingMonth) cleanParams.billingMonth = params.billingMonth;
+
+    const response = await apiClient.get<ApiResponse<DashboardSummary>>(
+      "/dashboard/summary",
+      { params: cleanParams }
     );
     return response.data;
   },

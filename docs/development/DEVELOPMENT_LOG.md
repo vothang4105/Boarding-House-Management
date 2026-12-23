@@ -2494,3 +2494,31 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm, `0` lớp `dark:*`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-049.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 50:** Hoàn tất 100% Module 6 Thông báo & Nhắc nhở (`FR-36`, `FR-37`, `FR-38`), sẵn sàng bước sang **Ngày 50 (Dashboard chính 4 chỉ số KPI thật tổng hợp `< 3 giây` — Tỷ lệ lấp đầy, Doanh thu tháng, Số hóa đơn quá hạn, Số sự cố mở — `FR-39`, `NFR-01`)**.
+
+
+---
+
+## [DAY-050] - 2027-01-08: Dashboard Chính 4 Chỉ số KPI Thực tế, Việc Cần Xử lý Ngay & Kiểm chứng Hiệu năng 64 Phòng (FR-39, NFR-01, WF-OW-03)
+
+- **Daily Plan:** [DAY-050.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-050.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Backend Module 7 — Dashboard Tổng quan (`FR-39`, `NFR-01`, `NFR-05`):**
+     - Tạo [DashboardDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Dashboard/DTOs/DashboardDtos.cs) (`DashboardSummaryQueryDto`, `DashboardKpisDto`, `DashboardBuildingBreakdownDto`, `DashboardSummaryDto`) và [IDashboardService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Dashboard/Interfaces/IDashboardService.cs).
+     - Triển khai [DashboardService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/DashboardService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - Khóa cứng quyền `OWNER` (`401`/`403`), lọc tùy chọn `buildingId` (`404` nếu không tồn tại) & `billingMonth` (`400 FR-39` nếu sai định dạng `yyyy-MM`).
+       - Truy vấn `AsNoTracking()` gọn nhẹ theo projection trên 6 tập dữ liệu trong 1 request duy nhất kèm `Stopwatch` đo `QueryExecutionMs`: tính chuẩn 4 chỉ số KPI (Tỷ lệ lấp đầy, Doanh thu kỳ thực thu/dự thu, Tổng hóa đơn quá hạn hiện hữu, Sự cố mở & khẩn cấp), `ExpiringContractsIn30DaysCount`, `PendingViewingRequestsCount` và `Buildings[]` breakdown.
+     - Tạo [DashboardController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/DashboardController.cs) với endpoint `GET /api/dashboard/summary` (`[Authorize(Policy = "OwnerOnly")]`).
+  2. **Frontend — Nâng cấp Toàn diện Trang `/dashboard` (`WF-OW-03`, `NOTE-05`, `NFR-08`):**
+     - Đồng bộ types & `dashboardApi.getSummary` trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Viết lại [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx): xóa bỏ hoàn toàn số liệu giả lập và khối demo nhập điện cũ, hiển thị 100% số liệu thật với bộ lọc Dãy/Kỳ tháng, 4 thẻ KPI chính, khối **Việc cần xử lý ngay**, bảng tổng quan từng dãy trọ (Desktop + Mobile `360px`) cho `OWNER`, và tổng quan vận hành đúng phạm vi `BR-14` cho `MANAGER` cùng đầy đủ Reminder Banners (`NOTE-05`).
+  3. **Kiểm thử Tự động & Đồng bộ Hồ sơ:**
+     - Tạo [DashboardSummaryTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Dashboard/DashboardSummaryTests.cs) với `12` Unit Tests bao gồm kiểm chứng hiệu năng **64 phòng / 3 dãy `< 3000ms` (`NFR-01`)**.
+     - Cập nhật `FR-39` hoàn tất trên [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 328, Passed: 328, Failed: 0, Skipped: 0` — gồm `316` test cũ + `12` test mới Ngày 50).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 4.0s`, `Finished TypeScript in 2.3s`, `24/24` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm trên giao diện, `0` lớp `dark:*`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-050.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 51:** Dashboard tổng quan 4 chỉ số KPI thật (`FR-39`, `NFR-01`) đã hoàn tất, sẵn sàng bước sang **Ngày 51 (Báo cáo doanh thu 12 tháng gần nhất với biểu đồ cột Recharts — `FR-40`)**.

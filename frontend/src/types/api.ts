@@ -1131,3 +1131,47 @@ export interface BroadcastNotificationResult {
   emailFailedCount: number;
   sentAt: string;
 }
+
+export interface DashboardSummaryQueryParams {
+  buildingId?: string;
+  billingMonth?: string;
+}
+
+export interface DashboardKpis {
+  totalRooms: number;
+  occupiedRooms: number;
+  emptyRooms: number;
+  depositedRooms: number;
+  maintenanceRooms: number;
+  occupancyRatePercent: number;
+  monthlyCollectedRevenue: number;
+  monthlyExpectedRevenue: number;
+  collectionRatePercent: number;
+  overdueInvoicesCount: number;
+  overdueTotalAmount: number;
+  openTicketsCount: number;
+  urgentTicketsCount: number;
+}
+
+export interface DashboardBuildingBreakdown {
+  buildingId: string;
+  buildingName: string;
+  totalRooms: number;
+  occupiedRooms: number;
+  emptyRooms: number;
+  occupancyRatePercent: number;
+  monthlyCollectedRevenue: number;
+  overdueInvoicesCount: number;
+  openTicketsCount: number;
+}
+
+export interface DashboardSummary {
+  billingMonth: string;
+  buildingId: string | null;
+  kpis: DashboardKpis;
+  expiringContractsIn30DaysCount: number;
+  pendingViewingRequestsCount: number;
+  buildings: DashboardBuildingBreakdown[];
+  generatedAt: string;
+  queryExecutionMs: number;
+}

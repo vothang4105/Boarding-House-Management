@@ -100,7 +100,7 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 ### 2.7. Module 7: Báo Cáo & Dashboard (Analytics)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-39** | Dashboard chính 4 chỉ số (Lấp đầy, Doanh thu, Quá hạn, Ticket) | **[M]** | Owner | `Invoice`, `Room`, `Ticket` | NFR-01 | Sprint 3 / Ngày 50 | Performance test: Tải Dashboard $< 3$ giây với 64 phòng |
+| **FR-39** | Dashboard chính 4 chỉ số (Lấp đầy, Doanh thu, Quá hạn, Ticket) | **[M]** | Owner | `Invoice`, `Room`, `Ticket` | NFR-01 | ✅ Sprint 3 / Ngày 50 | `GET /api/dashboard/summary` (`OwnerOnly`, `403` Manager/Tenant) + `/dashboard` dữ liệu thật (`WF-OW-03`) + Performance test 64 phòng / 3 dãy `< 3s` (`DashboardSummaryTests`) |
 | **FR-40** | Báo cáo doanh thu theo tháng (12 tháng gần nhất) | **[M]** | Owner | `Invoice` | - | Sprint 3 / Ngày 51 | Recharts bar chart render test + kiểm tra số liệu lũy kế |
 | **FR-41** | Báo cáo công nợ: Liệt kê hóa đơn quá hạn kèm số ngày trễ | **[M]** | Owner, Manager | `Invoice` | BR-14 | Sprint 3 / Ngày 52 | SQL Query test sắp xếp theo số ngày trễ giảm dần |
 | **FR-42** | Báo cáo tỷ lệ lấp đầy theo từng dãy & theo tháng | **[S]** | Owner | `Room`, `Contract` | - | Sprint 3 / Ngày 52 | Data aggregation test: Tính % lấp đầy theo tháng |
