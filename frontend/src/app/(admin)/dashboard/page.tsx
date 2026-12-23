@@ -6,6 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   BedDouble,
   Building2,
   CalendarClock,
@@ -23,6 +24,7 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
 import { OverdueInvoicesBanner } from "@/components/invoices/OverdueInvoicesBanner";
 import { OnScreenRemindersBanner } from "@/components/notifications/OnScreenRemindersBanner";
+import { RevenueBarChart } from "@/components/reports/RevenueBarChart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +42,7 @@ import {
   contractsApi,
   dashboardApi,
   invoicesApi,
+  reportsApi,
   ticketsApi,
 } from "@/lib/api-client";
 import { formatVND } from "@/lib/formatters";
@@ -49,6 +52,7 @@ import type {
   DashboardSummary,
   ExpiringContractSummary,
   OverdueInvoiceSummary,
+  RevenueReport,
   TicketSummary,
 } from "@/types/api";
 
@@ -70,6 +74,7 @@ export default function AdminDashboardPage() {
   const [selectedBuildingId, setSelectedBuildingId] = React.useState("");
   const [billingMonth, setBillingMonth] = React.useState<string>("");
   const [summary, setSummary] = React.useState<DashboardSummary | null>(null);
+  const [revenueReport, setRevenueReport] = React.useState<RevenueReport | null>(null);
   const [buildings, setBuildings] = React.useState<BuildingItem[]>([]);
   const [expiringContracts, setExpiringContracts] = React.useState<ExpiringContractSummary[]>([]);
   const [overdueInvoices, setOverdueInvoices] = React.useState<OverdueInvoiceSummary[]>([]);
@@ -84,7 +89,7 @@ export default function AdminDashboardPage() {
     if (!user) return;
     setLoading(true);
     try {
-      const [buildingsRes, expiringRes, overdueRes, ticketsRes, summaryRes] =
+      const [buildingsRes, expiringRes, overdueRes, ticketsRes, summaryRes, revenueRes] =
         await Promise.all([
           buildingsApi.list().catch(() => null),
           contractsApi.getExpiringSoon(30).catch(() => null),
@@ -95,6 +100,14 @@ export default function AdminDashboardPage() {
                 .getSummary({
                   buildingId: selectedBuildingId || undefined,
                   billingMonth: billingMonth || undefined,
+                })
+                .catch(() => null)
+            : Promise.resolve(null),
+          isOwner
+            ? reportsApi
+                .getRevenue({
+                  months: 12,
+                  buildingId: selectedBuildingId || undefined,
                 })
                 .catch(() => null)
             : Promise.resolve(null),
@@ -114,6 +127,9 @@ export default function AdminDashboardPage() {
       }
       if (summaryRes?.success && summaryRes.data) {
         setSummary(summaryRes.data);
+      }
+      if (revenueRes?.success && revenueRes.data) {
+        setRevenueReport(revenueRes.data);
       }
     } finally {
       setLoading(false);
@@ -399,6 +415,27 @@ export default function AdminDashboardPage() {
                     </Card>
                   </Link>
                 </div>
+
+                {/* Biểu đồ Doanh thu 12 tháng gần nhất */}
+                <Card className="border-border">
+                  <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <BarChart3 className="h-4 w-4 text-primary shrink-0" />
+                      <CardTitle className="text-base font-bold text-foreground truncate">
+                        Doanh thu 12 tháng gần nhất
+                      </CardTitle>
+                    </div>
+                    <Link href="/reports" className="shrink-0">
+                      <Button variant="outline" size="sm" className="min-h-[36px] text-xs gap-1">
+                        Báo cáo chi tiết
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  </CardHeader>
+                  <CardContent>
+                    <RevenueBarChart series={revenueReport?.series ?? []} height={260} />
+                  </CardContent>
+                </Card>
 
                 {/* Khối Việc cần xử lý ngay */}
                 <Card className="border-border">

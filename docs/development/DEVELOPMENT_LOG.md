@@ -2522,3 +2522,33 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm trên giao diện, `0` lớp `dark:*`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-050.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 51:** Dashboard tổng quan 4 chỉ số KPI thật (`FR-39`, `NFR-01`) đã hoàn tất, sẵn sàng bước sang **Ngày 51 (Báo cáo doanh thu 12 tháng gần nhất với biểu đồ cột Recharts — `FR-40`)**.
+
+
+---
+
+## [DAY-051] - 2027-01-09: Báo cáo Doanh thu 12 Tháng Gần Nhất với Biểu đồ Cột Recharts & Trang Báo cáo Tài chính (FR-40, WF-OW-04)
+
+- **Daily Plan:** [DAY-051.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-051.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Backend Module 7 — Báo cáo Doanh thu Theo Tháng (`FR-40`, `NFR-05`, `NFR-13`):**
+     - Tạo [ReportDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Reports/DTOs/ReportDtos.cs) (`RevenueReportQueryDto`, `RevenueMonthPointDto`, `RevenueBestMonthDto`, `RevenueReportDto`) và [IReportService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Reports/Interfaces/IReportService.cs).
+     - Triển khai [ReportService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ReportService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - Khóa cứng quyền `OWNER` (`401`/`403`), kiểm tra phạm vi `months` (`1..24`, sai trả `400 FR-40`) và `buildingId` (`404` nếu không tồn tại).
+       - Sinh chuỗi liên tục đủ `months` kỳ tháng theo `UTC+7` tăng dần (tự động zero-fill tháng trống), chỉ tổng hợp hóa đơn hợp lệ (`PAID`/`SENT`/`OVERDUE`, loại trừ `DRAFT`/`CANCELLED`/xóa mềm), trả tổng lũy kế, trung bình tháng và tháng doanh thu cao nhất.
+     - Tạo [ReportsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ReportsController.cs) với endpoint `GET /api/reports/revenue` (`[Authorize(Policy = "OwnerOnly")]`).
+  2. **Frontend — Biểu đồ Cột Recharts, Trang `/reports` & Nhúng Dashboard (`WF-OW-04`, `NFR-08`, `NFR-12`):**
+     - Đồng bộ types & `reportsApi.getRevenue` trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Tạo [RevenueBarChart.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/reports/RevenueBarChart.tsx) dùng `recharts` (`2.15.1` có sẵn): cột chồng Trust Teal (`#0F766E` Đã thu, `#F59E0B` Chờ thu, `#E11D48` Quá hạn), trục tung định dạng tiền gọn, tooltip tùy chỉnh chuẩn `formatVND`.
+     - Tạo [reports/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/reports/page.tsx) dành cho `OWNER`: bộ lọc Dãy trọ & kỳ `6`/`12` tháng, 4 thẻ KPI lũy kế, biểu đồ cột Recharts và bảng đối soát từng tháng (Desktop Table + Mobile Cards `360px`).
+     - Nối mục **Báo cáo & Thống kê** (`ownerOnly: true`) trên [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) và nhúng thẻ biểu đồ 12 tháng vào [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx).
+  3. **Kiểm thử Tự động & Đồng bộ Hồ sơ:**
+     - Tạo [RevenueReportTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Reports/RevenueReportTests.cs) với `12` Unit Tests kiểm chứng chuỗi 12 tháng, lũy kế, lọc dãy, loại trừ hóa đơn nháp/hủy/xóa mềm và bảo mật `OwnerOnly`.
+     - Cập nhật `FR-40` hoàn tất trên [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 340, Passed: 340, Failed: 0, Skipped: 0` — gồm `328` test cũ + `12` test mới Ngày 51).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 7.3s`, `Finished TypeScript in 2.6s`, `25/25` static pages gồm `/reports`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm, `0` lớp `dark:*`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-051.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 52:** Báo cáo doanh thu 12 tháng với biểu đồ cột Recharts (`FR-40`) đã hoàn tất, sẵn sàng bước sang **Ngày 52 (Báo cáo công nợ quá hạn sắp theo số ngày trễ, Báo cáo tỷ lệ lấp đầy theo dãy/tháng & Xuất báo cáo ra Excel `.xlsx` — `FR-41`, `FR-42`, `FR-43`)**.

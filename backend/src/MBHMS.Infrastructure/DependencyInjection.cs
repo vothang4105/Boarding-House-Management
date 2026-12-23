@@ -7,6 +7,7 @@ using MBHMS.Application.Features.ElectricityReadings.Interfaces;
 using MBHMS.Application.Features.Invoices.Interfaces;
 using MBHMS.Application.Features.Notifications.Interfaces;
 using MBHMS.Application.Features.Payments.Interfaces;
+using MBHMS.Application.Features.Reports.Interfaces;
 using MBHMS.Application.Features.Rooms.Interfaces;
 using MBHMS.Application.Features.Tenants.Interfaces;
 using MBHMS.Application.Features.Tickets.Interfaces;
@@ -66,6 +67,7 @@ public static class DependencyInjection
 
         // 9. Module 7: Báo cáo & Dashboard Tổng quan (FR-39..43, NFR-01)
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IReportService, ReportService>();
 
         // 3. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();

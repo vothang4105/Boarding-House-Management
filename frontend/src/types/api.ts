@@ -1175,3 +1175,38 @@ export interface DashboardSummary {
   generatedAt: string;
   queryExecutionMs: number;
 }
+
+export interface RevenueReportQueryParams {
+  months?: number;
+  buildingId?: string;
+}
+
+export interface RevenueMonthPoint {
+  billingMonth: string;
+  monthLabel: string;
+  paidAmount: number;
+  pendingAmount: number;
+  overdueAmount: number;
+  expectedAmount: number;
+  paidCount: number;
+  unpaidCount: number;
+}
+
+export interface RevenueBestMonth {
+  billingMonth: string;
+  monthLabel: string;
+  paidAmount: number;
+}
+
+export interface RevenueReport {
+  currency: string;
+  months: number;
+  buildingId: string | null;
+  buildingName: string | null;
+  totalCollected12Months: number;
+  totalExpected12Months: number;
+  totalOverdue12Months: number;
+  averageMonthlyRevenue: number;
+  bestMonth: RevenueBestMonth | null;
+  series: RevenueMonthPoint[];
+}

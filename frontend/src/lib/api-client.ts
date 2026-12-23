@@ -46,6 +46,8 @@ import type {
   RenewContractRequest,
   ResetPasswordRequest,
   ResetPasswordResponse,
+  RevenueReport,
+  RevenueReportQueryParams,
   RoomDetailItem,
   RoomElectricityHistory,
   RoomGridQueryParams,
@@ -934,6 +936,22 @@ export const dashboardApi = {
 
     const response = await apiClient.get<ApiResponse<DashboardSummary>>(
       "/dashboard/summary",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+};
+
+export const reportsApi = {
+  async getRevenue(
+    params?: RevenueReportQueryParams
+  ): Promise<ApiResponse<RevenueReport>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.months) cleanParams.months = params.months;
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+
+    const response = await apiClient.get<ApiResponse<RevenueReport>>(
+      "/reports/revenue",
       { params: cleanParams }
     );
     return response.data;
