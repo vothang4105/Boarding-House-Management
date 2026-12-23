@@ -988,3 +988,85 @@ export interface ProcessOverdueInvoicesResult {
   transitionedInvoiceCodes: string[];
   remindedInvoiceCodes: string[];
 }
+
+export type TicketSeverityCode = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+export type TicketStatusCode = "NEW" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+
+export interface TicketListQueryParams {
+  buildingId?: string;
+  status?: TicketStatusCode | "";
+  severity?: TicketSeverityCode | "";
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface TicketImageItem {
+  index: number;
+  signedUrl: string;
+  expiresInSeconds: number;
+}
+
+export interface TicketCommentItem {
+  id: string;
+  userId: string;
+  authorName: string;
+  authorRole: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface TicketSummary {
+  id: string;
+  ticketCode: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  tenantId: string;
+  tenantName: string;
+  tenantPhone: string;
+  title: string;
+  severity: TicketSeverityCode;
+  severityLabel: string;
+  status: TicketStatusCode;
+  statusLabel: string;
+  imageCount: number;
+  commentCount: number;
+  rating: number | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+}
+
+export interface TicketDetail {
+  id: string;
+  ticketCode: string;
+  roomId: string;
+  roomNumber: string;
+  buildingId: string;
+  buildingName: string;
+  tenantId: string;
+  tenantName: string;
+  tenantPhone: string;
+  title: string;
+  description: string;
+  severity: TicketSeverityCode;
+  severityLabel: string;
+  status: TicketStatusCode;
+  statusLabel: string;
+  images: TicketImageItem[];
+  rating: number | null;
+  ratingComment: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  comments: TicketCommentItem[];
+}
+
+export interface CreateTicketPayload {
+  title: string;
+  description: string;
+  severity: TicketSeverityCode;
+  images?: File[];
+}

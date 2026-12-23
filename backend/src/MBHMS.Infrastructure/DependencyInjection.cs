@@ -7,6 +7,7 @@ using MBHMS.Application.Features.Invoices.Interfaces;
 using MBHMS.Application.Features.Payments.Interfaces;
 using MBHMS.Application.Features.Rooms.Interfaces;
 using MBHMS.Application.Features.Tenants.Interfaces;
+using MBHMS.Application.Features.Tickets.Interfaces;
 using MBHMS.Application.Features.Users.Interfaces;
 using MBHMS.Domain.Common;
 using MBHMS.Infrastructure.Persistence;
@@ -54,6 +55,9 @@ public static class DependencyInjection
         services.AddScoped<IInvoiceOverdueService, InvoiceOverdueService>();
         services.AddScoped<IInvoicePdfService, InvoicePdfService>();
         services.AddScoped<ISePayWebhookService, SePayWebhookService>();
+
+        // 7. Module 5: Sự cố & Bảo trì (FR-30..35, BR-14, NFR-06, NOTE-06)
+        services.AddScoped<ITicketService, TicketService>();
 
         // 3. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();

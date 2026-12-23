@@ -67,6 +67,10 @@ import type {
   UpdateManagerBuildingsRequest,
   UpdateManagerRequest,
   UpdateProfileRequest,
+  CreateTicketPayload,
+  TicketDetail,
+  TicketListQueryParams,
+  TicketSummary,
   UpdateRoomRequest,
   UpdateTenantRequest,
   UpdateUtilityPricesRequest,
@@ -778,6 +782,52 @@ export const invoicesApi = {
   async getPdfBlob(invoiceId: string): Promise<Blob> {
     const response = await apiClient.get<Blob>(`/invoices/${invoiceId}/pdf`, {
       responseType: "blob",
+      timeout: 30000,
+    });
+    return response.data;
+  },
+};
+
+export const ticketsApi = {
+  async list(
+    params?: TicketListQueryParams
+  ): Promise<ApiResponse<PagedResponse<TicketSummary>>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params?.status) cleanParams.status = params.status;
+    if (params?.severity) cleanParams.severity = params.severity;
+    if (params?.search?.trim()) cleanParams.search = params.search.trim();
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<PagedResponse<TicketSummary>>>(
+      "/tickets",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async getById(ticketId: string): Promise<ApiResponse<TicketDetail>> {
+    const response = await apiClient.get<ApiResponse<TicketDetail>>(`/tickets/${ticketId}`);
+    return response.data;
+  },
+
+  async create(payload: CreateTicketPayload): Promise<ApiResponse<TicketDetail>> {
+    const formData = new FormData();
+    formData.append("title", payload.title.trim());
+    formData.append("description", payload.description.trim());
+    formData.append("severity", payload.severity);
+
+    if (payload.images && payload.images.length > 0) {
+      for (const file of payload.images) {
+        formData.append("images", file);
+      }
+    }
+
+    const response = await apiClient.post<ApiResponse<TicketDetail>>("/tickets", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
       timeout: 30000,
     });
     return response.data;

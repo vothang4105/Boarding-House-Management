@@ -79,7 +79,7 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 ### 2.5. Module 5: Sự Cố & Bảo Trì (Ticket & Issue Management)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-30** | Khách tạo ticket sự cố kèm tối đa 3 ảnh | **[M]** | Tenant | `Tickets` (`ImageKey1..3`) | BR-14 | Sprint 3 / Ngày 46 | Form validation test: chặn tải quá 3 ảnh, bắt buộc tiêu đề |
+| **FR-30** | Khách tạo ticket sự cố kèm tối đa 3 ảnh | **[M]** | Tenant | `Tickets` (`ImageKey1..3`) | BR-14 | ✅ Sprint 3 / Ngày 46 | `POST/GET /api/tickets` & `GET /api/tickets/{id}` (khóa `TenantOnly`, tự gắn HĐ `ACTIVE`, chặn `> 3` ảnh & `> 5MB`, Signed URL `900s` `NOTE-06`, thông báo Manager/Owner, cô lập `BR-14`) + `/my-tickets` (`TicketCreationAndListingTests`) |
 | **FR-31** | 4 trạng thái ticket: Mới, Đang xử lý, Đã xử lý, Đã đóng | **[M]** | Hệ thống | `Tickets` (`Status`) | - | Sprint 3 / Ngày 47 | State transition test (`NEW -> IN_PROGRESS -> RESOLVED -> CLOSED`) |
 | **FR-32** | Xem danh sách ticket, lọc theo dãy/trạng thái | **[M]** | Owner, Manager | `Ticket`, `Building` | BR-14 | Sprint 3 / Ngày 47 | Query test kiểm tra Manager chỉ xem ticket dãy mình phụ trách |
 | **FR-33** | Bình luận và cập nhật tiến độ xử lý ticket | **[M]** | Owner, Manager | `TicketComment` | - | Sprint 3 / Ngày 47 | Real-time / Polling comment thread test |

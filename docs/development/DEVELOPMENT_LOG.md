@@ -2372,3 +2372,34 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 - **Đánh giá sẵn sàng bước sang Giai đoạn 5 (Sprint 3 — Ngày 46–55):** Toàn bộ `15/15` FRs Sprint 2 đã hoàn tất 100%, sẵn sàng chốt Release **`v0.4-phase4`** lên `main` và bước sang **Ngày 46 (Báo cáo sự cố Ticket kèm tối đa 3 ảnh — `FR-30`)**.
 
 - **Bổ sung theo phê duyệt trước khi Release `v0.4-phase4`:** Đã nâng cấp gói `Microsoft.Bcl.Cryptography` lên `11.0.1` trong [MBHMS.WebApi.csproj](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/MBHMS.WebApi.csproj) vá triệt để cảnh báo bảo mật chuyển tiếp `NU1903` (`GHSA-jhxf-6qff-p2jg`); kiểm chứng lại `dotnet build backend/MBHMS.sln --no-restore` đạt tuyệt đối **`0 Warning(s), 0 Error(s)`** và `262/262` Unit/E2E Tests PASS (`0 Failed, 0 Skipped`).
+
+
+---
+
+## [DAY-046] - 2027-01-04: Tạo Ticket Sự cố Kèm Tối đa 3 Ảnh & Xem Ảnh Trực tiếp cho Khách thuê (FR-30, NOTE-06, BR-14)
+
+- **Daily Plan:** [DAY-046.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-046.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard` *(tách từ `develop` sau mốc `v0.4-phase4`)*
+- **Thực hiện:**
+  1. **Domain & Application — Khởi tạo Module 5 Sự cố & Bảo trì (`FR-30`):**
+     - Bổ sung `MaxTicketImagesCount = 3` và `MaxTicketImageSizeBytes = 5MB` vào [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Tạo [TicketDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tickets/DTOs/TicketDtos.cs), [ITicketService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tickets/Interfaces/ITicketService.cs) và [TicketValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tickets/Validators/TicketValidators.cs) (`CreateTicketRequestValidator`).
+  2. **Infrastructure & WebApi — `TicketService` & `TicketsController` (`FR-30`, `BR-14`, `NFR-05`, `NFR-06`, `NFR-13`):**
+     - Triển khai [TicketService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/TicketService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - `CreateTicketAsync`: khóa vai trò `TENANT`, kiểm tra hợp đồng `ACTIVE` hiện tại, kiểm tra giới hạn `0..3` ảnh (`JPG/PNG/WEBP <= 5MB`), sinh mã tuần tự `TK-{yyyyMM}-{Seq:D3}` theo giờ Việt Nam `UTC+7` (`_dateTimeProvider.NowOffset`), upload ảnh lên Private Bucket `private-documents` kèm cơ chế rollback xóa tệp tạm nếu lỗi giữa chừng, tự động tạo `Notification` (`NotificationType.Ticket`) gửi Quản lý phụ trách dãy & Chủ trọ (khử trùng `UserId`).
+       - `GetTicketsAsync` & `GetTicketByIdAsync`: lọc theo `buildingId`/`status`/`severity`/`search`, cô lập phạm vi `TENANT` (chỉ phiếu của mình), `MANAGER` (khóa dãy `BR-14`, trả `403` khi truy cập dãy khác) và `OWNER` (toàn hệ thống); trả Signed URL `900s` cho toàn bộ ảnh đính kèm (`NOTE-06`).
+     - Tạo [TicketsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/TicketsController.cs) với 3 endpoints: `GET /api/tickets`, `GET /api/tickets/{id:guid}`, và `POST /api/tickets` (`[Authorize(Policy = "TenantOnly")]`, `multipart/form-data`, `201 Created`).
+  3. **Frontend Khách thuê — `/my-tickets` & Kết nối Cổng cư dân (`FR-30`, `NOTE-06`, `NFR-07`, `NFR-08`):**
+     - Đồng bộ types Ticket trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và `ticketsApi` trong [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Bổ sung mục **Báo cáo sự cố** (`/my-tickets`) vào [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) và kích hoạt thẻ **Báo cáo sự cố** trên [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx) (hiển thị số yêu cầu thực tế & mở khóa nút **Gửi yêu cầu mới** dẫn `/my-tickets?new=1`).
+     - Xây dựng [my-tickets/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-tickets/page.tsx): form gửi báo cáo sự cố kèm tối đa 3 ảnh có xem trước & xóa từng ảnh, danh sách lọc 4 trạng thái & tìm kiếm nhanh responsive từ `360px`, hộp thoại chi tiết tích hợp xem ảnh trực tiếp bằng `FilePreviewModal` (`NOTE-06`).
+  4. **Kiểm thử Tự động & Đồng bộ Hồ sơ:**
+     - Viết bộ 13 Unit Tests trong [TicketCreationAndListingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Tickets/TicketCreationAndListingTests.cs) phủ kín tạo ticket `0/1/3/4` ảnh, sai định dạng/`> 5MB`, thiếu HĐ `ACTIVE`, rollback upload khi lỗi, `TicketCode` tăng tuần tự, thông báo In-app tới Manager/Owner, phân quyền 3 vai trò (`BR-14`/`NFR-05`) và Signed URL `900s`.
+     - Cập nhật `FR-30` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) và hoàn tất `NOTE-06` trong [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 275, Passed: 275, Failed: 0, Skipped: 0` — gồm `262` test cũ + `13` test mới Ngày 46).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 10.8s`, `Finished TypeScript in 4.5s`, `23/23` static pages gồm `/my-tickets`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: **PASS** (`0` giải thích thừa trong ngoặc, `0` mô tả thừa, `0` mã kỹ thuật nội bộ trên UI).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-046.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 47:** Nền tảng Ticket sự cố (`FR-30`, `NOTE-06`) đã hoàn chỉnh và kiểm chứng sạch trên cả Backend lẫn Frontend, sẵn sàng bước sang **Ngày 47 (Quản lý 4 trạng thái Ticket `NEW -> IN_PROGRESS -> RESOLVED -> CLOSED`, màn hình xử lý `/tickets` cho Owner/Manager, bình luận hai chiều & đánh giá 1–5 sao khi đóng — `FR-31`–`FR-34`)**.
