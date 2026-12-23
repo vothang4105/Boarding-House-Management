@@ -19,6 +19,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
 import { InvoiceQrPaymentModal } from "@/components/invoices/InvoiceQrPaymentModal";
+import { OnScreenRemindersBanner } from "@/components/notifications/OnScreenRemindersBanner";
 import {
   FilePreviewModal,
   type PreviewFileItem,
@@ -33,9 +34,21 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { contractsApi, invoicesApi, resolveMediaUrl } from "@/lib/api-client";
+import {
+  contractsApi,
+  invoicesApi,
+  notificationsApi,
+  resolveMediaUrl,
+  ticketsApi,
+} from "@/lib/api-client";
 import { formatVND } from "@/lib/formatters";
-import type { ContractListItem, ExpiringContractSummary, InvoiceSummary } from "@/types/api";
+import type {
+  ContractListItem,
+  ExpiringContractSummary,
+  InvoiceSummary,
+  NotificationItem,
+  TicketSummary,
+} from "@/types/api";
 
 function formatDateVN(isoDate?: string | null): string {
   if (!isoDate) return "—";
@@ -49,6 +62,8 @@ export default function TenantPortalPage() {
   const [contracts, setContracts] = React.useState<ContractListItem[]>([]);
   const [expiringContracts, setExpiringContracts] = React.useState<ExpiringContractSummary[]>([]);
   const [invoices, setInvoices] = React.useState<InvoiceSummary[]>([]);
+  const [tickets, setTickets] = React.useState<TicketSummary[]>([]);
+  const [unreadTicketNotifications, setUnreadTicketNotifications] = React.useState<NotificationItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [inlinePdfUrl, setInlinePdfUrl] = React.useState<string | null>(null);
   const [inlinePdfLoading, setInlinePdfLoading] = React.useState(false);
@@ -74,14 +89,26 @@ export default function TenantPortalPage() {
       contractsApi.list({ page: 1, pageSize: 10 }),
       contractsApi.getExpiringSoon(30).catch(() => null),
       invoicesApi.list({ page: 1, pageSize: 10 }).catch(() => null),
+      ticketsApi.list({ page: 1, pageSize: 10 }).catch(() => null),
+      notificationsApi.list({ unreadOnly: true, page: 1, pageSize: 10 }).catch(() => null),
     ])
-      .then(([res, expiringRes, invoicesRes]) => {
+      .then(([res, expiringRes, invoicesRes, ticketsRes, notifRes]) => {
         if (!active) return;
         if (expiringRes?.success && expiringRes.data) {
           setExpiringContracts(expiringRes.data);
         }
         if (invoicesRes?.success && invoicesRes.data) {
           setInvoices(invoicesRes.data.invoices.items);
+        }
+        if (ticketsRes?.success && ticketsRes.data) {
+          setTickets(ticketsRes.data.items);
+        }
+        if (notifRes?.success && notifRes.data) {
+          setUnreadTicketNotifications(
+            notifRes.data.page.items.filter(
+              (item) => item.type === "TICKET" || item.type === "SYSTEM"
+            )
+          );
         }
         if (!res.success || !res.data) return;
         const list = res.data.items;
@@ -130,6 +157,13 @@ export default function TenantPortalPage() {
     [unpaidInvoices, invoices]
   );
 
+  const openTicketsCount = React.useMemo(
+    () => tickets.filter((t) => t.status === "NEW" || t.status === "IN_PROGRESS").length,
+    [tickets]
+  );
+
+  const latestTicket = tickets[0] ?? null;
+
   const handleOpenFullscreenPdf = () => {
     if (!primaryContract || !inlinePdfUrl) return;
     setPreviewFiles([
@@ -168,10 +202,18 @@ export default function TenantPortalPage() {
 
           <ExpiringContractsBanner items={expiringContracts} mode="tenant" />
 
+          <OnScreenRemindersBanner
+            mode="tenant"
+            notifications={unreadTicketNotifications}
+            onMarkedRead={(id) =>
+              setUnreadTicketNotifications((prev) => prev.filter((item) => item.id !== id))
+            }
+          />
+
           {unpaidInvoices.length > 0 && (
             <section
               aria-label="Nhắc hóa đơn chưa thanh toán"
-              className="rounded-xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+              className="rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
             >
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
@@ -361,14 +403,48 @@ export default function TenantPortalPage() {
                       <Wrench className="w-5 h-5 text-primary" />
                       <CardTitle className="text-base">Báo cáo sự cố</CardTitle>
                     </div>
-                    <Badge variant="outline">0 yêu cầu</Badge>
+                    <Badge variant={openTicketsCount > 0 ? "warning" : "outline"} className="tabular-nums">
+                      {openTicketsCount > 0
+                        ? `${openTicketsCount} đang xử lý`
+                        : `${tickets.length} yêu cầu`}
+                    </Badge>
                   </div>
                 </CardHeader>
-                <CardFooter className="pt-2">
-                  <Button disabled variant="secondary" className="w-full sm:w-auto gap-2 min-h-[42px]">
-                    <Wrench className="w-4 h-4" />
-                    Gửi yêu cầu mới
-                  </Button>
+                {latestTicket && (
+                  <CardContent className="space-y-1.5 text-xs pb-2">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">Phiếu gần nhất</span>
+                      <span className="font-mono font-semibold text-foreground">
+                        {latestTicket.ticketCode}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted-foreground shrink-0">Tiêu đề</span>
+                      <span className="font-medium text-foreground truncate text-right">
+                        {latestTicket.title}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">Trạng thái</span>
+                      <span className="font-semibold text-primary">
+                        {latestTicket.statusLabel}
+                      </span>
+                    </div>
+                  </CardContent>
+                )}
+                <CardFooter className="pt-2 flex flex-wrap gap-2">
+                  <Link href="/my-tickets?new=1" className="w-full sm:w-auto">
+                    <Button className="w-full sm:w-auto gap-2 min-h-[42px]">
+                      <Wrench className="w-4 h-4" />
+                      Gửi yêu cầu mới
+                    </Button>
+                  </Link>
+                  <Link href="/my-tickets" className="w-full sm:w-auto">
+                    <Button variant="outline" className="w-full sm:w-auto gap-1.5 min-h-[42px]">
+                      Danh sách sự cố
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </Link>
                 </CardFooter>
               </Card>
             </div>

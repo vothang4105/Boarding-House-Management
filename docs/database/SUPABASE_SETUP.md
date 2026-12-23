@@ -81,5 +81,40 @@ dotnet user-secrets set "Email:Mailtrap:Password" "<MAILTRAP_PASSWORD>" --projec
 
 ---
 
-## Kiểm Tra Sao Lưu Tự Động (`NFR-10`)
-- Kiểm tra tại **Project Settings $\rightarrow$ Database $\rightarrow$ Backups** (Supabase tự động quản lý bản sao lưu định kỳ; khi lên Production cấu hình lịch sao lưu hàng ngày / giữ tối thiểu 30 ngày hoặc kết hợp script `pg_dump` định kỳ ở Ngày 63).
+## Bước 4: Sao Lưu Tự Động Hằng Ngày (Giữ 30 Ngày) & Quy Trình Khôi Phục (`NFR-10`, `NFR-13`)
+
+Hệ thống áp dụng cơ chế sao lưu 2 lớp đảm bảo dữ liệu được sao lưu hằng ngày và lưu giữ tối thiểu **30 ngày** theo đúng múi giờ Việt Nam (`Asia/Ho_Chi_Minh`, `UTC+7`):
+
+### 4.1. Lớp 1 — Tự động hóa trên Cloud qua GitHub Actions ([db-backup.yml](file:///d:/TaDuss/Boarding-House-Management/.github/workflows/db-backup.yml))
+- **Lịch chạy tự động:** Hằng ngày lúc **`02:00` sáng giờ Việt Nam (`UTC+7`)** (`cron: "0 19 * * *"`), đồng thời hỗ trợ bấm chạy thủ công qua nút **Run workflow** (`workflow_dispatch`).
+- **Quy trình an toàn:**
+  1. Vào GitHub Repository $\rightarrow$ **Settings $\rightarrow$ Secrets and variables $\rightarrow$ Actions $\rightarrow$ New repository secret**.
+  2. Tạo secret tên **`SUPABASE_DB_URL`** với giá trị là chuỗi kết nối PostgreSQL dạng URI của Supabase Session Pooler:
+     `postgresql://postgres.<PROJECT_REF>:<DB_PASSWORD>@<SESSION_POOLER_HOST>:5432/postgres?sslmode=require`
+  3. Workflow tự chạy `pg_dump --no-owner --no-acl`, nén `gzip -9`, kiểm tra toàn vẹn `gzip -t`, tạo tệp checksum `.sha256` và lưu trữ Artifact với **`retention-days: 30`**.
+- **Kết hợp Supabase Managed Backups:** Trên Supabase Dashboard vào **Project Settings $\rightarrow$ Database $\rightarrow$ Backups** để bật/kiểm tra bản sao lưu định kỳ của nền tảng khi vận hành Production.
+
+### 4.2. Lớp 2 — Script Sao Lưu & Dọn Bản Cũ 30 Ngày Cục Bộ ([backup-db.ps1](file:///d:/TaDuss/Boarding-House-Management/scripts/backup-db.ps1))
+```powershell
+# Kiểm tra cấu hình không ghi tệp (Dry-run)
+powershell -ExecutionPolicy Bypass -File scripts/backup-db.ps1 -DryRun
+
+# Sao lưu từ Docker PostgreSQL cục bộ (tự giữ 30 ngày gần nhất)
+powershell -ExecutionPolicy Bypass -File scripts/backup-db.ps1 -OutputDir backups -RetentionDays 30
+
+# Sao lưu trực tiếp từ Supabase (truyền qua biến môi trường, không lưu vào Git)
+$env:MBHMS_BACKUP_DB_URL = "postgresql://postgres.<PROJECT_REF>:<DB_PASSWORD>@<HOST>:5432/postgres?sslmode=require"
+powershell -ExecutionPolicy Bypass -File scripts/backup-db.ps1 -OutputDir backups -RetentionDays 30
+```
+
+### 4.3. Quy Trình Khôi Phục Khẩn Cấp (`Restore`)
+1. Tải tệp `mbhms_backup_<YYYYMMDD_HHMMSS>_ICT.sql.gz` và `.sha256` từ GitHub Actions Artifacts (hoặc thư mục `backups/` cục bộ).
+2. Xác minh mã băm toàn vẹn `SHA-256` trước khi khôi phục:
+   ```powershell
+   Get-FileHash backups/mbhms_backup_20270111_020000_ICT.sql.gz -Algorithm SHA256
+   ```
+3. Giải nén và nạp vào cơ sở dữ liệu đích bằng `psql`:
+   ```bash
+   gunzip -c mbhms_backup_20270111_020000_ICT.sql.gz | psql "$TARGET_DB_URL"
+   ```
+4. Kiểm chứng lại qua endpoint `GET /api/health` (`status: "Healthy"`, `timeZone: "Asia/Ho_Chi_Minh (UTC+7)"`) và đối chiếu số lượng bản ghi các bảng lõi (`Buildings`, `Rooms`, `Contracts`, `Invoices`).

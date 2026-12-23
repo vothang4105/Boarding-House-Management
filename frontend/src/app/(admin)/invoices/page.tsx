@@ -1129,8 +1129,8 @@ function InvoicesContent() {
             </label>
 
             {genErrorMessage && (
-              <div className="rounded-xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25 p-3.5 space-y-2.5 text-xs">
-                <div className="flex items-start gap-2 text-amber-800 dark:text-amber-200 font-medium">
+              <div className="rounded-xl border border-amber-300 bg-amber-50/80 p-3.5 space-y-2.5 text-xs">
+                <div className="flex items-start gap-2 text-amber-800 font-medium">
                   <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
                   <span>{genErrorMessage}</span>
                 </div>
@@ -1144,8 +1144,8 @@ function InvoicesContent() {
             )}
 
             {genResult && (
-              <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/20 p-3.5 space-y-2 text-xs tabular-nums">
-                <div className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-200">
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-3.5 space-y-2 text-xs tabular-nums">
+                <div className="flex items-center gap-2 font-semibold text-emerald-800">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                   <span>Hoàn tất tạo hóa đơn kỳ {genResult.billingMonth}</span>
                 </div>
@@ -1170,7 +1170,7 @@ function InvoicesContent() {
                   </div>
                 </div>
                 {genResult.missingElectricityReadingRooms.length > 0 && (
-                  <div className="pt-1 text-amber-700 dark:text-amber-300">
+                  <div className="pt-1 text-amber-700">
                     Chưa chốt số điện:{" "}
                     <strong>
                       {genResult.missingElectricityReadingRooms
@@ -1759,8 +1759,8 @@ function InvoicesContent() {
             </div>
 
             {batchSendResult && (
-              <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/20 p-3.5 space-y-2 text-xs tabular-nums">
-                <div className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-200">
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-3.5 space-y-2 text-xs tabular-nums">
+                <div className="flex items-center gap-2 font-semibold text-emerald-800">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                   <span>Hoàn tất phát hành kỳ {batchSendResult.billingMonth}</span>
                 </div>

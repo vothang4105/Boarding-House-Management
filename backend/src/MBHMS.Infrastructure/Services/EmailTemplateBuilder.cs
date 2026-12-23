@@ -588,6 +588,172 @@ public static class EmailTemplateBuilder
         return (subject, html);
     }
 
+    public static (string Subject, string HtmlBody) BuildTicketUpdatedEmail(
+        string recipientName,
+        string ticketCode,
+        string title,
+        string roomNumber,
+        string buildingName,
+        string statusLabel,
+        string actionUrl)
+    {
+        var safeName = WebUtility.HtmlEncode(recipientName);
+        var safeCode = WebUtility.HtmlEncode(ticketCode);
+        var safeTitle = WebUtility.HtmlEncode(title);
+        var safeRoom = WebUtility.HtmlEncode(roomNumber);
+        var safeBuilding = WebUtility.HtmlEncode(buildingName);
+        var safeStatus = WebUtility.HtmlEncode(statusLabel);
+        var safeUrl = WebUtility.HtmlEncode(actionUrl);
+
+        var subject = $"[MBHMS] Cập nhật sự cố {ticketCode}: {statusLabel}";
+        var html = $"""
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>{WebUtility.HtmlEncode(subject)}</title>
+        </head>
+        <body style="margin:0;padding:0;background-color:#F4F7F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0D2422;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+            <tr>
+              <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#FFFFFF;border:1px solid #D9E4E2;border-radius:14px;overflow:hidden;">
+                  <tr>
+                    <td style="background-color:#0B2524;padding:24px 28px;">
+                      <div style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:-0.01em;">Nhà Trọ Chị Lan · MBHMS</div>
+                      <div style="font-size:12px;color:#99F6E4;margin-top:4px;">Cập nhật tiến độ xử lý sự cố</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:28px;">
+                      <div style="display:inline-block;background-color:#F0FDFA;border:1px solid #99F6E4;color:#0F766E;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:12px;">
+                        {safeStatus}
+                      </div>
+                      <h1 style="margin:0 0 10px 0;font-size:20px;line-height:1.35;color:#0D2422;">Phiếu sự cố {safeCode} đã cập nhật</h1>
+                      <p style="margin:0 0 18px 0;font-size:14px;line-height:1.6;color:#334E4C;">
+                        Xin chào <strong>{safeName}</strong>, Ban quản lý vừa cập nhật trạng thái phiếu báo cáo sự cố tại <strong>Phòng {safeRoom} · {safeBuilding}</strong>.
+                      </p>
+
+                      <div style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:16px 18px;margin-bottom:22px;">
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
+                          <tr>
+                            <td style="padding:6px 0;border-bottom:1px solid #E2E8F0;color:#64748B;">Mã phiếu</td>
+                            <td align="right" style="padding:6px 0;border-bottom:1px solid #E2E8F0;font-weight:700;color:#0D2422;">{safeCode}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:6px 0;border-bottom:1px solid #E2E8F0;color:#64748B;">Nội dung sự cố</td>
+                            <td align="right" style="padding:6px 0;border-bottom:1px solid #E2E8F0;font-weight:600;color:#0D2422;">{safeTitle}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:8px 0 0 0;color:#64748B;">Trạng thái mới</td>
+                            <td align="right" style="padding:8px 0 0 0;font-weight:700;color:#0F766E;">{safeStatus}</td>
+                          </tr>
+                        </table>
+                      </div>
+
+                      <div style="text-align:center;margin:22px 0;">
+                        <a href="{safeUrl}" style="display:inline-block;background-color:#0F766E;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:13px 28px;border-radius:8px;">
+                          Xem chi tiết sự cố
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:16px 28px;border-top:1px solid #EBF1F0;font-size:11px;color:#647F7D;text-align:center;">
+                      Email gửi tự động từ Nhà Trọ Chị Lan (MBHMS). Bạn có thể phản hồi trực tiếp trên Cổng Cư Dân.
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+        return (subject, html);
+    }
+
+    public static (string Subject, string HtmlBody) BuildBuildingBroadcastEmail(
+        string recipientName,
+        string buildingName,
+        string title,
+        string content,
+        string senderName,
+        DateTimeOffset sentAt,
+        string actionUrl)
+    {
+        var safeName = WebUtility.HtmlEncode(recipientName);
+        var safeBuilding = WebUtility.HtmlEncode(buildingName);
+        var safeTitle = WebUtility.HtmlEncode(title);
+        var safeSender = WebUtility.HtmlEncode(senderName);
+        var safeUrl = WebUtility.HtmlEncode(actionUrl);
+        var safeContentHtml = WebUtility.HtmlEncode(content)
+            .Replace("\r\n", "\n")
+            .Replace("\r", "\n")
+            .Replace("\n", "<br />");
+        var sentAtText = sentAt.ToOffset(TimeSpan.FromHours(7))
+            .ToString("HH:mm 'ngày' dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+        var subject = $"[MBHMS] Thông báo {buildingName}: {title}";
+        var html = $"""
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>{WebUtility.HtmlEncode(subject)}</title>
+        </head>
+        <body style="margin:0;padding:0;background-color:#F4F7F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0D2422;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+            <tr>
+              <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#FFFFFF;border:1px solid #D9E4E2;border-radius:14px;overflow:hidden;">
+                  <tr>
+                    <td style="background-color:#0B2524;padding:24px 28px;">
+                      <div style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:-0.01em;">Nhà Trọ Chị Lan · MBHMS</div>
+                      <div style="font-size:12px;color:#99F6E4;margin-top:4px;">Thông báo chung · {safeBuilding}</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:28px;">
+                      <div style="display:inline-block;background-color:#F0FDFA;border:1px solid #99F6E4;color:#0F766E;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:12px;">
+                        {safeBuilding}
+                      </div>
+                      <h1 style="margin:0 0 12px 0;font-size:20px;line-height:1.35;color:#0D2422;">{safeTitle}</h1>
+                      <p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:#334E4C;">
+                        Xin chào <strong>{safeName}</strong>,
+                      </p>
+                      <div style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:16px 18px;margin-bottom:22px;font-size:14px;line-height:1.65;color:#0D2422;">
+                        {safeContentHtml}
+                      </div>
+                      <p style="margin:0 0 20px 0;font-size:12px;color:#64748B;">
+                        Người gửi: <strong>{safeSender}</strong> · Lúc {sentAtText} (UTC+7)
+                      </p>
+                      <div style="text-align:center;margin:22px 0;">
+                        <a href="{safeUrl}" style="display:inline-block;background-color:#0F766E;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:13px 28px;border-radius:8px;">
+                          Mở Cổng Cư Dân
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:16px 28px;border-top:1px solid #EBF1F0;font-size:11px;color:#647F7D;text-align:center;">
+                      Thông báo chung gửi tự động từ Nhà Trọ Chị Lan (MBHMS).
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+        return (subject, html);
+    }
+
     private static string FormatVnd(decimal amount)
     {
         return string.Format(CultureInfo.InvariantCulture, "{0:N0}", Math.Round(amount, 0, MidpointRounding.AwayFromZero))

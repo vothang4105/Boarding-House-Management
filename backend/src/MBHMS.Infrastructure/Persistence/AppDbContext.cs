@@ -3,6 +3,7 @@ using MBHMS.Domain.Entities;
 using MBHMS.Domain.Enums;
 using MBHMS.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace MBHMS.Infrastructure.Persistence;
 
@@ -87,6 +88,15 @@ public class AppDbContext : DbContext, IApplicationDbContext
         }
 
         base.OnConfiguring(optionsBuilder);
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Npgsql yêu cầu DateTimeOffset ghi xuống cột timestamptz phải ở UTC (Offset = 0);
+        // tự động chuyển sang UTC khi ghi và khôi phục múi giờ Việt Nam UTC+7 khi đọc (NFR-13).
+        configurationBuilder
+            .Properties<DateTimeOffset>()
+            .HaveConversion<VietnamDateTimeOffsetConverter>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -211,5 +221,17 @@ public class AppDbContext : DbContext, IApplicationDbContext
              (IsTenant &&
               pt.Invoice.Status != InvoiceStatus.Draft &&
               pt.Invoice.Contract.RepresentativeTenant.UserId == CurrentUserId)));
+    }
+
+    private sealed class VietnamDateTimeOffsetConverter : ValueConverter<DateTimeOffset, DateTimeOffset>
+    {
+        private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
+
+        public VietnamDateTimeOffsetConverter()
+            : base(
+                v => v.ToUniversalTime(),
+                v => v.ToOffset(VietnamOffset))
+        {
+        }
     }
 }

@@ -2372,3 +2372,313 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 - **Đánh giá sẵn sàng bước sang Giai đoạn 5 (Sprint 3 — Ngày 46–55):** Toàn bộ `15/15` FRs Sprint 2 đã hoàn tất 100%, sẵn sàng chốt Release **`v0.4-phase4`** lên `main` và bước sang **Ngày 46 (Báo cáo sự cố Ticket kèm tối đa 3 ảnh — `FR-30`)**.
 
 - **Bổ sung theo phê duyệt trước khi Release `v0.4-phase4`:** Đã nâng cấp gói `Microsoft.Bcl.Cryptography` lên `11.0.1` trong [MBHMS.WebApi.csproj](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/MBHMS.WebApi.csproj) vá triệt để cảnh báo bảo mật chuyển tiếp `NU1903` (`GHSA-jhxf-6qff-p2jg`); kiểm chứng lại `dotnet build backend/MBHMS.sln --no-restore` đạt tuyệt đối **`0 Warning(s), 0 Error(s)`** và `262/262` Unit/E2E Tests PASS (`0 Failed, 0 Skipped`).
+
+
+---
+
+## [DAY-046] - 2027-01-04: Tạo Ticket Sự cố Kèm Tối đa 3 Ảnh & Xem Ảnh Trực tiếp cho Khách thuê (FR-30, NOTE-06, BR-14)
+
+- **Daily Plan:** [DAY-046.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-046.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard` *(tách từ `develop` sau mốc `v0.4-phase4`)*
+- **Thực hiện:**
+  1. **Domain & Application — Khởi tạo Module 5 Sự cố & Bảo trì (`FR-30`):**
+     - Bổ sung `MaxTicketImagesCount = 3` và `MaxTicketImageSizeBytes = 5MB` vào [BusinessRulesConstants.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Domain/Constants/BusinessRulesConstants.cs).
+     - Tạo [TicketDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tickets/DTOs/TicketDtos.cs), [ITicketService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tickets/Interfaces/ITicketService.cs) và [TicketValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tickets/Validators/TicketValidators.cs) (`CreateTicketRequestValidator`).
+  2. **Infrastructure & WebApi — `TicketService` & `TicketsController` (`FR-30`, `BR-14`, `NFR-05`, `NFR-06`, `NFR-13`):**
+     - Triển khai [TicketService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/TicketService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - `CreateTicketAsync`: khóa vai trò `TENANT`, kiểm tra hợp đồng `ACTIVE` hiện tại, kiểm tra giới hạn `0..3` ảnh (`JPG/PNG/WEBP <= 5MB`), sinh mã tuần tự `TK-{yyyyMM}-{Seq:D3}` theo giờ Việt Nam `UTC+7` (`_dateTimeProvider.NowOffset`), upload ảnh lên Private Bucket `private-documents` kèm cơ chế rollback xóa tệp tạm nếu lỗi giữa chừng, tự động tạo `Notification` (`NotificationType.Ticket`) gửi Quản lý phụ trách dãy & Chủ trọ (khử trùng `UserId`).
+       - `GetTicketsAsync` & `GetTicketByIdAsync`: lọc theo `buildingId`/`status`/`severity`/`search`, cô lập phạm vi `TENANT` (chỉ phiếu của mình), `MANAGER` (khóa dãy `BR-14`, trả `403` khi truy cập dãy khác) và `OWNER` (toàn hệ thống); trả Signed URL `900s` cho toàn bộ ảnh đính kèm (`NOTE-06`).
+     - Tạo [TicketsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/TicketsController.cs) với 3 endpoints: `GET /api/tickets`, `GET /api/tickets/{id:guid}`, và `POST /api/tickets` (`[Authorize(Policy = "TenantOnly")]`, `multipart/form-data`, `201 Created`).
+  3. **Frontend Khách thuê — `/my-tickets` & Kết nối Cổng cư dân (`FR-30`, `NOTE-06`, `NFR-07`, `NFR-08`):**
+     - Đồng bộ types Ticket trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và `ticketsApi` trong [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Bổ sung mục **Báo cáo sự cố** (`/my-tickets`) vào [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) và kích hoạt thẻ **Báo cáo sự cố** trên [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx) (hiển thị số yêu cầu thực tế & mở khóa nút **Gửi yêu cầu mới** dẫn `/my-tickets?new=1`).
+     - Xây dựng [my-tickets/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-tickets/page.tsx): form gửi báo cáo sự cố kèm tối đa 3 ảnh có xem trước & xóa từng ảnh, danh sách lọc 4 trạng thái & tìm kiếm nhanh responsive từ `360px`, hộp thoại chi tiết tích hợp xem ảnh trực tiếp bằng `FilePreviewModal` (`NOTE-06`).
+  4. **Kiểm thử Tự động & Đồng bộ Hồ sơ:**
+     - Viết bộ 13 Unit Tests trong [TicketCreationAndListingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Tickets/TicketCreationAndListingTests.cs) phủ kín tạo ticket `0/1/3/4` ảnh, sai định dạng/`> 5MB`, thiếu HĐ `ACTIVE`, rollback upload khi lỗi, `TicketCode` tăng tuần tự, thông báo In-app tới Manager/Owner, phân quyền 3 vai trò (`BR-14`/`NFR-05`) và Signed URL `900s`.
+     - Cập nhật `FR-30` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) và hoàn tất `NOTE-06` trong [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 275, Passed: 275, Failed: 0, Skipped: 0` — gồm `262` test cũ + `13` test mới Ngày 46).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 10.8s`, `Finished TypeScript in 4.5s`, `23/23` static pages gồm `/my-tickets`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: **PASS** (`0` giải thích thừa trong ngoặc, `0` mô tả thừa, `0` mã kỹ thuật nội bộ trên UI).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-046.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 47:** Nền tảng Ticket sự cố (`FR-30`, `NOTE-06`) đã hoàn chỉnh và kiểm chứng sạch trên cả Backend lẫn Frontend, sẵn sàng bước sang **Ngày 47 (Quản lý 4 trạng thái Ticket `NEW -> IN_PROGRESS -> RESOLVED -> CLOSED`, màn hình xử lý `/tickets` cho Owner/Manager, bình luận hai chiều & đánh giá 1–5 sao khi đóng — `FR-31`–`FR-34`)**.
+
+
+---
+
+## [DAY-047] - 2027-01-05: Quản lý 4 Trạng thái Ticket, Bình luận Tiến độ Hai chiều, Đánh giá 1–5 Sao & Trang Xử lý Sự cố /tickets (FR-31, FR-32, FR-33, FR-34, BR-14)
+
+- **Daily Plan:** [DAY-047.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-047.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Application & Infrastructure — State Machine 4 Trạng thái, Bình luận & Đánh giá (`FR-31`, `FR-33`, `FR-34`, `UC-09`, `BR-14`):**
+     - Mở rộng [TicketDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tickets/DTOs/TicketDtos.cs), [ITicketService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tickets/Interfaces/ITicketService.cs) và [TicketValidators.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Tickets/Validators/TicketValidators.cs) (`UpdateTicketStatusRequestValidator`, `CreateTicketCommentRequestValidator`, `RateTicketRequestValidator`).
+     - Mở rộng [TicketService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/TicketService.cs):
+       - `UpdateTicketStatusAsync`: cưỡng chế State Machine `NEW -> IN_PROGRESS -> RESOLVED -> CLOSED` và `RESOLVED -> IN_PROGRESS` (`ALT-09.1`), cho phép `TENANT` chính chủ xác nhận đóng phiếu `RESOLVED -> CLOSED`, tự ghi/xóa `ResolvedAt` (`UTC+7`), bắn thông báo In-app (`NotificationType.Ticket`) và gửi Email HTML mã hóa an toàn (`WebUtility.HtmlEncode`) chịu lỗi độc lập qua `IEmailService`.
+       - `AddCommentAsync`: hỗ trợ trao đổi hai chiều (`OWNER`, `MANAGER` `BR-14`, `TENANT` chính chủ), khóa bình luận khi phiếu đã `CLOSED` (`FR-33`), cập nhật `Ticket.UpdatedAt` và bắn thông báo In-app cho đối phương.
+       - `RateTicketAsync`: khóa cứng `TENANT` chính chủ và `Status == CLOSED`, giới hạn `1..5` sao & chống đánh giá lặp (`FR-34`), bắn thông báo In-app tới Quản lý dãy & Chủ trọ.
+     - Mở rộng [TicketsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/TicketsController.cs) bổ sung `PATCH /api/tickets/{id}/status`, `POST /api/tickets/{id}/comments` (`201 Created`), và `POST /api/tickets/{id}/rating` (`[Authorize(Policy = "TenantOnly")]`).
+  2. **Frontend Quản trị (`/tickets`) & Nâng cấp Khách thuê (`/my-tickets`) (`FR-31`–`FR-34`, `NOTE-06`, `NFR-08`):**
+     - Đồng bộ types & methods (`updateStatus`, `addComment`, `rate`) trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Nối mục **Sự cố & Sửa chữa** trên [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) sang `/tickets`.
+     - Xây dựng [tickets/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/tickets/page.tsx) cho `OWNER`/`MANAGER`: 4 thẻ KPI, bộ lọc Dãy trọ (`BR-14`), 4 trạng thái, mức độ & tìm kiếm, bảng Desktop + thẻ Mobile `360px`, Dialog xử lý trạng thái theo State Machine, xem ảnh qua `FilePreviewModal`, chuỗi bình luận hai chiều và hiển thị kết quả đánh giá sao.
+     - Nâng cấp [my-tickets/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/my-tickets/page.tsx): bổ sung luồng bình luận trao đổi, nút **Xác nhận & Đóng phiếu** khi `RESOLVED`, và biểu mẫu chấm điểm `1–5` sao kèm nhận xét khi `CLOSED`.
+  3. **Kiểm thử Tự động & Đồng bộ Hồ sơ:**
+     - Cập nhật helper DI trong [TicketCreationAndListingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Tickets/TicketCreationAndListingTests.cs) và viết `14` Unit Tests mới trong [TicketWorkflowAndRatingTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Tickets/TicketWorkflowAndRatingTests.cs).
+     - Cập nhật `FR-31`, `FR-32`, `FR-33`, `FR-34` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 289, Passed: 289, Failed: 0, Skipped: 0` — gồm `275` test cũ + `14` test mới Ngày 47).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 7.5s`, `Finished TypeScript in 13.5s`, `24/24` static pages gồm `/tickets` & `/my-tickets`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: **PASS** (`0` vi phạm trên giao diện).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-047.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 48:** Trọn bộ vòng đời xử lý sự cố (`FR-30`–`FR-34`) đã hoàn tất 100%, sẵn sàng bước sang **Ngày 48 (Hệ thống Hộp thông báo In-app với chuông Header + bộ đếm chưa đọc, đánh dấu đã đọc đơn/tất cả & Nhắc nhở trực tiếp trên màn hình — `FR-35`, `FR-36`, `NOTE-05`)**.
+
+
+---
+
+## [DAY-048] - 2027-01-06: Hộp Thông báo In-app Chuông Header, Đánh dấu Đã đọc & Nhắc nhở Sự cố Trực tiếp trên Màn hình (FR-35, FR-36, NOTE-05)
+
+- **Daily Plan:** [DAY-048.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-048.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Backend Module 6 Hộp Thông báo In-app (`FR-36`, `NFR-05`):**
+     - Tạo [NotificationDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Notifications/DTOs/NotificationDtos.cs) và [INotificationService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Notifications/Interfaces/INotificationService.cs).
+     - Triển khai [NotificationService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/NotificationService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - `GetMyNotificationsAsync`: cô lập theo `CurrentUserId`, tính tổng `UnreadCount` độc lập phân trang/bộ lọc trên Index `IX_Notifications_UserId_IsRead`, lọc `unreadOnly` và `type` (`INVOICE`/`TICKET`/`CONTRACT`/`SYSTEM`), ánh xạ `TargetUrl` đúng theo vai trò (`OWNER`/`MANAGER` vs `TENANT`).
+       - `MarkAsReadAsync` (Idempotent, phân biệt rõ `404` và `403` khi chạm tin người khác) & `MarkAllAsReadAsync`.
+     - Tạo [NotificationsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/NotificationsController.cs) với 3 endpoints: `GET /api/notifications`, `PATCH /api/notifications/{id}/read`, `PATCH /api/notifications/read-all`.
+  2. **Frontend Chuông Thông báo & Nhắc nhở Trực tiếp trên Màn hình (`FR-35`, `FR-36`, `NOTE-05`, `NFR-07`, `NFR-08`):**
+     - Đồng bộ types & `notificationsApi` trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Xây dựng [NotificationBell.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/notifications/NotificationBell.tsx) và thay thế chuông tĩnh trong [Header.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Header.tsx): hiển thị badge số chưa đọc (`99+`), tự làm mới 30s & khi quay lại tab, lọc `Tất cả`/`Chưa đọc`, nút **Đọc tất cả**, bấm thông báo tự đánh dấu đã đọc và điều hướng thẳng tới màn hình đích.
+     - Xây dựng [OnScreenRemindersBanner.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/notifications/OnScreenRemindersBanner.tsx) và tích hợp vào [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx) (nhắc sự cố mới/khẩn cấp cho `OWNER`/`MANAGER`) cùng [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx) (nhắc phản hồi mới từ Quản lý cho `TENANT`).
+  3. **Kiểm thử Tự động & Đồng bộ Hồ sơ:**
+     - Viết `12` Unit Tests trong [NotificationInboxTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Notifications/NotificationInboxTests.cs) bao gồm kịch bản sự kiện liên hoàn `Ticket -> Notification Inbox` (`FR-35` + `FR-36`).
+     - Cập nhật `FR-35`, `FR-36` trên [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) và hoàn tất `NOTE-05` trên [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md) (`7/7` lưu ý triển khai `NOTE-01`–`NOTE-07` đã đạt 100%).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 301, Passed: 301, Failed: 0, Skipped: 0` — gồm `289` test cũ + `12` test mới Ngày 48).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 9.5s`, `Finished TypeScript in 11.3s`, `24/24` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: **PASS** (`0` vi phạm trên giao diện).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-048.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 49:** Hệ thống Hộp thông báo In-app và Nhắc nhở trực tiếp (`FR-35`, `FR-36`, `NOTE-05`) đã hoàn tất 100%, sẵn sàng bước sang **Ngày 49 (Dịch vụ Email nhắc nhở tự động đa kịch bản & API + giao diện Chủ trọ gửi Thông báo chung cả dãy — `FR-37`, `FR-38`)**.
+
+
+---
+
+## [DAY-049] - 2027-01-07: Chuẩn hóa Email Tự động Đa kịch bản & Thông báo Chung Theo Dãy cho Chủ trọ (FR-37, FR-38)
+
+- **Daily Plan:** [DAY-049.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-049.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Application — Hợp đồng DTO, Validator & Interface (`FR-38`):**
+     - Mở rộng [NotificationDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Notifications/DTOs/NotificationDtos.cs) (`BroadcastBuildingNotificationRequestDto`, `BroadcastNotificationResultDto`) và [INotificationService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Notifications/Interfaces/INotificationService.cs) (`BroadcastToBuildingAsync`).
+     - Tạo [BroadcastBuildingNotificationRequestValidator.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Notifications/Validators/BroadcastBuildingNotificationRequestValidator.cs) ràng buộc `BuildingId`, `Title` (`1..200`), `Content` (`1..2000`).
+  2. **Infrastructure & WebApi — Chuẩn hóa 4 Mẫu Email Tự động (`FR-37`) & Broadcast Theo Dãy (`FR-38`):**
+     - Mở rộng [EmailTemplateBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/EmailTemplateBuilder.cs) bổ sung `BuildTicketUpdatedEmail` (mẫu Trust Teal đồng bộ cho cập nhật sự cố) và `BuildBuildingBroadcastEmail` (mã hóa chống XSS, giữ ngắt dòng `<br />`, chuẩn giờ UTC+7).
+     - Cập nhật [TicketService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/TicketService.cs) chuyển email cập nhật tiến độ sự cố sang dùng `EmailTemplateBuilder.BuildTicketUpdatedEmail` kèm nút mở `/my-tickets`.
+     - Mở rộng [NotificationService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/NotificationService.cs) triển khai `BroadcastToBuildingAsync`: khóa `IsOwner` (`403`), kiểm tra tồn tại dãy (`404`), lọc duy nhất khách có hợp đồng `ACTIVE` thuộc dãy mục tiêu (khử trùng lặp đa phòng, chặn `FR-38` khi dãy chưa có khách ở), bulk insert `Notifications` (`Type = SYSTEM`) và gửi email song hành chịu lỗi độc lập từng người nhận.
+     - Mở rộng [NotificationsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/NotificationsController.cs) thêm endpoint `POST /api/notifications/broadcast` (`[Authorize(Policy = "OwnerOnly")]`).
+  3. **Frontend — Gửi Thông báo Dãy (`/buildings`) & Nhắc Trực tiếp Trên `/portal` (`WF-OW-05`, `NOTE-05`):**
+     - Đồng bộ types & `notificationsApi.broadcast` trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Nâng cấp [buildings/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/buildings/page.tsx): thêm nút **Thông báo dãy** trên thanh công cụ đầu trang, biểu tượng loa gửi nhanh trên từng thẻ dãy trọ và `Dialog` gửi thông báo chung (chỉ hiển thị với `OWNER`).
+     - Nâng cấp [OnScreenRemindersBanner.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/notifications/OnScreenRemindersBanner.tsx) và [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx) hiển thị trực tiếp tối đa 3 thông báo chung (`SYSTEM`) chưa đọc từ Ban quản lý kèm nút **Đã xem**.
+  4. **Kiểm thử Tự động & Đồng bộ Hồ sơ:**
+     - Cập nhật helper khởi tạo trong [NotificationInboxTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Notifications/NotificationInboxTests.cs) và viết `14` Unit Tests mới trong [BroadcastAndEmailTemplatesTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Notifications/BroadcastAndEmailTemplatesTests.cs).
+     - Cập nhật `FR-37`, `FR-38` hoàn tất trên [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 316, Passed: 316, Failed: 0, Skipped: 0` — gồm `302` test cũ + `14` test mới Ngày 49).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 19.0s`, `Finished TypeScript in 8.6s`, `24/24` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm, `0` lớp `dark:*`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-049.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 50:** Hoàn tất 100% Module 6 Thông báo & Nhắc nhở (`FR-36`, `FR-37`, `FR-38`), sẵn sàng bước sang **Ngày 50 (Dashboard chính 4 chỉ số KPI thật tổng hợp `< 3 giây` — Tỷ lệ lấp đầy, Doanh thu tháng, Số hóa đơn quá hạn, Số sự cố mở — `FR-39`, `NFR-01`)**.
+
+
+---
+
+## [DAY-050] - 2027-01-08: Dashboard Chính 4 Chỉ số KPI Thực tế, Việc Cần Xử lý Ngay & Kiểm chứng Hiệu năng 64 Phòng (FR-39, NFR-01, WF-OW-03)
+
+- **Daily Plan:** [DAY-050.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-050.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Backend Module 7 — Dashboard Tổng quan (`FR-39`, `NFR-01`, `NFR-05`):**
+     - Tạo [DashboardDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Dashboard/DTOs/DashboardDtos.cs) (`DashboardSummaryQueryDto`, `DashboardKpisDto`, `DashboardBuildingBreakdownDto`, `DashboardSummaryDto`) và [IDashboardService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Dashboard/Interfaces/IDashboardService.cs).
+     - Triển khai [DashboardService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/DashboardService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - Khóa cứng quyền `OWNER` (`401`/`403`), lọc tùy chọn `buildingId` (`404` nếu không tồn tại) & `billingMonth` (`400 FR-39` nếu sai định dạng `yyyy-MM`).
+       - Truy vấn `AsNoTracking()` gọn nhẹ theo projection trên 6 tập dữ liệu trong 1 request duy nhất kèm `Stopwatch` đo `QueryExecutionMs`: tính chuẩn 4 chỉ số KPI (Tỷ lệ lấp đầy, Doanh thu kỳ thực thu/dự thu, Tổng hóa đơn quá hạn hiện hữu, Sự cố mở & khẩn cấp), `ExpiringContractsIn30DaysCount`, `PendingViewingRequestsCount` và `Buildings[]` breakdown.
+     - Tạo [DashboardController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/DashboardController.cs) với endpoint `GET /api/dashboard/summary` (`[Authorize(Policy = "OwnerOnly")]`).
+  2. **Frontend — Nâng cấp Toàn diện Trang `/dashboard` (`WF-OW-03`, `NOTE-05`, `NFR-08`):**
+     - Đồng bộ types & `dashboardApi.getSummary` trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Viết lại [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx): xóa bỏ hoàn toàn số liệu giả lập và khối demo nhập điện cũ, hiển thị 100% số liệu thật với bộ lọc Dãy/Kỳ tháng, 4 thẻ KPI chính, khối **Việc cần xử lý ngay**, bảng tổng quan từng dãy trọ (Desktop + Mobile `360px`) cho `OWNER`, và tổng quan vận hành đúng phạm vi `BR-14` cho `MANAGER` cùng đầy đủ Reminder Banners (`NOTE-05`).
+  3. **Kiểm thử Tự động & Đồng bộ Hồ sơ:**
+     - Tạo [DashboardSummaryTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Dashboard/DashboardSummaryTests.cs) với `12` Unit Tests bao gồm kiểm chứng hiệu năng **64 phòng / 3 dãy `< 3000ms` (`NFR-01`)**.
+     - Cập nhật `FR-39` hoàn tất trên [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 328, Passed: 328, Failed: 0, Skipped: 0` — gồm `316` test cũ + `12` test mới Ngày 50).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 4.0s`, `Finished TypeScript in 2.3s`, `24/24` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm trên giao diện, `0` lớp `dark:*`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-050.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 51:** Dashboard tổng quan 4 chỉ số KPI thật (`FR-39`, `NFR-01`) đã hoàn tất, sẵn sàng bước sang **Ngày 51 (Báo cáo doanh thu 12 tháng gần nhất với biểu đồ cột Recharts — `FR-40`)**.
+
+
+---
+
+## [DAY-051] - 2027-01-09: Báo cáo Doanh thu 12 Tháng Gần Nhất với Biểu đồ Cột Recharts & Trang Báo cáo Tài chính (FR-40, WF-OW-04)
+
+- **Daily Plan:** [DAY-051.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-051.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Backend Module 7 — Báo cáo Doanh thu Theo Tháng (`FR-40`, `NFR-05`, `NFR-13`):**
+     - Tạo [ReportDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Reports/DTOs/ReportDtos.cs) (`RevenueReportQueryDto`, `RevenueMonthPointDto`, `RevenueBestMonthDto`, `RevenueReportDto`) và [IReportService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Reports/Interfaces/IReportService.cs).
+     - Triển khai [ReportService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ReportService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - Khóa cứng quyền `OWNER` (`401`/`403`), kiểm tra phạm vi `months` (`1..24`, sai trả `400 FR-40`) và `buildingId` (`404` nếu không tồn tại).
+       - Sinh chuỗi liên tục đủ `months` kỳ tháng theo `UTC+7` tăng dần (tự động zero-fill tháng trống), chỉ tổng hợp hóa đơn hợp lệ (`PAID`/`SENT`/`OVERDUE`, loại trừ `DRAFT`/`CANCELLED`/xóa mềm), trả tổng lũy kế, trung bình tháng và tháng doanh thu cao nhất.
+     - Tạo [ReportsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ReportsController.cs) với endpoint `GET /api/reports/revenue` (`[Authorize(Policy = "OwnerOnly")]`).
+  2. **Frontend — Biểu đồ Cột Recharts, Trang `/reports` & Nhúng Dashboard (`WF-OW-04`, `NFR-08`, `NFR-12`):**
+     - Đồng bộ types & `reportsApi.getRevenue` trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Tạo [RevenueBarChart.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/reports/RevenueBarChart.tsx) dùng `recharts` (`2.15.1` có sẵn): cột chồng Trust Teal (`#0F766E` Đã thu, `#F59E0B` Chờ thu, `#E11D48` Quá hạn), trục tung định dạng tiền gọn, tooltip tùy chỉnh chuẩn `formatVND`.
+     - Tạo [reports/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/reports/page.tsx) dành cho `OWNER`: bộ lọc Dãy trọ & kỳ `6`/`12` tháng, 4 thẻ KPI lũy kế, biểu đồ cột Recharts và bảng đối soát từng tháng (Desktop Table + Mobile Cards `360px`).
+     - Nối mục **Báo cáo & Thống kê** (`ownerOnly: true`) trên [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) và nhúng thẻ biểu đồ 12 tháng vào [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx).
+  3. **Kiểm thử Tự động & Đồng bộ Hồ sơ:**
+     - Tạo [RevenueReportTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Reports/RevenueReportTests.cs) với `12` Unit Tests kiểm chứng chuỗi 12 tháng, lũy kế, lọc dãy, loại trừ hóa đơn nháp/hủy/xóa mềm và bảo mật `OwnerOnly`.
+     - Cập nhật `FR-40` hoàn tất trên [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 340, Passed: 340, Failed: 0, Skipped: 0` — gồm `328` test cũ + `12` test mới Ngày 51).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 7.3s`, `Finished TypeScript in 2.6s`, `25/25` static pages gồm `/reports`, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm, `0` lớp `dark:*`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-051.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 52:** Báo cáo doanh thu 12 tháng với biểu đồ cột Recharts (`FR-40`) đã hoàn tất, sẵn sàng bước sang **Ngày 52 (Báo cáo công nợ quá hạn sắp theo số ngày trễ, Báo cáo tỷ lệ lấp đầy theo dãy/tháng & Xuất báo cáo ra Excel `.xlsx` — `FR-41`, `FR-42`, `FR-43`)**.
+
+
+---
+
+## [DAY-052] - 2027-01-10: Báo cáo Công nợ Quá hạn, Tỷ lệ Lấp đầy Theo Dãy & Tháng và Xuất Báo cáo Excel (.xlsx) (FR-41, FR-42, FR-43)
+
+- **Daily Plan:** [DAY-052.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-052.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Backend Module 7 — Hoàn tất 100% Báo cáo Công nợ, Tỷ lệ Lấp đầy & Xuất Excel (`.xlsx`) (`FR-41`, `FR-42`, `FR-43`, `BR-14`):**
+     - Mở rộng [ReportDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Reports/DTOs/ReportDtos.cs) và [IReportService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Reports/Interfaces/IReportService.cs) cho 3 nghiệp vụ mới.
+     - Tạo [SimpleXlsxWorkbookBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/SimpleXlsxWorkbookBuilder.cs) sinh tệp Excel chuẩn ECMA-376 OpenXML (`.xlsx`) thuần `.NET 10` (`ZipArchive` + `XDocument`, không cần cài thêm NuGet) với header Trust Teal `#0F766E`, định dạng tiền `#,##0"₫"`, phần trăm `0.0"%"`, độ rộng cột tự động và hàng tổng cộng.
+     - Mở rộng [ReportService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ReportService.cs):
+       - `GetOverdueDebtsReportAsync`: mở cho `OWNER` và `MANAGER` (khóa scope `BR-14`, chặn `403` chéo dãy & `TENANT`), tính `OverdueDays` theo `UTC+7` và sắp xếp giảm dần theo `OverdueDays DESC, TotalAmount DESC`.
+       - `GetOccupancyReportAsync`: khóa `OWNER`, trả hiện trạng lấp đầy từng dãy và chuỗi xu hướng tỷ lệ lấp đầy liên tục theo tháng (`1..24` tháng).
+       - `ExportReportExcelAsync`: khóa `OWNER`, xuất file `.xlsx` cho cả 3 loại báo cáo (`revenue`, `overdue-debts`, `occupancy`, chặn `400 FR-43` khi sai loại).
+     - Mở rộng [ReportsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ReportsController.cs) bổ sung `GET /api/reports/overdue-debts` (`OwnerOrManager`), `GET /api/reports/occupancy` (`OwnerOnly`), và `GET /api/reports/export-excel` (`OwnerOnly`, trả binary `.xlsx`).
+  2. **Frontend — Trung tâm Báo cáo 3 Tab, Biểu đồ Lấp đầy & Tải Excel (`/reports`, `Sidebar` — `WF-OW-04`, `BR-14`, `NFR-08`):**
+     - Đồng bộ types & `reportsApi` (`getOverdueDebts`, `getOccupancy`, `downloadExcel`) trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Tạo [OccupancyTrendChart.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/reports/OccupancyTrendChart.tsx) (Recharts biểu đồ tỷ lệ lấp đầy theo tháng).
+     - Mở mục **Báo cáo & Thống kê** trên [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) cho cả `OWNER` và `MANAGER`.
+     - Nâng cấp [reports/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/reports/page.tsx): 3 tab đầy đủ (**Doanh thu**, **Công nợ quá hạn**, **Tỷ lệ lấp đầy**) + nút **Xuất Excel** cho `OWNER`; tự động khóa vào tab **Công nợ quá hạn** theo dãy phụ trách cho `MANAGER`.
+  3. **Kiểm thử Tự động & Đồng bộ Hồ sơ (Hoàn tất 48/48 FRs):**
+     - Tạo [OverdueOccupancyAndExcelTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Reports/OverdueOccupancyAndExcelTests.cs) với `14` Unit Tests bao phủ `FR-41`, `FR-42`, `FR-43` (gồm giải nén `ZipArchive` & kiểm chứng XML hợp lệ của cả 3 tệp `.xlsx`).
+     - Cập nhật `FR-41`, `FR-42`, `FR-43` hoàn tất trên [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) — **48/48 Yêu cầu Chức năng (100%) đã triển khai và kiểm chứng**.
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 354, Passed: 354, Failed: 0, Skipped: 0` — gồm `340` test cũ + `14` test mới Ngày 52).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 11.5s`, `Finished TypeScript in 36.7s`, `25/25` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm trên UI, `0` lớp `dark:*`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-052.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 53:** Toàn bộ 48/48 FRs (100% Must-have & Should-have) đã hoàn tất, sẵn sàng bước sang **Ngày 53 (Cấu hình & tài liệu hóa Database Backup tự động hàng ngày giữ 30 ngày trên Supabase & kiểm chứng toàn diện múi giờ `Asia/Ho_Chi_Minh` — `NFR-10`, `NFR-13`)**.
+
+
+---
+
+## [DAY-053] - 2027-01-11: Tự động hóa Database Backup Hàng ngày (Giữ 30 Ngày) & Kiểm chứng Toàn diện Múi giờ Asia/Ho_Chi_Minh (NFR-10, NFR-13)
+
+- **Daily Plan:** [DAY-053.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-053.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Tự động hóa Database Backup Hàng ngày Giữ 30 Ngày (`NFR-10`):**
+     - Tạo [.github/workflows/db-backup.yml](file:///d:/TaDuss/Boarding-House-Management/.github/workflows/db-backup.yml): lập lịch tự động hằng ngày lúc `02:00 UTC+7` (`cron: "0 19 * * *"`), chạy `pg_dump` PostgreSQL 16 từ GitHub Secret `SUPABASE_DB_URL`, nén `gzip -9`, kiểm tra toàn vẹn `gzip -t`, tạo `SHA-256` và lưu trữ Artifact với **`retention-days: 30`**.
+     - Tạo [scripts/backup-db.ps1](file:///d:/TaDuss/Boarding-House-Management/scripts/backup-db.ps1): hỗ trợ sao lưu cục bộ từ Docker container `mbhms-postgres` hoặc kết nối Supabase trực tiếp qua biến môi trường `MBHMS_BACKUP_DB_URL`, nén `.sql.gz`, tạo `.sha256`, tự dọn bản cũ quá `30` ngày và cờ `-DryRun`.
+     - Cập nhật [SUPABASE_SETUP.md](file:///d:/TaDuss/Boarding-House-Management/docs/database/SUPABASE_SETUP.md) bổ sung hướng dẫn 2 lớp sao lưu tự động 30 ngày & quy trình khôi phục (`Restore`) khẩn cấp.
+  2. **Kiểm toán & Kiểm chứng Toàn diện Múi giờ `Asia/Ho_Chi_Minh` (`NFR-13`):**
+     - Tạo [TimezoneAndBackupPolicyTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Infrastructure/TimezoneAndBackupPolicyTests.cs) (`10` Unit & Compliance Tests): kiểm chứng `DateTimeProvider` (`+07:00`), `VietnamDateTimeOffsetConverter` trên `AppDbContext.Model` (chuyển `UTC` khi ghi PostgreSQL, khôi phục `+07:00` khi đọc), 3 Background Jobs (`00:00 ngày 28`, `00:05`, `08:00` `UTC+7`), chính sách `retention-days: 30` trên workflow/script, cấu hình `TZ=Asia/Ho_Chi_Minh` trong `Dockerfile`/`docker-compose.yml` và `0` lệnh gọi `DateTime.Now` trần trong `MBHMS.Infrastructure/Services`.
+     - Cập nhật trạng thái hoàn tất `NFR-10` & `NFR-13` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Dry-run Script (`powershell -ExecutionPolicy Bypass -File scripts/backup-db.ps1 -DryRun`): **PASS** (`Timestamp UTC+7`, `Retention Policy: 30 days`).
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 364, Passed: 364, Failed: 0, Skipped: 0` — gồm `354` test cũ + `10` test mới Ngày 53).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-053.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 54:** Hạ tầng sao lưu 30 ngày (`NFR-10`) và khóa cứng múi giờ `Asia/Ho_Chi_Minh` (`NFR-13`) đã được kiểm chứng tự động 100%, sẵn sàng bước sang **Ngày 54 (Rà soát toàn diện giao diện Frontend, đảm bảo Responsive từ `360px` trở lên & chuẩn mực UI/UX — `NFR-08`)**.
+
+
+---
+
+## [DAY-054] - 2027-01-12
+- **Plan Reference:** `docs/planning/daily-plans/DAY-054.md`
+- **Status:** `COMPLETED`
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Summary:**
+  - Hoàn thiện kiểm toán và củng cố toàn diện **Frontend Responsive `360px+`** và **Điều hướng di động $\le 3$ chạm theo vai trò (`NFR-07`, `NFR-08`)** cho toàn bộ 22 màn hình giao diện.
+  - Chuẩn hóa nguồn dữ liệu điều hướng duy nhất (`SidebarItem`, `getNavigationItemsForRole`, `getInitials`, `getRoleLabel`) tại `Sidebar.tsx`, dùng chung cho Desktop Sidebar và Mobile Navigation Drawer.
+  - Nâng cấp `BottomNav.tsx` sang điều hướng theo vai trò (`OWNER`/`MANAGER`: `/dashboard`, `/room-grid`, `/invoices`, `/tickets`; `TENANT`: `/portal`, `/my-invoices`, `/my-contracts`, `/my-tickets`; Khách vãng lai: `/`, `/rooms`, `/login`), loại bỏ hoàn toàn đường dẫn hỏng `/admin/dashboard` (`404`), đảm bảo vùng chạm `min-h-[44px]` và `safe-area-inset-bottom`.
+  - Bổ sung Mobile Navigation Drawer (`Sheet` `side="left"` nền `#0B2524` Trust Teal) kích hoạt qua nút `Menu` (`h-11 w-11`, `md:hidden`) ngay trên `Header.tsx`, giúp tiếp cận đầy đủ 11/9/6 mục chức năng trong $\le 2$ chạm ở `360px` và hiển thị tiêu đề trang gọn gàng (`truncate`).
+  - Gia cố `Dialog.tsx` với `max-h-[calc(100dvh-1.5rem)] overflow-y-auto`, padding thích ứng `p-4 sm:p-6`, đóng bằng phím `Escape` và nút đóng `h-9 w-9`; cập nhật `AppShell.tsx` + `globals.css` với `overflow-x: clip` bảo vệ `position: sticky` và chặn triệt để thanh cuộn ngang ở `360px`.
+  - Cập nhật `docs/requirements/RTM.md` đánh dấu hoàn thành `NFR-07` và `NFR-08`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-054.md`
+  - **Modified:**
+    - `frontend/src/components/layout/Sidebar.tsx`
+    - `frontend/src/components/layout/BottomNav.tsx`
+    - `frontend/src/components/layout/Header.tsx`
+    - `frontend/src/components/layout/AppShell.tsx`
+    - `frontend/src/components/ui/dialog.tsx`
+    - `frontend/src/app/globals.css`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Static UI & Responsive Audit (`frontend/src/**/*.ts*`): `0` `dark:*`, `0` `/admin/dashboard`, `0` wide fixed-width `> 350px`, `0` rendered internal codes (`FR-*`/`BR-*`/`NFR-*`/`NOTE-*`).
+  - `frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`: **PASS (`0` errors)**.
+  - `npm --prefix frontend run build`: **PASS (`0` Errors, `25/25` static pages generated)**.
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0` Warnings, `0` Errors)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-054.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+
+
+---
+
+## [DAY-055] - 2027-01-13
+- **Plan Reference:** `docs/planning/daily-plans/DAY-055.md`
+- **Status:** `COMPLETED`
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Summary:**
+  - Thực hiện **Đóng băng Tính năng (Feature Freeze)** và **Tổng duyệt Toàn diện Cuối Giai đoạn 5 — Sprint 3 (`v0.5-phase5`)** theo `AGENTS.md` Quy tắc #6, xác nhận hoàn tất **100% yêu cầu MVP (`48/48` FRs: `40/40` Must-have + `8/8` Should-have; `14/14` BRs; `13/13` NFRs; `7/7` `NOTE-01..07`)**.
+  - Xây dựng bộ kiểm thử tích hợp xuyên luồng Sprint 3 (`Sprint3EndToEndLifecycleTests.cs` — `5` kịch bản E2E): (1) Ticket 3 ảnh + 4 trạng thái + chờ 3 ngày đóng sớm + khách xác nhận đóng + đánh giá 5 sao + In-app/Email; (2) Owner Broadcast toàn dãy đúng khách HĐ `ACTIVE` + cô lập dãy/HĐ hết hạn; (3) Dashboard 4 KPI thật `< 3s` + 3 Báo cáo + Xuất 3 tệp Excel OpenXML `.xlsx` hợp lệ (`ZipArchive`); (4) Ma trận Bảo mật `BR-14`/`OwnerOnly`/`TenantOnly`; (5) Tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`) kết nối Dashboard & múi giờ `UTC+7` (`NFR-13`).
+  - Đồng bộ toàn bộ hồ sơ nghiệm thu mốc **`v0.5-phase5`** trên `docs/requirements/RTM.md` (Mục 13), `docs/requirements/IMPLEMENTATION_NOTES.md` (`7/7` NOTEs), `docs/PROJECT_STATE.md` và `README.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-055.md`
+    - `backend/tests/MBHMS.UnitTests/Integration/Sprint3EndToEndLifecycleTests.cs`
+  - **Modified:**
+    - `docs/requirements/RTM.md`
+    - `docs/requirements/IMPLEMENTATION_NOTES.md`
+    - `docs/PROJECT_STATE.md`
+    - `README.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`: **PASS (`370/370 Passed, 0 Failed, 0 Skipped`)**.
+  - `npm --prefix frontend run build`: **PASS (`0 Errors, 25/25 static pages`)**.
+  - Security & Clean UI Static Audit: **`real_secret_hits=0`, `dark_class_hits=0`, `admin_dash_404_hits=0`, `internal_code_ui_hits=0`**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-055.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+
+### Bảng Tổng Kết Giai Đoạn 5 — Sprint 3 (Ngày 46 – Ngày 55 | Release `v0.5-phase5`)
+
+| Ngày | Phạm vi / Yêu cầu | Kết quả Nghiệm thu |
+| :---: | :--- | :--- |
+| **DAY-046** | `FR-30`, `NOTE-06`, `BR-14` | Ticket sự cố kèm tối đa 3 ảnh Signed URL (`FilePreviewModal`) & `/my-tickets` |
+| **DAY-047** | `FR-31`–`FR-34`, `BR-14` | State Machine 4 trạng thái Ticket, bình luận 2 chiều, đánh giá 1–5 sao & `/tickets` |
+| **DAY-048** | `FR-35`, `FR-36`, `NOTE-05` | Hộp thông báo In-app (`NotificationBell` + `OnScreenRemindersBanner`) & tinh chỉnh UAT Mẫu 3 Trust Teal |
+| **DAY-049** | `FR-37`, `FR-38`, `BR-14` | Chuẩn hóa 4 mẫu Email HTML Trust Teal & Owner gửi thông báo toàn dãy (`/buildings` → `/portal`) |
+| **DAY-050** | `FR-39`, `NFR-01` | Dashboard 4 KPI thật `< 3s` (benchmark 64 phòng / 3 dãy) |
+| **DAY-051** | `FR-40` | Báo cáo Doanh thu 12 tháng liên tục (zero-fill) & `RevenueBarChart` Recharts trên `/reports`, `/dashboard` |
+| **DAY-052** | `FR-41`, `FR-42`, `FR-43` | Công nợ quá hạn (`BR-14`), Tỷ lệ lấp đầy & Xuất Excel OpenXML `.xlsx` (Chốt **48/48 FRs 100%**) |
+| **DAY-053** | `NFR-10`, `NFR-13` | Backup DB tự động 30 ngày (`db-backup.yml` + `backup-db.ps1`) & khóa cứng múi giờ `Asia/Ho_Chi_Minh` |
+| **DAY-054** | `NFR-07`, `NFR-08` (+ UAT Room Code) | Responsive `360px+`, Mobile Drawer & `BottomNav` theo vai trò, cuộn `Dialog` & tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`) |
+| **DAY-055** | **Feature Freeze (`v0.5-phase5`)** | 5 kịch bản E2E Sprint 3 (`370/370` Tests PASS), Tổng duyệt 4 trụ cột (`0/0` Backend, `25/25` Frontend, `0` secret leaks) & đồng bộ hồ sơ chốt Phase 5 |

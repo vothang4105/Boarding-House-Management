@@ -465,4 +465,85 @@ public class BuildingAndRoomTests
         });
         Assert.Equal(buildingAId, createdInA.BuildingId);
     }
+
+    [Fact]
+    public async Task RoomService_CreateRoomWithoutRoomNumber_AutoGeneratesByBuildingPrefixAndFloor()
+    {
+        var clock = new FakeDateTimeProvider();
+        var ownerId = Guid.NewGuid();
+        var buildingAId = Guid.NewGuid();
+        var buildingBId = Guid.NewGuid();
+        var buildingHoaSenId = Guid.NewGuid();
+        var ownerCtx = new FakeCurrentUserService { UserId = ownerId, Role = UserRole.Owner };
+
+        await using var db = CreateDb(Guid.NewGuid().ToString(), clock, ownerCtx);
+        db.Buildings.AddRange(
+            new Building { Id = buildingAId, Name = "Dãy A - Khu ĐHQG", Address = "Thủ Đức", TotalRooms = 24, ManagerId = ownerId },
+            new Building { Id = buildingBId, Name = "Dãy B", Address = "Bình Thạnh", TotalRooms = 20, ManagerId = ownerId },
+            new Building { Id = buildingHoaSenId, Name = "Nhà trọ Hoa Sen", Address = "Quận 9", TotalRooms = 12, ManagerId = ownerId });
+        db.Rooms.AddRange(
+            new Room { Id = Guid.NewGuid(), BuildingId = buildingAId, RoomNumber = "A101", RoomType = RoomType.Single, AreaSquareMeters = 18, BasePrice = 2000000, MaxOccupants = 1, Status = RoomStatus.Empty },
+            new Room { Id = Guid.NewGuid(), BuildingId = buildingAId, RoomNumber = "A102", RoomType = RoomType.Single, AreaSquareMeters = 18, BasePrice = 2000000, MaxOccupants = 1, Status = RoomStatus.Empty });
+        await db.SaveChangesAsync();
+
+        // Giả lập A102 bị xóa mềm -> mã tự động vẫn phải nhảy qua A103 để tránh đụng unique index
+        var roomA102 = await db.Rooms.FirstAsync(r => r.RoomNumber == "A102");
+        roomA102.IsDeleted = true;
+        await db.SaveChangesAsync();
+
+        var service = CreateRoomService(db, ownerCtx);
+
+        var previewA1 = await service.GetNextRoomCodeAsync(buildingAId, 1);
+        Assert.Equal("A", previewA1.BuildingPrefix);
+        Assert.Equal(1, previewA1.Floor);
+        Assert.Equal("A103", previewA1.NextRoomNumber);
+
+        var createdA103 = await service.CreateRoomAsync(new CreateRoomRequestDto
+        {
+            BuildingId = buildingAId,
+            Floor = 1,
+            RoomType = "SINGLE",
+            AreaSquareMeters = 20,
+            BasePrice = 2200000,
+            MaxOccupants = 1,
+            Status = "EMPTY"
+        });
+        Assert.Equal("A103", createdA103.RoomNumber);
+
+        var createdA201 = await service.CreateRoomAsync(new CreateRoomRequestDto
+        {
+            BuildingId = buildingAId,
+            Floor = 2,
+            RoomType = "DOUBLE",
+            AreaSquareMeters = 24,
+            BasePrice = 2800000,
+            MaxOccupants = 2,
+            Status = "EMPTY"
+        });
+        Assert.Equal("A201", createdA201.RoomNumber);
+
+        var createdB301 = await service.CreateRoomAsync(new CreateRoomRequestDto
+        {
+            BuildingId = buildingBId,
+            Floor = 3,
+            RoomType = "FAMILY",
+            AreaSquareMeters = 32,
+            BasePrice = 4000000,
+            MaxOccupants = 4,
+            Status = "EMPTY"
+        });
+        Assert.Equal("B301", createdB301.RoomNumber);
+
+        var createdH101 = await service.CreateRoomAsync(new CreateRoomRequestDto
+        {
+            BuildingId = buildingHoaSenId,
+            Floor = 1,
+            RoomType = "SINGLE",
+            AreaSquareMeters = 19,
+            BasePrice = 2100000,
+            MaxOccupants = 1,
+            Status = "EMPTY"
+        });
+        Assert.Equal("H101", createdH101.RoomNumber);
+    }
 }

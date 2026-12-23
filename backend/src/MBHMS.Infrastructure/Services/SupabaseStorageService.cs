@@ -229,13 +229,22 @@ public class SupabaseStorageService : IStorageService
         return rawKey.Trim().Replace('\\', '/').TrimStart('/');
     }
 
+    private string ResolveLocalBucketRoot(string bucketName)
+    {
+        var configuredUploadsRoot = _configuration["Storage:LocalUploadsRoot"];
+        var uploadsRoot = !string.IsNullOrWhiteSpace(configuredUploadsRoot)
+            ? configuredUploadsRoot
+            : Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+        return Path.Combine(uploadsRoot, bucketName);
+    }
+
     private async Task SaveLocalFallbackAsync(
         string bucketName,
         string normalizedKey,
         Stream content,
         CancellationToken cancellationToken)
     {
-        var rootPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", bucketName);
+        var rootPath = ResolveLocalBucketRoot(bucketName);
         var targetPath = Path.GetFullPath(Path.Combine(rootPath, normalizedKey.Replace('/', Path.DirectorySeparatorChar)));
 
         if (!targetPath.StartsWith(Path.GetFullPath(rootPath), StringComparison.OrdinalIgnoreCase))
@@ -257,9 +266,9 @@ public class SupabaseStorageService : IStorageService
             targetPath);
     }
 
-    private static void DeleteLocalFallback(string bucketName, string normalizedKey)
+    private void DeleteLocalFallback(string bucketName, string normalizedKey)
     {
-        var rootPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", bucketName);
+        var rootPath = ResolveLocalBucketRoot(bucketName);
         var targetPath = Path.GetFullPath(Path.Combine(rootPath, normalizedKey.Replace('/', Path.DirectorySeparatorChar)));
 
         if (targetPath.StartsWith(Path.GetFullPath(rootPath), StringComparison.OrdinalIgnoreCase)

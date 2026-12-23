@@ -129,9 +129,9 @@ export function InvoiceQrPaymentModal({
         ) : qrData ? (
           <div className="space-y-4 tabular-nums">
             {qrData.status === "PAID" ? (
-              <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-950/25 p-5 text-center space-y-2">
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-5 text-center space-y-2">
                 <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto" />
-                <div className="font-bold text-base text-emerald-800 dark:text-emerald-200">
+                <div className="font-bold text-base text-emerald-800">
                   Đã thanh toán thành công
                 </div>
                 <div className="text-sm font-bold text-foreground">

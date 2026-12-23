@@ -57,15 +57,15 @@ function getStatusVisual(status: RoomStatusCode) {
       };
     case "OCCUPIED":
       return {
-        accentBar: "bg-sky-600",
-        dot: "bg-sky-600",
+        accentBar: "bg-blue-600",
+        dot: "bg-blue-600",
         badgeVariant: "info" as const,
         label: "Đang thuê",
       };
     case "DEPOSITED":
       return {
         accentBar: "bg-amber-500",
-        dot: "bg-amber-500",
+        dot: "bg-amber-600",
         badgeVariant: "warning" as const,
         label: "Đặt cọc",
       };
@@ -164,35 +164,36 @@ function RoomInspectorBody({
         </Link>
       </div>
 
-      {/* Thẻ giá thuê Trust Teal khớp 03_room_grid.png */}
+      {/* Thẻ giá thuê Trust Teal Tươi (Mẫu 3) */}
       <div
-        className="rounded-xl p-4 text-white space-y-3"
-        style={{ backgroundColor: "var(--sidebar)" }}
+        className="rounded-xl p-4 text-white space-y-3 border border-teal-700/20 shadow-xs"
+        style={{ background: "linear-gradient(135deg, #0F766E 0%, #0D9488 100%)" }}
       >
         <div className="flex items-center justify-between gap-2 text-xs">
           <button
             type="button"
             disabled={room.images.length === 0}
+            title="Xem ảnh phòng"
             onClick={() => onOpenPreview(0)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white/12 px-2.5 py-1 font-medium text-teal-100 hover:bg-white/20 disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white/18 px-2.5 py-1 font-medium text-white hover:bg-white/25 disabled:opacity-50 transition-colors"
           >
             <ImageIcon className="h-3.5 w-3.5" />
             <span>{room.images.length} ảnh phòng</span>
           </button>
-          <span className="text-teal-200/90 tabular-nums">
+          <span className="text-teal-50/90 tabular-nums font-medium">
             {room.areaSquareMeters} m&sup2;
           </span>
         </div>
 
         <div className="flex items-end justify-between gap-2">
           <div>
-            <div className="text-[11px] text-teal-200/80">Giá thuê niêm yết</div>
+            <div className="text-[11px] text-teal-50/85">Giá thuê niêm yết</div>
             <div className="text-2xl font-bold tabular-nums tracking-tight">
               {formatVND(room.basePrice)}
-              <span className="text-xs font-normal text-teal-200/80">/tháng</span>
+              <span className="text-xs font-normal text-teal-50/85">/tháng</span>
             </div>
           </div>
-          <span className="rounded-lg bg-primary px-2.5 py-1 text-[11px] font-semibold text-white">
+          <span className="rounded-lg bg-white/20 border border-white/25 px-2.5 py-1 text-[11px] font-semibold text-white">
             Đặt cọc 1 tháng
           </span>
         </div>
@@ -556,8 +557,8 @@ function RoomGridContent() {
               [
                 { value: "", label: "Tất cả", count: summary.totalRooms, dot: "" },
                 { value: "EMPTY", label: "Trống", count: summary.emptyCount, dot: "bg-emerald-500" },
-                { value: "OCCUPIED", label: "Đang thuê", count: summary.occupiedCount, dot: "bg-sky-600" },
-                { value: "DEPOSITED", label: "Đặt cọc", count: summary.depositedCount, dot: "bg-amber-500" },
+                { value: "OCCUPIED", label: "Đang thuê", count: summary.occupiedCount, dot: "bg-blue-600" },
+                { value: "DEPOSITED", label: "Đặt cọc", count: summary.depositedCount, dot: "bg-amber-600" },
                 { value: "MAINTENANCE", label: "Bảo trì", count: summary.maintenanceCount, dot: "bg-rose-600" },
               ] as const
             ).map((pill) => {

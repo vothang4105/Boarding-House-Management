@@ -3,6 +3,8 @@ import type {
   ActivateAccountRequest,
   ActivateAccountResponse,
   ApiResponse,
+  BroadcastBuildingNotificationRequest,
+  BroadcastNotificationResult,
   BuildingItem,
   ChangePasswordRequest,
   ContractDetail,
@@ -16,8 +18,11 @@ import type {
   CreateManagerRequest,
   CreateRoomRequest,
   CreateTenantRequest,
+  DashboardSummary,
+  DashboardSummaryQueryParams,
   ElectricityBuildingSheet,
   ExpiringContractSummary,
+  ExportReportType,
   ForgotPasswordRequest,
   GenerateMonthlyInvoicesRequest,
   GenerateMonthlyInvoicesResult,
@@ -34,6 +39,9 @@ import type {
   MarkCashPaidRequest,
   MarkCashPaidResponse,
   MeterPhotoSignedUrlResponse,
+  NextRoomCodeResponse,
+  OccupancyReport,
+  OverdueDebtsReport,
   OverdueInvoiceSummary,
   PagedResponse,
   ProcessOverdueInvoicesResult,
@@ -42,6 +50,8 @@ import type {
   RenewContractRequest,
   ResetPasswordRequest,
   ResetPasswordResponse,
+  RevenueReport,
+  RevenueReportQueryParams,
   RoomDetailItem,
   RoomElectricityHistory,
   RoomGridQueryParams,
@@ -67,8 +77,19 @@ import type {
   UpdateManagerBuildingsRequest,
   UpdateManagerRequest,
   UpdateProfileRequest,
+  CreateTicketCommentRequest,
+  CreateTicketPayload,
+  MarkNotificationsReadResponse,
+  NotificationInboxResponse,
+  NotificationListQueryParams,
+  RateTicketRequest,
+  TicketCommentItem,
+  TicketDetail,
+  TicketListQueryParams,
+  TicketSummary,
   UpdateRoomRequest,
   UpdateTenantRequest,
+  UpdateTicketStatusRequest,
   UpdateUtilityPricesRequest,
   UpsertElectricityReadingRequest,
   UpsertElectricityReadingResponse,
@@ -319,6 +340,13 @@ export const roomsApi = {
 
   async getById(id: string): Promise<ApiResponse<RoomDetailItem>> {
     const response = await apiClient.get<ApiResponse<RoomDetailItem>>(`/rooms/${id}`);
+    return response.data;
+  },
+
+  async getNextCode(buildingId: string, floor = 1): Promise<ApiResponse<NextRoomCodeResponse>> {
+    const response = await apiClient.get<ApiResponse<NextRoomCodeResponse>>("/rooms/next-code", {
+      params: { buildingId, floor },
+    });
     return response.data;
   },
 
@@ -781,6 +809,215 @@ export const invoicesApi = {
       timeout: 30000,
     });
     return response.data;
+  },
+};
+
+export const ticketsApi = {
+  async list(
+    params?: TicketListQueryParams
+  ): Promise<ApiResponse<PagedResponse<TicketSummary>>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params?.status) cleanParams.status = params.status;
+    if (params?.severity) cleanParams.severity = params.severity;
+    if (params?.search?.trim()) cleanParams.search = params.search.trim();
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<PagedResponse<TicketSummary>>>(
+      "/tickets",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async getById(ticketId: string): Promise<ApiResponse<TicketDetail>> {
+    const response = await apiClient.get<ApiResponse<TicketDetail>>(`/tickets/${ticketId}`);
+    return response.data;
+  },
+
+  async create(payload: CreateTicketPayload): Promise<ApiResponse<TicketDetail>> {
+    const formData = new FormData();
+    formData.append("title", payload.title.trim());
+    formData.append("description", payload.description.trim());
+    formData.append("severity", payload.severity);
+
+    if (payload.images && payload.images.length > 0) {
+      for (const file of payload.images) {
+        formData.append("images", file);
+      }
+    }
+
+    const response = await apiClient.post<ApiResponse<TicketDetail>>("/tickets", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+      timeout: 30000,
+    });
+    return response.data;
+  },
+
+  async updateStatus(
+    ticketId: string,
+    payload: UpdateTicketStatusRequest
+  ): Promise<ApiResponse<TicketDetail>> {
+    const response = await apiClient.patch<ApiResponse<TicketDetail>>(
+      `/tickets/${ticketId}/status`,
+      payload
+    );
+    return response.data;
+  },
+
+  async addComment(
+    ticketId: string,
+    payload: CreateTicketCommentRequest
+  ): Promise<ApiResponse<TicketCommentItem>> {
+    const response = await apiClient.post<ApiResponse<TicketCommentItem>>(
+      `/tickets/${ticketId}/comments`,
+      payload
+    );
+    return response.data;
+  },
+
+  async rate(
+    ticketId: string,
+    payload: RateTicketRequest
+  ): Promise<ApiResponse<TicketDetail>> {
+    const response = await apiClient.post<ApiResponse<TicketDetail>>(
+      `/tickets/${ticketId}/rating`,
+      payload
+    );
+    return response.data;
+  },
+};
+
+export const notificationsApi = {
+  async list(
+    params?: NotificationListQueryParams
+  ): Promise<ApiResponse<NotificationInboxResponse>> {
+    const cleanParams: Record<string, string | number | boolean> = {};
+    if (params?.unreadOnly !== undefined) cleanParams.unreadOnly = params.unreadOnly;
+    if (params?.type) cleanParams.type = params.type;
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<NotificationInboxResponse>>(
+      "/notifications",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async markAsRead(
+    notificationId: string
+  ): Promise<ApiResponse<MarkNotificationsReadResponse>> {
+    const response = await apiClient.patch<ApiResponse<MarkNotificationsReadResponse>>(
+      `/notifications/${notificationId}/read`,
+      {}
+    );
+    return response.data;
+  },
+
+  async markAllAsRead(): Promise<ApiResponse<MarkNotificationsReadResponse>> {
+    const response = await apiClient.patch<ApiResponse<MarkNotificationsReadResponse>>(
+      "/notifications/read-all",
+      {}
+    );
+    return response.data;
+  },
+
+  async broadcast(
+    payload: BroadcastBuildingNotificationRequest
+  ): Promise<ApiResponse<BroadcastNotificationResult>> {
+    const response = await apiClient.post<ApiResponse<BroadcastNotificationResult>>(
+      "/notifications/broadcast",
+      payload
+    );
+    return response.data;
+  },
+};
+
+export const dashboardApi = {
+  async getSummary(
+    params?: DashboardSummaryQueryParams
+  ): Promise<ApiResponse<DashboardSummary>> {
+    const cleanParams: Record<string, string> = {};
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+    if (params?.billingMonth) cleanParams.billingMonth = params.billingMonth;
+
+    const response = await apiClient.get<ApiResponse<DashboardSummary>>(
+      "/dashboard/summary",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+};
+
+export const reportsApi = {
+  async getRevenue(
+    params?: RevenueReportQueryParams
+  ): Promise<ApiResponse<RevenueReport>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.months) cleanParams.months = params.months;
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+
+    const response = await apiClient.get<ApiResponse<RevenueReport>>(
+      "/reports/revenue",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async getOverdueDebts(
+    buildingId?: string
+  ): Promise<ApiResponse<OverdueDebtsReport>> {
+    const cleanParams: Record<string, string> = {};
+    if (buildingId) cleanParams.buildingId = buildingId;
+
+    const response = await apiClient.get<ApiResponse<OverdueDebtsReport>>(
+      "/reports/overdue-debts",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async getOccupancy(
+    params?: RevenueReportQueryParams
+  ): Promise<ApiResponse<OccupancyReport>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.months) cleanParams.months = params.months;
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+
+    const response = await apiClient.get<ApiResponse<OccupancyReport>>(
+      "/reports/occupancy",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async downloadExcel(params: {
+    reportType: ExportReportType;
+    months?: number;
+    buildingId?: string;
+  }): Promise<{ fileName: string; blob: Blob }> {
+    const cleanParams: Record<string, string | number> = {
+      reportType: params.reportType,
+    };
+    if (params.months) cleanParams.months = params.months;
+    if (params.buildingId) cleanParams.buildingId = params.buildingId;
+
+    const response = await apiClient.get<Blob>("/reports/export-excel", {
+      params: cleanParams,
+      responseType: "blob",
+    });
+
+    const disposition = String(response.headers["content-disposition"] ?? "");
+    const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+    const fileName = match?.[1]
+      ? decodeURIComponent(match[1])
+      : `MBHMS_BaoCao_${params.reportType}.xlsx`;
+
+    return { fileName, blob: response.data };
   },
 };
 

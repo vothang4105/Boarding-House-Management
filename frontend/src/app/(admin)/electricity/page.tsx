@@ -852,7 +852,7 @@ function ElectricityContent() {
             aria-label="Trạng thái đồng bộ chỉ số điện"
             className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs ${
               !isOnline
-                ? "border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25"
+                ? "border-amber-300 bg-amber-50/80"
                 : "border-primary/30 bg-primary/5"
             }`}
           >
@@ -1075,7 +1075,7 @@ function ElectricityContent() {
                           key={row.roomId}
                           className={`transition-colors ${
                             preview.isAbnormal
-                              ? "bg-amber-50/55 dark:bg-amber-950/15"
+                              ? "bg-amber-50/55"
                               : "hover:bg-muted/25"
                           }`}
                         >
@@ -1282,7 +1282,7 @@ function ElectricityContent() {
                     key={row.roomId}
                     className={`rounded-xl border p-4 space-y-3 ${
                       preview.isAbnormal
-                        ? "border-amber-300 bg-amber-50/60 dark:border-amber-800 dark:bg-amber-950/20"
+                        ? "border-amber-300 bg-amber-50/60"
                         : "border-border bg-card"
                     }`}
                   >

@@ -57,10 +57,14 @@ const CAPACITY_BY_TYPE: Record<RoomTypeCode, number> = {
 
 const roomFormSchema = z.object({
   buildingId: z.string().min(1, "Vui lòng chọn dãy trọ."),
+  floor: z
+    .number({ message: "Vui lòng nhập số tầng hợp lệ." })
+    .int("Số tầng phải là số nguyên.")
+    .min(1, "Số tầng hợp lệ từ 1 đến 99.")
+    .max(99, "Số tầng hợp lệ từ 1 đến 99."),
   roomNumber: z
     .string()
     .trim()
-    .min(1, "Vui lòng nhập mã / số phòng.")
     .max(20, "Mã phòng không vượt quá 20 ký tự."),
   roomType: z.enum(["SINGLE", "DOUBLE", "FAMILY"]),
   areaSquareMeters: z
@@ -110,6 +114,8 @@ function ManageRoomsContent() {
   // Dialogs
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingRoom, setEditingRoom] = React.useState<RoomItem | null>(null);
+  const [previewRoomCode, setPreviewRoomCode] = React.useState("");
+  const [loadingPreviewCode, setLoadingPreviewCode] = React.useState(false);
   const [statusRoom, setStatusRoom] = React.useState<RoomItem | null>(null);
   const [nextStatus, setNextStatus] = React.useState<RoomStatusCode>("EMPTY");
   const [updatingStatus, setUpdatingStatus] = React.useState(false);
@@ -121,11 +127,13 @@ function ManageRoomsContent() {
     handleSubmit,
     reset,
     watch,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<RoomFormValues>({
     resolver: zodResolver(roomFormSchema),
     defaultValues: {
       buildingId: initialBuildingId,
+      floor: 1,
       roomNumber: "",
       roomType: "SINGLE",
       areaSquareMeters: 20,
@@ -135,6 +143,8 @@ function ManageRoomsContent() {
   });
 
   const watchedRoomType = watch("roomType");
+  const watchedBuildingId = watch("buildingId");
+  const watchedFloor = watch("floor");
   const computedMaxOccupants = CAPACITY_BY_TYPE[watchedRoomType] ?? 1;
 
   const loadBuildings = React.useCallback(async () => {
@@ -184,10 +194,48 @@ function ManageRoomsContent() {
     void loadRooms();
   }, [loadRooms]);
 
+  React.useEffect(() => {
+    if (!formOpen || editingRoom) {
+      return;
+    }
+
+    if (!watchedBuildingId || !Number.isInteger(watchedFloor) || watchedFloor < 1 || watchedFloor > 99) {
+      setPreviewRoomCode("");
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingPreviewCode(true);
+
+    roomsApi
+      .getNextCode(watchedBuildingId, watchedFloor)
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setPreviewRoomCode(res.data.nextRoomNumber);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPreviewRoomCode("");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingPreviewCode(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [formOpen, editingRoom, watchedBuildingId, watchedFloor]);
+
   const openCreateDialog = () => {
     setEditingRoom(null);
+    setPreviewRoomCode("");
     reset({
       buildingId: filterBuildingId || buildings[0]?.id || "",
+      floor: 1,
       roomNumber: "",
       roomType: "DOUBLE",
       areaSquareMeters: 22,
@@ -199,8 +247,10 @@ function ManageRoomsContent() {
 
   const openEditDialog = (room: RoomItem) => {
     setEditingRoom(room);
+    setPreviewRoomCode(room.roomNumber);
     reset({
       buildingId: room.buildingId,
+      floor: 1,
       roomNumber: room.roomNumber,
       roomType: room.roomType,
       areaSquareMeters: room.areaSquareMeters,
@@ -211,28 +261,41 @@ function ManageRoomsContent() {
   };
 
   const onSubmitRoom = async (values: RoomFormValues) => {
-    const payload = {
-      buildingId: values.buildingId,
-      roomNumber: values.roomNumber.trim().toUpperCase(),
-      roomType: values.roomType,
-      areaSquareMeters: values.areaSquareMeters,
-      basePrice: values.basePrice,
-      maxOccupants: CAPACITY_BY_TYPE[values.roomType],
-      status: values.status,
-    };
-
     try {
       if (editingRoom) {
-        const res = await roomsApi.update(editingRoom.id, payload);
+        const normalizedRoomNumber = values.roomNumber.trim().toUpperCase();
+        if (!normalizedRoomNumber) {
+          setError("roomNumber", { message: "Vui lòng nhập mã / số phòng." });
+          return;
+        }
+
+        const res = await roomsApi.update(editingRoom.id, {
+          buildingId: values.buildingId,
+          roomNumber: normalizedRoomNumber,
+          roomType: values.roomType,
+          areaSquareMeters: values.areaSquareMeters,
+          basePrice: values.basePrice,
+          maxOccupants: CAPACITY_BY_TYPE[values.roomType],
+          status: values.status,
+        });
         if (res.success) {
-          toast.success(`Đã cập nhật phòng ${payload.roomNumber}.`);
+          toast.success(`Đã cập nhật phòng ${normalizedRoomNumber}.`);
           setFormOpen(false);
           await loadRooms();
         }
       } else {
-        const res = await roomsApi.create(payload);
+        const res = await roomsApi.create({
+          buildingId: values.buildingId,
+          floor: values.floor,
+          roomType: values.roomType,
+          areaSquareMeters: values.areaSquareMeters,
+          basePrice: values.basePrice,
+          maxOccupants: CAPACITY_BY_TYPE[values.roomType],
+          status: values.status,
+        });
         if (res.success) {
-          toast.success(`Đã thêm phòng ${payload.roomNumber} thành công.`);
+          const createdCode = res.data?.roomNumber || previewRoomCode;
+          toast.success(`Đã thêm phòng ${createdCode} thành công.`);
           setFormOpen(false);
           await loadRooms();
         }
@@ -634,37 +697,95 @@ function ManageRoomsContent() {
             </DialogHeader>
 
             <form onSubmit={handleSubmit(onSubmitRoom)} className="space-y-4 mt-2" noValidate>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Dãy trọ</label>
-                  <select
-                    className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    {...register("buildingId")}
-                  >
-                    <option value="">-- Chọn dãy trọ --</option>
-                    {buildings.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.buildingId && (
-                    <p className="text-xs text-destructive">{errors.buildingId.message}</p>
-                  )}
-                </div>
+              {editingRoom ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">Dãy trọ</label>
+                    <select
+                      className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      {...register("buildingId")}
+                    >
+                      <option value="">-- Chọn dãy trọ --</option>
+                      {buildings.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.buildingId && (
+                      <p className="text-xs text-destructive">{errors.buildingId.message}</p>
+                    )}
+                  </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Mã / Số phòng</label>
-                  <Input
-                    placeholder="A101"
-                    className="h-11 uppercase"
-                    {...register("roomNumber")}
-                  />
-                  {errors.roomNumber && (
-                    <p className="text-xs text-destructive">{errors.roomNumber.message}</p>
-                  )}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">Mã / Số phòng</label>
+                    <Input
+                      placeholder="A101"
+                      className="h-11 uppercase"
+                      {...register("roomNumber")}
+                    />
+                    {errors.roomNumber && (
+                      <p className="text-xs text-destructive">{errors.roomNumber.message}</p>
+                    )}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-foreground">Dãy trọ</label>
+                      <select
+                        className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        {...register("buildingId")}
+                      >
+                        <option value="">-- Chọn dãy trọ --</option>
+                        {buildings.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.buildingId && (
+                        <p className="text-xs text-destructive">{errors.buildingId.message}</p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-foreground">Tầng</label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="99"
+                        step="1"
+                        className="h-11 tabular-nums"
+                        {...register("floor", { valueAsNumber: true })}
+                      />
+                      {errors.floor && (
+                        <p className="text-xs text-destructive">{errors.floor.message}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">Mã phòng</label>
+                    <div className="relative">
+                      <Input
+                        value={
+                          loadingPreviewCode
+                            ? "Đang tạo mã..."
+                            : previewRoomCode || "Chọn dãy trọ để tạo mã"
+                        }
+                        readOnly
+                        disabled
+                        className="h-11 bg-muted/60 font-semibold text-foreground tabular-nums uppercase pr-9"
+                      />
+                      {loadingPreviewCode && (
+                        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2" />
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">

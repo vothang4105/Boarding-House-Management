@@ -11,9 +11,13 @@ public class CreateRoomRequestValidator : AbstractValidator<CreateRoomRequestDto
         RuleFor(x => x.BuildingId)
             .NotEmpty().WithMessage("Vui lòng chọn dãy trọ.");
 
+        RuleFor(x => x.Floor)
+            .InclusiveBetween(1, 99).WithMessage("Số tầng hợp lệ từ 1 đến 99.")
+            .When(x => x.Floor.HasValue);
+
         RuleFor(x => x.RoomNumber)
-            .NotEmpty().WithMessage("Vui lòng nhập mã / số phòng.")
-            .MaximumLength(20).WithMessage("Mã phòng không được vượt quá 20 ký tự.");
+            .MaximumLength(20).WithMessage("Mã phòng không được vượt quá 20 ký tự.")
+            .When(x => !string.IsNullOrWhiteSpace(x.RoomNumber));
 
         RuleFor(x => x.AreaSquareMeters)
             .GreaterThan(0).WithMessage("Diện tích phòng phải lớn hơn 0 m².")

@@ -121,6 +121,17 @@ function diffDaysIso(fromIso: string, toIso: string): number | null {
   return Math.round((msB - msA) / 86_400_000);
 }
 
+function normalizeVietnameseSearch(value?: string | null): string {
+  if (!value) return "";
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "d")
+    .toLowerCase()
+    .trim();
+}
+
 function getTodayIsoLocal(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -750,15 +761,26 @@ function ContractsContent() {
   };
 
   const filteredTenantOptions = React.useMemo(() => {
-    const kw = tenantSearch.trim().toLowerCase();
+    const kw = normalizeVietnameseSearch(tenantSearch);
     if (!kw) return tenantOptions;
-    return tenantOptions.filter(
-      (t) =>
-        t.fullName.toLowerCase().includes(kw) ||
-        t.identityNumber.includes(kw) ||
-        t.phoneNumber.includes(kw)
-    );
+    return tenantOptions.filter((t) => {
+      const nameNorm = normalizeVietnameseSearch(t.fullName);
+      const idNorm = normalizeVietnameseSearch(t.identityNumber);
+      const phoneNorm = normalizeVietnameseSearch(t.phoneNumber);
+      const emailNorm = normalizeVietnameseSearch(t.email);
+      return (
+        nameNorm.includes(kw) ||
+        idNorm.includes(kw) ||
+        phoneNorm.includes(kw) ||
+        emailNorm.includes(kw)
+      );
+    });
   }, [tenantOptions, tenantSearch]);
+
+  const selectedTenantOption = React.useMemo(
+    () => tenantOptions.find((t) => t.id === representativeTenantId) ?? null,
+    [tenantOptions, representativeTenantId]
+  );
 
   const items = pagedData?.items ?? [];
   const totalCount = pagedData?.totalCount ?? 0;
@@ -1323,27 +1345,86 @@ function ContractsContent() {
                   </Link>
                 </div>
 
-                <Input
-                  value={tenantSearch}
-                  onChange={(e) => setTenantSearch(e.target.value)}
-                  placeholder="Lọc nhanh khách thuê theo tên, số CCCD hoặc SĐT..."
-                  className="h-9 text-xs"
-                />
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="contract-rep"
+                    value={tenantSearch}
+                    onChange={(e) => setTenantSearch(e.target.value)}
+                    placeholder="Tìm khách thuê theo tên không dấu, CCCD, SĐT hoặc email..."
+                    className="pl-9 pr-16 h-10 text-sm"
+                  />
+                  {tenantSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setTenantSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded"
+                    >
+                      Xóa lọc
+                    </button>
+                  )}
+                </div>
 
-                <select
-                  id="contract-rep"
-                  required
-                  value={representativeTenantId}
-                  onChange={(e) => setRepresentativeTenantId(e.target.value)}
-                  className="w-full h-11 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <option value="">-- Chọn khách thuê đại diện --</option>
-                  {filteredTenantOptions.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.fullName} — CCCD: {t.identityNumber} — SĐT: {t.phoneNumber}
-                    </option>
-                  ))}
-                </select>
+                {selectedTenantOption && (
+                  <div className="rounded-lg border border-primary/35 bg-primary/5 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <span className="font-semibold text-primary">{selectedTenantOption.fullName}</span>
+                      <span className="text-muted-foreground ml-2 tabular-nums">
+                        CCCD: {selectedTenantOption.identityNumber} · {selectedTenantOption.phoneNumber}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRepresentativeTenantId("")}
+                      className="text-xs font-medium text-muted-foreground hover:text-rose-600 shrink-0"
+                    >
+                      Bỏ chọn
+                    </button>
+                  </div>
+                )}
+
+                <div className="rounded-lg border border-input bg-background overflow-hidden">
+                  <div className="px-3 py-1.5 bg-muted/40 border-b border-border flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+                    <span>Chọn khách thuê đại diện</span>
+                    <span>
+                      {filteredTenantOptions.length} / {tenantOptions.length} hồ sơ
+                    </span>
+                  </div>
+
+                  {filteredTenantOptions.length === 0 ? (
+                    <div className="py-5 px-3 text-center text-xs text-muted-foreground">
+                      Không tìm thấy khách thuê khớp từ khóa &ldquo;{tenantSearch.trim()}&rdquo;.
+                    </div>
+                  ) : (
+                    <div className="max-h-44 overflow-y-auto divide-y divide-border">
+                      {filteredTenantOptions.map((t) => {
+                        const isSelected = t.id === representativeTenantId;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setRepresentativeTenantId(t.id)}
+                            className={`w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 text-xs transition-colors ${
+                              isSelected
+                                ? "bg-primary/10 text-foreground"
+                                : "hover:bg-muted/60 text-foreground"
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="font-semibold truncate">{t.fullName}</div>
+                              <div className="text-[11px] text-muted-foreground tabular-nums truncate">
+                                CCCD: {t.identityNumber} · SĐT: {t.phoneNumber}
+                              </div>
+                            </div>
+                            {isSelected && (
+                              <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Thời hạn & Tài chính */}
@@ -1660,8 +1741,8 @@ function ContractsContent() {
 
               {/* Thông tin quyết toán khi đã chấm dứt */}
               {selectedDetail.status === "TERMINATED" && (
-                <div className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/20 p-3.5 text-xs space-y-2">
-                  <div className="font-semibold text-rose-700 dark:text-rose-400">
+                <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs space-y-2">
+                  <div className="font-semibold text-rose-700">
                     Quyết toán chấm dứt hợp đồng
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 tabular-nums">
@@ -1671,13 +1752,13 @@ function ContractsContent() {
                     </div>
                     <div>
                       <span className="text-muted-foreground block">Tiền cọc hoàn trả</span>
-                      <strong className="text-emerald-700 dark:text-emerald-400">
+                      <strong className="text-emerald-700">
                         {formatVND(selectedDetail.refundedDepositAmount ?? 0)}
                       </strong>
                     </div>
                     <div>
                       <span className="text-muted-foreground block">Tiền cọc khấu trừ</span>
-                      <strong className="text-rose-700 dark:text-rose-400">
+                      <strong className="text-rose-700">
                         {formatVND(
                           Math.max(
                             0,
@@ -1688,7 +1769,7 @@ function ContractsContent() {
                     </div>
                   </div>
                   {selectedDetail.terminationReason && (
-                    <div className="pt-1 border-t border-rose-200/70 dark:border-rose-900/40 text-muted-foreground">
+                    <div className="pt-1 border-t border-rose-200/70 text-muted-foreground">
                       Lý do: <span className="text-foreground">{selectedDetail.terminationReason}</span>
                     </div>
                   )}
@@ -1879,7 +1960,7 @@ function ContractsContent() {
                     type="button"
                     variant="outline"
                     onClick={() => openTerminateDialog(selectedDetail)}
-                    className="min-h-[42px] gap-1.5 text-rose-600 border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900 dark:hover:bg-rose-950/30"
+                    className="min-h-[42px] gap-1.5 text-rose-600 border-rose-300 hover:bg-rose-50 hover:text-rose-700"
                   >
                     <Ban className="h-4 w-4" />
                     Chấm dứt
@@ -2141,8 +2222,8 @@ function ContractsContent() {
                   <div
                     className={`rounded-xl border p-3.5 text-xs space-y-2.5 ${
                       terminationPreview.penaltyApplied
-                        ? "border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25"
-                        : "border-emerald-300 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-950/25"
+                        ? "border-amber-300 bg-amber-50/80"
+                        : "border-emerald-300 bg-emerald-50/80"
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2188,7 +2269,7 @@ function ContractsContent() {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-rose-300 bg-rose-50/80 dark:border-rose-900 dark:bg-rose-950/25 p-3 text-xs text-rose-700 dark:text-rose-400">
+                  <div className="rounded-xl border border-rose-300 bg-rose-50/80 p-3 text-xs text-rose-700">
                     Ngày trả phòng phải lớn hơn hoặc bằng ngày báo trước.
                   </div>
                 )
