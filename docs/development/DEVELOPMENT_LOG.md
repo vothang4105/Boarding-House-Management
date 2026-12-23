@@ -2639,3 +2639,46 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `npm --prefix frontend run build`: **PASS (`0` Errors, `25/25` static pages generated)**.
   - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0` Warnings, `0` Errors)**.
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-054.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+
+
+---
+
+## [DAY-055] - 2027-01-13
+- **Plan Reference:** `docs/planning/daily-plans/DAY-055.md`
+- **Status:** `COMPLETED`
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Summary:**
+  - Thực hiện **Đóng băng Tính năng (Feature Freeze)** và **Tổng duyệt Toàn diện Cuối Giai đoạn 5 — Sprint 3 (`v0.5-phase5`)** theo `AGENTS.md` Quy tắc #6, xác nhận hoàn tất **100% yêu cầu MVP (`48/48` FRs: `40/40` Must-have + `8/8` Should-have; `14/14` BRs; `13/13` NFRs; `7/7` `NOTE-01..07`)**.
+  - Xây dựng bộ kiểm thử tích hợp xuyên luồng Sprint 3 (`Sprint3EndToEndLifecycleTests.cs` — `5` kịch bản E2E): (1) Ticket 3 ảnh + 4 trạng thái + chờ 3 ngày đóng sớm + khách xác nhận đóng + đánh giá 5 sao + In-app/Email; (2) Owner Broadcast toàn dãy đúng khách HĐ `ACTIVE` + cô lập dãy/HĐ hết hạn; (3) Dashboard 4 KPI thật `< 3s` + 3 Báo cáo + Xuất 3 tệp Excel OpenXML `.xlsx` hợp lệ (`ZipArchive`); (4) Ma trận Bảo mật `BR-14`/`OwnerOnly`/`TenantOnly`; (5) Tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`) kết nối Dashboard & múi giờ `UTC+7` (`NFR-13`).
+  - Đồng bộ toàn bộ hồ sơ nghiệm thu mốc **`v0.5-phase5`** trên `docs/requirements/RTM.md` (Mục 13), `docs/requirements/IMPLEMENTATION_NOTES.md` (`7/7` NOTEs), `docs/PROJECT_STATE.md` và `README.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-055.md`
+    - `backend/tests/MBHMS.UnitTests/Integration/Sprint3EndToEndLifecycleTests.cs`
+  - **Modified:**
+    - `docs/requirements/RTM.md`
+    - `docs/requirements/IMPLEMENTATION_NOTES.md`
+    - `docs/PROJECT_STATE.md`
+    - `README.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build`: **PASS (`370/370 Passed, 0 Failed, 0 Skipped`)**.
+  - `npm --prefix frontend run build`: **PASS (`0 Errors, 25/25 static pages`)**.
+  - Security & Clean UI Static Audit: **`real_secret_hits=0`, `dark_class_hits=0`, `admin_dash_404_hits=0`, `internal_code_ui_hits=0`**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-055.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+
+### Bảng Tổng Kết Giai Đoạn 5 — Sprint 3 (Ngày 46 – Ngày 55 | Release `v0.5-phase5`)
+
+| Ngày | Phạm vi / Yêu cầu | Kết quả Nghiệm thu |
+| :---: | :--- | :--- |
+| **DAY-046** | `FR-30`, `NOTE-06`, `BR-14` | Ticket sự cố kèm tối đa 3 ảnh Signed URL (`FilePreviewModal`) & `/my-tickets` |
+| **DAY-047** | `FR-31`–`FR-34`, `BR-14` | State Machine 4 trạng thái Ticket, bình luận 2 chiều, đánh giá 1–5 sao & `/tickets` |
+| **DAY-048** | `FR-35`, `FR-36`, `NOTE-05` | Hộp thông báo In-app (`NotificationBell` + `OnScreenRemindersBanner`) & tinh chỉnh UAT Mẫu 3 Trust Teal |
+| **DAY-049** | `FR-37`, `FR-38`, `BR-14` | Chuẩn hóa 4 mẫu Email HTML Trust Teal & Owner gửi thông báo toàn dãy (`/buildings` → `/portal`) |
+| **DAY-050** | `FR-39`, `NFR-01` | Dashboard 4 KPI thật `< 3s` (benchmark 64 phòng / 3 dãy) |
+| **DAY-051** | `FR-40` | Báo cáo Doanh thu 12 tháng liên tục (zero-fill) & `RevenueBarChart` Recharts trên `/reports`, `/dashboard` |
+| **DAY-052** | `FR-41`, `FR-42`, `FR-43` | Công nợ quá hạn (`BR-14`), Tỷ lệ lấp đầy & Xuất Excel OpenXML `.xlsx` (Chốt **48/48 FRs 100%**) |
+| **DAY-053** | `NFR-10`, `NFR-13` | Backup DB tự động 30 ngày (`db-backup.yml` + `backup-db.ps1`) & khóa cứng múi giờ `Asia/Ho_Chi_Minh` |
+| **DAY-054** | `NFR-07`, `NFR-08` (+ UAT Room Code) | Responsive `360px+`, Mobile Drawer & `BottomNav` theo vai trò, cuộn `Dialog` & tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`) |
+| **DAY-055** | **Feature Freeze (`v0.5-phase5`)** | 5 kịch bản E2E Sprint 3 (`370/370` Tests PASS), Tổng duyệt 4 trụ cột (`0/0` Backend, `25/25` Frontend, `0` secret leaks) & đồng bộ hồ sơ chốt Phase 5 |

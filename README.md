@@ -5,8 +5,8 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.0-38B2AC?logo=tailwind-css)
-![Milestone](https://img.shields.io/badge/Milestone-v0.4--phase4_(Sprint_2)-0F766E)
-![Phase](https://img.shields.io/badge/Phase_4_Sprint_2-Completed_(262%2F262_Tests_PASS)-success)
+![Milestone](https://img.shields.io/badge/Milestone-v0.5--phase5_(Sprint_3_Feature_Freeze)-0F766E)
+![Phase](https://img.shields.io/badge/Phase_5_Sprint_3-Completed_(48%2F48_FRs_%7C_370%2F370_Tests_PASS)-success)
 
 Hệ thống Quản lý Nhà trọ Mini (MBHMS) được thiết kế và phát triển nhằm tối ưu hóa toàn bộ quy trình vận hành, quản lý doanh thu, nhân sự và tương tác với khách thuê cho mô hình nhà trọ quy mô vừa và nhỏ. Dự án được cấu hình thực tế dựa trên yêu cầu cụ thể của khách hàng (quy mô 3 dãy - 64 phòng tại Làng Đại học Thủ Đức, TP.HCM).
 
@@ -66,7 +66,7 @@ Hệ thống cung cấp giải pháp tập trung trên nền tảng Cloud, đồ
 ### 3.3. Database & DevOps
 * **Cơ sở dữ liệu:** **PostgreSQL 16** (Docker Compose cho Local Dev, **Supabase Cloud** cho môi trường Production).
 * **Đóng gói:** Dockerfile đa tầng (Multi-stage build) và `docker-compose.yml`.
-* **CI/CD:** **GitHub Actions** tự động hóa kiểm tra biên dịch (.NET 10 + Next.js 16) và chạy **262 Unit & Integration Tests** song song.
+* **CI/CD:** **GitHub Actions** tự động hóa kiểm tra biên dịch (.NET 10 + Next.js 16), chạy **370 Unit & Integration Tests** song song và sao lưu DB hàng ngày (`db-backup.yml`, lưu 30 ngày theo `NFR-10`).
 
 ---
 
@@ -84,7 +84,7 @@ Boarding-House-Management/
 │   │   ├── MBHMS.Infrastructure/   # EF Core DbContext, PostgreSQL, Interceptors, Migrations
 │   │   └── MBHMS.WebApi/           # REST Controllers, Middlewares, Program.cs
 │   ├── tests/
-│   │   └── MBHMS.UnitTests/        # Bộ kiểm thử tự động xUnit (262 Tests PASS)
+│   │   └── MBHMS.UnitTests/        # Bộ kiểm thử tự động xUnit (370 Tests PASS)
 │   ├── Dockerfile                  # Dockerfile đa tầng khóa múi giờ UTC+7
 │   └── MBHMS.sln                   # Solution file .NET 10
 ├── frontend/               # Next.js App Router (TypeScript + Tailwind CSS + shadcn/ui)
@@ -106,8 +106,8 @@ Boarding-House-Management/
 │   ├── diagrams/           # Sơ đồ ERD, Use Case, 3 Sequence & 5 BPMN 2.0 (.svg/.dbml/.puml/.bpmn)
 │   ├── use-cases/          # Đặc tả chi tiết 10 Use Cases cốt lõi (UC-01 -> UC-10)
 │   ├── design/             # Low-fi Wireframes SVG & 13 màn hình Mockup Hi-Fi v2.0 (PNG 2x)
-│   ├── requirements/       # Ma trận truy vết (RTM.md), SRS gốc & 6 Ghi chú triển khai
-│   ├── planning/           # Master Plan (70 ngày + 10 ngày Buffer) & Daily Plans (DAY-001 -> DAY-045)
+│   ├── requirements/       # Ma trận truy vết (RTM.md), SRS gốc & 7 Ghi chú triển khai
+│   ├── planning/           # Master Plan (70 ngày + 10 ngày Buffer) & Daily Plans (DAY-001 -> DAY-055)
 │   └── development/        # DEVELOPMENT_LOG.md (Nhật ký phát triển Append-Only)
 ├── scripts/                # Scripts kiểm toán phạm vi (verify-scope.ps1)
 ├── docker-compose.yml      # Khởi chạy Postgres 16 & Backend .NET 10
@@ -255,6 +255,18 @@ npm run dev
 | **DAY-040 → 041** | `FR-23`, `FR-24`, `FR-37`, `NOTE-05` | Quản lý phụ thu & giảm trừ trên hóa đơn Nháp kèm `AuditLogs`, phát hành đơn lẻ & hàng loạt (`DRAFT → SENT`), gửi Email HTML 7 khoản mục qua Resend + Thông báo In-app & Cổng `/my-invoices` | ✅ COMPLETED |
 | **DAY-042 → 043** | `FR-25`, `FR-26`, `CR-01`, `NFR-07` | SePay VietQR động (`GET /qr`, $\le 3$ chạm), xác nhận thu tiền mặt, Webhook đối soát tự động `POST /api/webhooks/sepay` xác thực `Apikey` hằng thời gian + Idempotent `ExternalTransactionId` + Lịch sử giao dịch | ✅ COMPLETED |
 | **DAY-044 → 045** | `FR-27`–`FR-29`, `BR-08`, `BR-09`, `NOTE-06`, **`v0.4-phase4`** | Cronjob quá hạn `00:05 UTC+7` sau `23:59` ngày `05` (không lãi phạt), nhắc nợ mốc `>= 3` ngày, `OverdueInvoicesBanner`, xuất & nhúng trực tiếp PDF Hóa đơn A4 (`QuestPDF`), 4 kịch bản E2E Sprint 2 (`262/262` Tests PASS) & Tổng duyệt Phase 4 | ✅ COMPLETED |
+
+---
+
+## 11. Tổng kết Mốc Giai đoạn 5 — Sprint 3 (Phase 5 Feature Freeze: `v0.5-phase5`)
+
+| Cụm Ngày | Yêu Cầu Bao Phủ | Nội dung hoàn thành | Trạng thái |
+| :---: | :---: | :--- | :---: |
+| **DAY-046 → 047** | `FR-30`–`FR-34`, `NOTE-06`, `BR-14` | Ticket sự cố kèm tối đa 3 ảnh Signed URL (`FilePreviewModal`), 4 trạng thái (`NEW → IN_PROGRESS → RESOLVED → CLOSED` + quy tắc chờ 3 ngày đóng sớm), bình luận 2 chiều & đánh giá `1–5` sao | ✅ COMPLETED |
+| **DAY-048 → 049** | `FR-35`–`FR-38`, `NOTE-05`, `BR-14` | Hộp thông báo In-app (`NotificationBell` + `OnScreenRemindersBanner`), chuẩn hóa 4 mẫu Email HTML Trust Teal, Owner gửi thông báo toàn dãy (`POST /api/notifications/broadcast`) & tinh chỉnh UAT Trust Teal Mẫu 3 | ✅ COMPLETED |
+| **DAY-050 → 052** | `FR-39`–`FR-43`, `NFR-01`, `BR-14` | Dashboard 4 KPI thật `< 3s` (64 phòng / 3 dãy), Báo cáo Doanh thu 12 tháng Recharts, Công nợ quá hạn theo dãy, Tỷ lệ lấp đầy & Xuất Excel OpenXML `.xlsx` (hoàn tất **48/48 FRs MVP 100%**) | ✅ COMPLETED |
+| **DAY-053 → 054** | `NFR-07`, `NFR-08`, `NFR-10`, `NFR-13` | Backup DB tự động hàng ngày 30 ngày (`db-backup.yml` + `backup-db.ps1`), khóa cứng `Asia/Ho_Chi_Minh` (`UTC+7`), Responsive `360px+` + Mobile Drawer & `BottomNav` theo vai trò, Tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`) | ✅ COMPLETED |
+| **DAY-055** | **Feature Freeze (`v0.5-phase5`)** | Bộ 5 kịch bản E2E Sprint 3 (`Sprint3EndToEndLifecycleTests`), Tổng duyệt 4 trụ cột (`0/0` Backend, `25/25` Frontend, **`370/370` Tests PASS**, `0` secret leaks, `0` vi phạm UI) & đồng bộ hồ sơ chốt Phase 5 | ✅ COMPLETED |
 
 ---
 
