@@ -2552,3 +2552,35 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm, `0` lớp `dark:*`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-051.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 52:** Báo cáo doanh thu 12 tháng với biểu đồ cột Recharts (`FR-40`) đã hoàn tất, sẵn sàng bước sang **Ngày 52 (Báo cáo công nợ quá hạn sắp theo số ngày trễ, Báo cáo tỷ lệ lấp đầy theo dãy/tháng & Xuất báo cáo ra Excel `.xlsx` — `FR-41`, `FR-42`, `FR-43`)**.
+
+
+---
+
+## [DAY-052] - 2027-01-10: Báo cáo Công nợ Quá hạn, Tỷ lệ Lấp đầy Theo Dãy & Tháng và Xuất Báo cáo Excel (.xlsx) (FR-41, FR-42, FR-43)
+
+- **Daily Plan:** [DAY-052.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-052.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Backend Module 7 — Hoàn tất 100% Báo cáo Công nợ, Tỷ lệ Lấp đầy & Xuất Excel (`.xlsx`) (`FR-41`, `FR-42`, `FR-43`, `BR-14`):**
+     - Mở rộng [ReportDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Reports/DTOs/ReportDtos.cs) và [IReportService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Reports/Interfaces/IReportService.cs) cho 3 nghiệp vụ mới.
+     - Tạo [SimpleXlsxWorkbookBuilder.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/SimpleXlsxWorkbookBuilder.cs) sinh tệp Excel chuẩn ECMA-376 OpenXML (`.xlsx`) thuần `.NET 10` (`ZipArchive` + `XDocument`, không cần cài thêm NuGet) với header Trust Teal `#0F766E`, định dạng tiền `#,##0"₫"`, phần trăm `0.0"%"`, độ rộng cột tự động và hàng tổng cộng.
+     - Mở rộng [ReportService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/ReportService.cs):
+       - `GetOverdueDebtsReportAsync`: mở cho `OWNER` và `MANAGER` (khóa scope `BR-14`, chặn `403` chéo dãy & `TENANT`), tính `OverdueDays` theo `UTC+7` và sắp xếp giảm dần theo `OverdueDays DESC, TotalAmount DESC`.
+       - `GetOccupancyReportAsync`: khóa `OWNER`, trả hiện trạng lấp đầy từng dãy và chuỗi xu hướng tỷ lệ lấp đầy liên tục theo tháng (`1..24` tháng).
+       - `ExportReportExcelAsync`: khóa `OWNER`, xuất file `.xlsx` cho cả 3 loại báo cáo (`revenue`, `overdue-debts`, `occupancy`, chặn `400 FR-43` khi sai loại).
+     - Mở rộng [ReportsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/ReportsController.cs) bổ sung `GET /api/reports/overdue-debts` (`OwnerOrManager`), `GET /api/reports/occupancy` (`OwnerOnly`), và `GET /api/reports/export-excel` (`OwnerOnly`, trả binary `.xlsx`).
+  2. **Frontend — Trung tâm Báo cáo 3 Tab, Biểu đồ Lấp đầy & Tải Excel (`/reports`, `Sidebar` — `WF-OW-04`, `BR-14`, `NFR-08`):**
+     - Đồng bộ types & `reportsApi` (`getOverdueDebts`, `getOccupancy`, `downloadExcel`) trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Tạo [OccupancyTrendChart.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/reports/OccupancyTrendChart.tsx) (Recharts biểu đồ tỷ lệ lấp đầy theo tháng).
+     - Mở mục **Báo cáo & Thống kê** trên [Sidebar.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Sidebar.tsx) cho cả `OWNER` và `MANAGER`.
+     - Nâng cấp [reports/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/reports/page.tsx): 3 tab đầy đủ (**Doanh thu**, **Công nợ quá hạn**, **Tỷ lệ lấp đầy**) + nút **Xuất Excel** cho `OWNER`; tự động khóa vào tab **Công nợ quá hạn** theo dãy phụ trách cho `MANAGER`.
+  3. **Kiểm thử Tự động & Đồng bộ Hồ sơ (Hoàn tất 48/48 FRs):**
+     - Tạo [OverdueOccupancyAndExcelTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Reports/OverdueOccupancyAndExcelTests.cs) với `14` Unit Tests bao phủ `FR-41`, `FR-42`, `FR-43` (gồm giải nén `ZipArchive` & kiểm chứng XML hợp lệ của cả 3 tệp `.xlsx`).
+     - Cập nhật `FR-41`, `FR-42`, `FR-43` hoàn tất trên [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) — **48/48 Yêu cầu Chức năng (100%) đã triển khai và kiểm chứng**.
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 354, Passed: 354, Failed: 0, Skipped: 0` — gồm `340` test cũ + `14` test mới Ngày 52).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 11.5s`, `Finished TypeScript in 36.7s`, `25/25` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm trên UI, `0` lớp `dark:*`).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-052.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 53:** Toàn bộ 48/48 FRs (100% Must-have & Should-have) đã hoàn tất, sẵn sàng bước sang **Ngày 53 (Cấu hình & tài liệu hóa Database Backup tự động hàng ngày giữ 30 ngày trên Supabase & kiểm chứng toàn diện múi giờ `Asia/Ho_Chi_Minh` — `NFR-10`, `NFR-13`)**.

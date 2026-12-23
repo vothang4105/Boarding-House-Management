@@ -22,6 +22,7 @@ import type {
   DashboardSummaryQueryParams,
   ElectricityBuildingSheet,
   ExpiringContractSummary,
+  ExportReportType,
   ForgotPasswordRequest,
   GenerateMonthlyInvoicesRequest,
   GenerateMonthlyInvoicesResult,
@@ -38,6 +39,8 @@ import type {
   MarkCashPaidRequest,
   MarkCashPaidResponse,
   MeterPhotoSignedUrlResponse,
+  OccupancyReport,
+  OverdueDebtsReport,
   OverdueInvoiceSummary,
   PagedResponse,
   ProcessOverdueInvoicesResult,
@@ -955,6 +958,58 @@ export const reportsApi = {
       { params: cleanParams }
     );
     return response.data;
+  },
+
+  async getOverdueDebts(
+    buildingId?: string
+  ): Promise<ApiResponse<OverdueDebtsReport>> {
+    const cleanParams: Record<string, string> = {};
+    if (buildingId) cleanParams.buildingId = buildingId;
+
+    const response = await apiClient.get<ApiResponse<OverdueDebtsReport>>(
+      "/reports/overdue-debts",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async getOccupancy(
+    params?: RevenueReportQueryParams
+  ): Promise<ApiResponse<OccupancyReport>> {
+    const cleanParams: Record<string, string | number> = {};
+    if (params?.months) cleanParams.months = params.months;
+    if (params?.buildingId) cleanParams.buildingId = params.buildingId;
+
+    const response = await apiClient.get<ApiResponse<OccupancyReport>>(
+      "/reports/occupancy",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async downloadExcel(params: {
+    reportType: ExportReportType;
+    months?: number;
+    buildingId?: string;
+  }): Promise<{ fileName: string; blob: Blob }> {
+    const cleanParams: Record<string, string | number> = {
+      reportType: params.reportType,
+    };
+    if (params.months) cleanParams.months = params.months;
+    if (params.buildingId) cleanParams.buildingId = params.buildingId;
+
+    const response = await apiClient.get<Blob>("/reports/export-excel", {
+      params: cleanParams,
+      responseType: "blob",
+    });
+
+    const disposition = String(response.headers["content-disposition"] ?? "");
+    const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+    const fileName = match?.[1]
+      ? decodeURIComponent(match[1])
+      : `MBHMS_BaoCao_${params.reportType}.xlsx`;
+
+    return { fileName, blob: response.data };
   },
 };
 

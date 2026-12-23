@@ -102,9 +102,9 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
 | **FR-39** | Dashboard chính 4 chỉ số (Lấp đầy, Doanh thu, Quá hạn, Ticket) | **[M]** | Owner | `Invoice`, `Room`, `Ticket` | NFR-01 | ✅ Sprint 3 / Ngày 50 | `GET /api/dashboard/summary` (`OwnerOnly`, `403` Manager/Tenant) + `/dashboard` dữ liệu thật (`WF-OW-03`) + Performance test 64 phòng / 3 dãy `< 3s` (`DashboardSummaryTests`) |
 | **FR-40** | Báo cáo doanh thu theo tháng (12 tháng gần nhất) | **[M]** | Owner | `Invoice` | - | ✅ Sprint 3 / Ngày 51 | `GET /api/reports/revenue` (`OwnerOnly`, chuỗi 12 tháng liên tục zero-fill + tổng lũy kế) + `RevenueBarChart` Recharts trên `/reports` & `/dashboard` (`RevenueReportTests`) |
-| **FR-41** | Báo cáo công nợ: Liệt kê hóa đơn quá hạn kèm số ngày trễ | **[M]** | Owner, Manager | `Invoice` | BR-14 | Sprint 3 / Ngày 52 | SQL Query test sắp xếp theo số ngày trễ giảm dần |
-| **FR-42** | Báo cáo tỷ lệ lấp đầy theo từng dãy & theo tháng | **[S]** | Owner | `Room`, `Contract` | - | Sprint 3 / Ngày 52 | Data aggregation test: Tính % lấp đầy theo tháng |
-| **FR-43** | Xuất báo cáo tài chính / công nợ ra Excel (`.xlsx`) | **[S]** | Owner | MiniExcel / ClosedXML | - | Sprint 3 / Ngày 52 | File download test: kiểm tra định dạng và dữ liệu Excel |
+| **FR-41** | Báo cáo công nợ: Liệt kê hóa đơn quá hạn kèm số ngày trễ | **[M]** | Owner, Manager | `Invoice` | BR-14 | ✅ Sprint 3 / Ngày 52 | `GET /api/reports/overdue-debts` (`OwnerOrManager`, khóa scope `BR-14`, sắp xếp `OverdueDays DESC`) + tab Công nợ `/reports` (`OverdueOccupancyAndExcelTests`) |
+| **FR-42** | Báo cáo tỷ lệ lấp đầy theo từng dãy & theo tháng | **[S]** | Owner | `Room`, `Contract` | - | ✅ Sprint 3 / Ngày 52 | `GET /api/reports/occupancy` (`OwnerOnly`, hiện trạng theo dãy + chuỗi xu hướng tháng) + `OccupancyTrendChart` trên `/reports` (`OverdueOccupancyAndExcelTests`) |
+| **FR-43** | Xuất báo cáo tài chính / công nợ ra Excel (`.xlsx`) | **[S]** | Owner | `SimpleXlsxWorkbookBuilder` (OpenXML `.xlsx`) | - | ✅ Sprint 3 / Ngày 52 | `GET /api/reports/export-excel` (`OwnerOnly`, xuất chuẩn OpenXML `.xlsx` cho 3 báo cáo `revenue`/`overdue-debts`/`occupancy`, kiểm chứng `ZipArchive` + XML trong `OverdueOccupancyAndExcelTests`) |
 
 ---
 

@@ -1210,3 +1210,60 @@ export interface RevenueReport {
   bestMonth: RevenueBestMonth | null;
   series: RevenueMonthPoint[];
 }
+
+export interface OverdueDebtItem {
+  invoiceId: string;
+  invoiceCode: string;
+  billingMonth: string;
+  buildingId: string;
+  buildingName: string;
+  roomNumber: string;
+  tenantName: string;
+  tenantPhone: string;
+  dueDate: string;
+  overdueDays: number;
+  totalAmount: number;
+}
+
+export interface OverdueDebtsReport {
+  buildingId: string | null;
+  buildingName: string | null;
+  totalOverdueCount: number;
+  totalOverdueAmount: number;
+  averageOverdueDays: number;
+  maxOverdueDays: number;
+  items: OverdueDebtItem[];
+}
+
+export interface BuildingOccupancyItem {
+  buildingId: string;
+  buildingName: string;
+  totalRooms: number;
+  occupiedRooms: number;
+  emptyRooms: number;
+  depositedRooms: number;
+  maintenanceRooms: number;
+  occupancyRatePercent: number;
+}
+
+export interface MonthlyOccupancyPoint {
+  billingMonth: string;
+  monthLabel: string;
+  totalRooms: number;
+  occupiedRooms: number;
+  occupancyRatePercent: number;
+}
+
+export interface OccupancyReport {
+  months: number;
+  buildingId: string | null;
+  buildingName: string | null;
+  totalRooms: number;
+  occupiedRooms: number;
+  emptyRooms: number;
+  currentOccupancyRatePercent: number;
+  buildings: BuildingOccupancyItem[];
+  monthlySeries: MonthlyOccupancyPoint[];
+}
+
+export type ExportReportType = "revenue" | "overdue-debts" | "occupancy";
