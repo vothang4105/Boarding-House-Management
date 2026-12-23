@@ -22,7 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 
-interface SidebarItem {
+export interface SidebarItem {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -52,14 +52,29 @@ const tenantNavItems: SidebarItem[] = [
   { label: "Trang chủ", href: "/", icon: LayoutDashboard },
 ];
 
-function getInitials(fullName?: string): string {
+const guestNavItems: SidebarItem[] = [
+  { label: "Trang chủ", href: "/", icon: LayoutDashboard },
+  { label: "Danh sách phòng trống", href: "/rooms", icon: BedDouble },
+];
+
+export function getNavigationItemsForRole(role?: string): SidebarItem[] {
+  if (role === "TENANT") {
+    return tenantNavItems;
+  }
+  if (role === "OWNER" || role === "MANAGER") {
+    return adminNavItems.filter((item) => !item.ownerOnly || role === "OWNER");
+  }
+  return guestNavItems;
+}
+
+export function getInitials(fullName?: string): string {
   if (!fullName) return "MB";
   const parts = fullName.trim().split(/\s+/);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function getRoleLabel(role?: string): string {
+export function getRoleLabel(role?: string): string {
   switch (role) {
     case "OWNER":
       return "Chủ trọ";
@@ -76,12 +91,10 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuth();
 
-  const navItems = React.useMemo(() => {
-    if (user?.role === "TENANT") {
-      return tenantNavItems;
-    }
-    return adminNavItems.filter((item) => !item.ownerOnly || user?.role === "OWNER");
-  }, [user?.role]);
+  const navItems = React.useMemo(
+    () => getNavigationItemsForRole(user?.role),
+    [user?.role]
+  );
 
   return (
     <aside

@@ -2606,3 +2606,36 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 364, Passed: 364, Failed: 0, Skipped: 0` — gồm `354` test cũ + `10` test mới Ngày 53).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-053.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 54:** Hạ tầng sao lưu 30 ngày (`NFR-10`) và khóa cứng múi giờ `Asia/Ho_Chi_Minh` (`NFR-13`) đã được kiểm chứng tự động 100%, sẵn sàng bước sang **Ngày 54 (Rà soát toàn diện giao diện Frontend, đảm bảo Responsive từ `360px` trở lên & chuẩn mực UI/UX — `NFR-08`)**.
+
+
+---
+
+## [DAY-054] - 2027-01-12
+- **Plan Reference:** `docs/planning/daily-plans/DAY-054.md`
+- **Status:** `COMPLETED`
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Summary:**
+  - Hoàn thiện kiểm toán và củng cố toàn diện **Frontend Responsive `360px+`** và **Điều hướng di động $\le 3$ chạm theo vai trò (`NFR-07`, `NFR-08`)** cho toàn bộ 22 màn hình giao diện.
+  - Chuẩn hóa nguồn dữ liệu điều hướng duy nhất (`SidebarItem`, `getNavigationItemsForRole`, `getInitials`, `getRoleLabel`) tại `Sidebar.tsx`, dùng chung cho Desktop Sidebar và Mobile Navigation Drawer.
+  - Nâng cấp `BottomNav.tsx` sang điều hướng theo vai trò (`OWNER`/`MANAGER`: `/dashboard`, `/room-grid`, `/invoices`, `/tickets`; `TENANT`: `/portal`, `/my-invoices`, `/my-contracts`, `/my-tickets`; Khách vãng lai: `/`, `/rooms`, `/login`), loại bỏ hoàn toàn đường dẫn hỏng `/admin/dashboard` (`404`), đảm bảo vùng chạm `min-h-[44px]` và `safe-area-inset-bottom`.
+  - Bổ sung Mobile Navigation Drawer (`Sheet` `side="left"` nền `#0B2524` Trust Teal) kích hoạt qua nút `Menu` (`h-11 w-11`, `md:hidden`) ngay trên `Header.tsx`, giúp tiếp cận đầy đủ 11/9/6 mục chức năng trong $\le 2$ chạm ở `360px` và hiển thị tiêu đề trang gọn gàng (`truncate`).
+  - Gia cố `Dialog.tsx` với `max-h-[calc(100dvh-1.5rem)] overflow-y-auto`, padding thích ứng `p-4 sm:p-6`, đóng bằng phím `Escape` và nút đóng `h-9 w-9`; cập nhật `AppShell.tsx` + `globals.css` với `overflow-x: clip` bảo vệ `position: sticky` và chặn triệt để thanh cuộn ngang ở `360px`.
+  - Cập nhật `docs/requirements/RTM.md` đánh dấu hoàn thành `NFR-07` và `NFR-08`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-054.md`
+  - **Modified:**
+    - `frontend/src/components/layout/Sidebar.tsx`
+    - `frontend/src/components/layout/BottomNav.tsx`
+    - `frontend/src/components/layout/Header.tsx`
+    - `frontend/src/components/layout/AppShell.tsx`
+    - `frontend/src/components/ui/dialog.tsx`
+    - `frontend/src/app/globals.css`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Static UI & Responsive Audit (`frontend/src/**/*.ts*`): `0` `dark:*`, `0` `/admin/dashboard`, `0` wide fixed-width `> 350px`, `0` rendered internal codes (`FR-*`/`BR-*`/`NFR-*`/`NOTE-*`).
+  - `frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`: **PASS (`0` errors)**.
+  - `npm --prefix frontend run build`: **PASS (`0` Errors, `25/25` static pages generated)**.
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0` Warnings, `0` Errors)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-054.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
