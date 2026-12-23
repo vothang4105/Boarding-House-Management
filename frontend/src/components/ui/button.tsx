@@ -39,11 +39,15 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => {
+  ({ className, variant, size, title, ...props }, ref) => {
+    const resolvedTooltip =
+      title ?? (size === "icon" ? props["aria-label"] : undefined);
+
     return (
       <button
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
+        data-tooltip={resolvedTooltip}
         {...props}
       />
     );

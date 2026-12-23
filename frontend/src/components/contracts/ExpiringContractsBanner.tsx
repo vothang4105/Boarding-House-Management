@@ -39,8 +39,8 @@ export function ExpiringContractsBanner({
       aria-label="Nhắc nhở hợp đồng sắp hết hạn"
       className={`rounded-xl border p-4 space-y-3 ${
         hasUrgent
-          ? "border-rose-300 bg-rose-50/75 dark:border-rose-900/70 dark:bg-rose-950/25"
-          : "border-amber-300 bg-amber-50/80 dark:border-amber-800/70 dark:bg-amber-950/25"
+          ? "border-rose-200 bg-rose-50"
+          : "border-amber-200 bg-amber-50"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -48,8 +48,8 @@ export function ExpiringContractsBanner({
           <div
             className={`flex h-8 w-8 items-center justify-center rounded-lg shrink-0 ${
               hasUrgent
-                ? "bg-rose-500/15 text-rose-700 dark:text-rose-400"
-                : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                ? "bg-rose-500/15 text-rose-700"
+                : "bg-amber-500/15 text-amber-700"
             }`}
           >
             <BellRing className="h-4 w-4" />

@@ -235,8 +235,8 @@ public class TicketWorkflowAndRatingTests
         Assert.Equal("RESOLVED", resolved.Status);
         Assert.Equal(clock.NowOffset, resolved.ResolvedAt);
 
-        // RESOLVED -> CLOSED
-        clock.Current = clock.Current.AddHours(2);
+        // RESOLVED -> CLOSED (chờ đủ 3 ngày khi khách chưa xác nhận)
+        clock.Current = clock.Current.AddDays(3);
         var closed = await service.UpdateTicketStatusAsync(
             seed.TicketAId,
             new UpdateTicketStatusRequestDto { Status = "CLOSED" });
@@ -339,14 +339,62 @@ public class TicketWorkflowAndRatingTests
             service.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "CLOSED" }));
         Assert.Equal("FR-31", ex2.RuleCode);
 
-        // Advance to CLOSED then try to transition again
+        // Advance to CLOSED (sau 3 ngày) then try to transition again
         await service.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "IN_PROGRESS" });
         await service.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "RESOLVED" });
+        clock.Current = clock.Current.AddDays(3);
         await service.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "CLOSED" });
 
         var ex3 = await Assert.ThrowsAsync<BusinessRuleException>(() =>
             service.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "IN_PROGRESS" }));
         Assert.Equal("FR-31", ex3.RuleCode);
+    }
+
+    [Fact]
+    public async Task UpdateTicketStatus_StaffCloseBeforeThreeDays_ThrowsBusinessRuleException_FR31_AndSucceedsAfterThreeDays()
+    {
+        var dbName = Guid.NewGuid().ToString("N");
+        var clock = new FakeDateTimeProvider();
+
+        var ownerSeed = new FakeCurrentUserService { UserId = Guid.NewGuid(), Role = UserRole.Owner };
+        await using var seedDb = CreateDb(dbName, clock, ownerSeed);
+        var seed = await SeedAsync(seedDb, clock);
+
+        var managerA = new FakeCurrentUserService
+        {
+            UserId = seed.ManagerAId,
+            Role = UserRole.Manager,
+            AssignedBuildingIds = new[] { seed.BuildingAId }
+        };
+
+        await using var dbMgr = CreateDb(dbName, clock, managerA);
+        var mgrSvc = CreateService(dbMgr, managerA, clock);
+
+        await mgrSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "IN_PROGRESS" });
+        await mgrSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "RESOLVED" });
+
+        // Sau 2 ngày 23 giờ: Quản lý vẫn bị chặn đóng phiếu
+        clock.Current = clock.Current.AddDays(2).AddHours(23);
+        var exManager = await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            mgrSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "CLOSED" }));
+        Assert.Equal("FR-31", exManager.RuleCode);
+
+        // Chủ trọ cũng bị chặn khi chưa đủ 3 ngày
+        var owner = new FakeCurrentUserService { UserId = seed.OwnerId, Role = UserRole.Owner };
+        await using (var dbOwner = CreateDb(dbName, clock, owner))
+        {
+            var ownerSvc = CreateService(dbOwner, owner, clock);
+            var exOwner = await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                ownerSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "CLOSED" }));
+            Assert.Equal("FR-31", exOwner.RuleCode);
+        }
+
+        // Sau đúng 3 ngày kể từ lúc RESOLVED: Quản lý được phép tự đóng phiếu
+        clock.Current = clock.Current.AddHours(1);
+        var closed = await mgrSvc.UpdateTicketStatusAsync(
+            seed.TicketAId,
+            new UpdateTicketStatusRequestDto { Status = "CLOSED" });
+        Assert.Equal("CLOSED", closed.Status);
     }
 
     [Fact]
@@ -488,6 +536,7 @@ public class TicketWorkflowAndRatingTests
 
         await service.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "IN_PROGRESS" });
         await service.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "RESOLVED" });
+        clock.Current = clock.Current.AddDays(3);
         await service.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "CLOSED" });
 
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(() =>
@@ -542,6 +591,7 @@ public class TicketWorkflowAndRatingTests
             var ownerSvc = CreateService(dbOwner, owner, clock);
             await ownerSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "IN_PROGRESS" });
             await ownerSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "RESOLVED" });
+            clock.Current = clock.Current.AddDays(3);
             await ownerSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "CLOSED" });
         }
 
@@ -603,6 +653,7 @@ public class TicketWorkflowAndRatingTests
             var ownerSvc = CreateService(dbOwner, owner, clock);
             await ownerSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "IN_PROGRESS" });
             await ownerSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "RESOLVED" });
+            clock.Current = clock.Current.AddDays(3);
             await ownerSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "CLOSED" });
         }
 
@@ -633,6 +684,7 @@ public class TicketWorkflowAndRatingTests
             var ownerSvc = CreateService(dbOwner, owner, clock);
             await ownerSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "IN_PROGRESS" });
             await ownerSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "RESOLVED" });
+            clock.Current = clock.Current.AddDays(3);
             await ownerSvc.UpdateTicketStatusAsync(seed.TicketAId, new UpdateTicketStatusRequestDto { Status = "CLOSED" });
 
             // Owner cannot rate

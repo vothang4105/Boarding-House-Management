@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   /* MBHMS v2.0 — UI/UX Pro Max (Minimalism & Swiss Style • Trust Teal) */

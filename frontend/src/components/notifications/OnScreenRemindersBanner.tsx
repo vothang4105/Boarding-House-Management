@@ -25,13 +25,11 @@ export function OnScreenRemindersBanner(props: OnScreenRemindersBannerProps) {
   const router = useRouter();
 
   if (props.mode === "staff") {
-    const newOrUrgentTickets = props.tickets.filter(
-      (t) => t.status === "NEW" || (t.severity === "URGENT" && t.status === "IN_PROGRESS")
-    );
-    if (newOrUrgentTickets.length === 0) return null;
+    const newTickets = props.tickets.filter((t) => t.status === "NEW");
+    if (newTickets.length === 0) return null;
 
-    const urgentCount = newOrUrgentTickets.filter((t) => t.severity === "URGENT").length;
-    const latest = newOrUrgentTickets[0];
+    const urgentCount = newTickets.filter((t) => t.severity === "URGENT").length;
+    const latest = newTickets[0];
     const isUrgent = urgentCount > 0;
 
     return (
@@ -39,8 +37,8 @@ export function OnScreenRemindersBanner(props: OnScreenRemindersBannerProps) {
         aria-label="Nhắc nhở sự cố cần xử lý"
         className={`rounded-xl border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
           isUrgent
-            ? "border-rose-300 bg-rose-50/80 dark:border-rose-900 dark:bg-rose-950/25"
-            : "border-amber-300 bg-amber-50/80 dark:border-amber-900 dark:bg-amber-950/25"
+            ? "border-rose-200 bg-rose-50"
+            : "border-amber-200 bg-amber-50"
         }`}
       >
         <div className="flex items-start gap-2.5 min-w-0">
@@ -52,8 +50,8 @@ export function OnScreenRemindersBanner(props: OnScreenRemindersBannerProps) {
           <div className="min-w-0 space-y-0.5 text-sm">
             <div className="font-bold text-foreground tabular-nums">
               {isUrgent
-                ? `Có ${urgentCount} sự cố khẩn cấp và ${newOrUrgentTickets.length} phiếu cần xử lý ngay`
-                : `Có ${newOrUrgentTickets.length} phiếu sự cố mới chờ tiếp nhận`}
+                ? `Có ${urgentCount} sự cố khẩn cấp và ${newTickets.length} phiếu mới chờ tiếp nhận`
+                : `Có ${newTickets.length} phiếu sự cố mới chờ tiếp nhận`}
             </div>
             <div className="text-xs text-muted-foreground truncate">
               Mới nhất: {latest.ticketCode} · Phòng {latest.roomNumber} · {latest.title}
@@ -94,7 +92,7 @@ export function OnScreenRemindersBanner(props: OnScreenRemindersBannerProps) {
   return (
     <section
       aria-label="Nhắc nhở phản hồi sự cố mới"
-      className="rounded-xl border border-teal-300 bg-teal-50/80 dark:border-teal-900 dark:bg-teal-950/25 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+      className="rounded-xl border border-teal-300 bg-teal-50/80 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
     >
       <div className="flex items-start gap-2.5 min-w-0">
         <BellRing className="h-5 w-5 text-primary shrink-0 mt-0.5" />

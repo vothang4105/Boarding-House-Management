@@ -209,7 +209,7 @@ export default function TenantPortalPage() {
           {unpaidInvoices.length > 0 && (
             <section
               aria-label="Nhắc hóa đơn chưa thanh toán"
-              className="rounded-xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+              className="rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
             >
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />

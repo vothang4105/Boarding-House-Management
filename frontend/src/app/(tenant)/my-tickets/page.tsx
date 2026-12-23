@@ -77,22 +77,22 @@ const SEVERITY_OPTIONS: Array<{
   {
     value: "LOW",
     label: "Thấp",
-    activeClass: "border-slate-400 bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100",
+    activeClass: "border-slate-400 bg-slate-100 text-slate-900",
   },
   {
     value: "MEDIUM",
     label: "Trung bình",
-    activeClass: "border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200",
+    activeClass: "border-sky-500 bg-sky-50 text-sky-800",
   },
   {
     value: "HIGH",
     label: "Cao",
-    activeClass: "border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200",
+    activeClass: "border-amber-500 bg-amber-50 text-amber-800",
   },
   {
     value: "URGENT",
     label: "Khẩn cấp",
-    activeClass: "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-200",
+    activeClass: "border-rose-500 bg-rose-50 text-rose-700",
   },
 ];
 
@@ -937,7 +937,7 @@ function TenantTicketsContent() {
 
               {/* Xác nhận nghiệm thu & Đóng phiếu khi Đã xử lý */}
               {selectedDetail.status === "RESOLVED" && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/25 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="text-xs font-medium text-foreground">
                     Sự cố đã được khắc phục. Xác nhận đóng phiếu để đánh giá chất lượng xử lý.
                   </div>
@@ -959,7 +959,7 @@ function TenantTicketsContent() {
 
               {/* Đánh giá 1–5 sao khi phiếu đã đóng */}
               {selectedDetail.status === "CLOSED" && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/25 p-4 space-y-3">
+                <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wide text-foreground">
                       Đánh giá chất lượng xử lý

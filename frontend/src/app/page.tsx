@@ -153,10 +153,10 @@ export default function HomePage() {
                 <span>Đang kiểm tra kết nối...</span>
               </div>
             ) : health ? (
-              <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20 space-y-2">
+              <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                  <span className="font-semibold text-sm text-emerald-700 dark:text-emerald-400">
+                  <span className="font-semibold text-sm text-emerald-700">
                     Đang hoạt động
                   </span>
                   <div className="flex items-center gap-1.5 ml-auto">
@@ -166,7 +166,7 @@ export default function HomePage() {
                     </Badge>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs pt-1 text-emerald-900 dark:text-emerald-200 tabular-nums">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs pt-1 text-emerald-900 tabular-nums">
                   <span className="inline-flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" />
                     {currentTimeVN || health.serverTime}
@@ -174,8 +174,8 @@ export default function HomePage() {
                 </div>
               </div>
             ) : (
-              <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20 flex items-center justify-between gap-2">
-                <span className="font-semibold text-sm text-amber-800 dark:text-amber-300">
+              <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/50 flex items-center justify-between gap-2">
+                <span className="font-semibold text-sm text-amber-800">
                   {healthError || "Máy chủ ngoại tuyến"}
                 </span>
                 <Badge variant="warning">Ngoại tuyến</Badge>

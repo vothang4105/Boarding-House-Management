@@ -504,6 +504,22 @@ public class TicketService : ITicketService
         }
 
         var now = _dateTimeProvider.NowOffset;
+
+        if (!_currentUserService.IsTenant
+            && previousStatus == TicketStatus.Resolved
+            && targetStatus == TicketStatus.Closed)
+        {
+            var resolvedAt = ticket.ResolvedAt ?? ticket.UpdatedAt;
+            var earliestStaffCloseAt = resolvedAt.AddDays(BusinessRulesConstants.TicketCloseWaitDays);
+            if (now < earliestStaffCloseAt)
+            {
+                var earliestLocal = earliestStaffCloseAt.ToOffset(TimeSpan.FromHours(7));
+                throw new BusinessRuleException(
+                    "FR-31",
+                    $"Phiếu đang chờ khách thuê xác nhận đã xử lý xong. Chỉ có thể tự đóng phiếu sau {BusinessRulesConstants.TicketCloseWaitDays} ngày kể từ lúc hoàn tất, bắt đầu từ {earliestLocal:HH:mm dd/MM/yyyy}.");
+            }
+        }
+
         ticket.Status = targetStatus;
         ticket.UpdatedAt = now;
 
@@ -529,18 +545,57 @@ public class TicketService : ITicketService
                 now,
                 cancellationToken);
         }
-        else if (ticket.Tenant.UserId.HasValue)
+        else
         {
-            _dbContext.Notifications.Add(new Notification
+            // Tự động tắt (đánh dấu đã đọc) thông báo sự cố mới ở chuông Header khi Quản lý/Chủ trọ đã tiếp nhận xử lý
+            var staffUserIds = new HashSet<Guid>();
+            if (_currentUserService.UserId.HasValue)
             {
-                Id = Guid.CreateVersion7(),
-                UserId = ticket.Tenant.UserId.Value,
-                Title = $"Cập nhật phiếu sự cố {ticket.TicketCode}",
-                Content = $"Phiếu '{ticket.Title}' đã chuyển sang trạng thái {GetStatusLabel(targetStatus)}.",
-                Type = NotificationType.Ticket,
-                IsRead = false,
-                CreatedAt = now
-            });
+                staffUserIds.Add(_currentUserService.UserId.Value);
+            }
+            if (ticket.Room.Building.ManagerId != Guid.Empty)
+            {
+                staffUserIds.Add(ticket.Room.Building.ManagerId);
+            }
+
+            var activeOwnerIds = await _dbContext.Users
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(u => !u.IsDeleted && u.IsActive && u.Role == UserRole.Owner)
+                .Select(u => u.Id)
+                .ToListAsync(cancellationToken);
+
+            foreach (var ownerId in activeOwnerIds)
+            {
+                staffUserIds.Add(ownerId);
+            }
+
+            var staffTicketNotifications = await _dbContext.Notifications
+                .IgnoreQueryFilters()
+                .Where(n => !n.IsRead
+                    && n.Type == NotificationType.Ticket
+                    && staffUserIds.Contains(n.UserId)
+                    && n.Title.Contains(ticket.TicketCode))
+                .ToListAsync(cancellationToken);
+
+            foreach (var notif in staffTicketNotifications)
+            {
+                notif.IsRead = true;
+            }
+
+            if (ticket.Tenant.UserId.HasValue)
+            {
+                _dbContext.Notifications.Add(new Notification
+                {
+                    Id = Guid.CreateVersion7(),
+                    UserId = ticket.Tenant.UserId.Value,
+                    Title = $"Cập nhật phiếu sự cố {ticket.TicketCode}",
+                    Content = $"Phiếu '{ticket.Title}' đã chuyển sang trạng thái {GetStatusLabel(targetStatus)}.",
+                    Type = NotificationType.Ticket,
+                    IsRead = false,
+                    CreatedAt = now
+                });
+            }
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);

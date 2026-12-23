@@ -703,72 +703,98 @@ function AdminTicketsContent() {
               </div>
 
               {/* Action Bar — State Machine */}
-              {selectedDetail.status !== "CLOSED" && (
-                <div className="rounded-xl border border-border bg-muted/40 p-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-foreground">Cập nhật tiến độ</span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {selectedDetail.status === "NEW" && (
-                      <Button
-                        type="button"
-                        disabled={updatingStatus}
-                        onClick={() => void handleTransitionStatus("IN_PROGRESS")}
-                        className="min-h-[40px] gap-1.5"
-                      >
-                        {updatingStatus ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Play className="h-4 w-4" />
-                        )}
-                        Tiếp nhận xử lý
-                      </Button>
-                    )}
+              {selectedDetail.status !== "CLOSED" && (() => {
+                const resolvedTimestamp = selectedDetail.resolvedAt
+                  ? new Date(selectedDetail.resolvedAt).getTime()
+                  : null;
+                const earliestCloseAt = resolvedTimestamp
+                  ? new Date(resolvedTimestamp + 3 * 24 * 60 * 60 * 1000)
+                  : null;
+                const canStaffClose = earliestCloseAt
+                  ? Date.now() >= earliestCloseAt.getTime()
+                  : false;
 
-                    {selectedDetail.status === "IN_PROGRESS" && (
-                      <Button
-                        type="button"
-                        disabled={updatingStatus}
-                        onClick={() => void handleTransitionStatus("RESOLVED")}
-                        className="min-h-[40px] gap-1.5"
-                      >
-                        {updatingStatus ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <CheckCircle2 className="h-4 w-4" />
-                        )}
-                        Đánh dấu đã xử lý
-                      </Button>
-                    )}
-
-                    {selectedDetail.status === "RESOLVED" && (
-                      <>
+                return (
+                <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-foreground">Cập nhật tiến độ</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {selectedDetail.status === "NEW" && (
                         <Button
                           type="button"
-                          variant="outline"
                           disabled={updatingStatus}
                           onClick={() => void handleTransitionStatus("IN_PROGRESS")}
-                          className="min-h-[40px] gap-1.5"
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                          Mở lại xử lý
-                        </Button>
-                        <Button
-                          type="button"
-                          disabled={updatingStatus}
-                          onClick={() => void handleTransitionStatus("CLOSED")}
                           className="min-h-[40px] gap-1.5"
                         >
                           {updatingStatus ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
-                            <Lock className="h-4 w-4" />
+                            <Play className="h-4 w-4" />
                           )}
-                          Đóng phiếu
+                          Tiếp nhận xử lý
                         </Button>
-                      </>
-                    )}
+                      )}
+
+                      {selectedDetail.status === "IN_PROGRESS" && (
+                        <Button
+                          type="button"
+                          disabled={updatingStatus}
+                          onClick={() => void handleTransitionStatus("RESOLVED")}
+                          className="min-h-[40px] gap-1.5"
+                        >
+                          {updatingStatus ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="h-4 w-4" />
+                          )}
+                          Đánh dấu đã xử lý
+                        </Button>
+                      )}
+
+                      {selectedDetail.status === "RESOLVED" && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={updatingStatus}
+                            onClick={() => void handleTransitionStatus("IN_PROGRESS")}
+                            className="min-h-[40px] gap-1.5"
+                          >
+                            <RotateCcw className="h-4 w-4" />
+                            Mở lại xử lý
+                          </Button>
+                          <Button
+                            type="button"
+                            disabled={updatingStatus || !canStaffClose}
+                            title={
+                              !canStaffClose && earliestCloseAt
+                                ? `Chờ khách xác nhận, có thể tự đóng từ ${formatDateTimeVN(earliestCloseAt)}`
+                                : "Đóng phiếu sự cố"
+                            }
+                            onClick={() => void handleTransitionStatus("CLOSED")}
+                            className="min-h-[40px] gap-1.5"
+                          >
+                            {updatingStatus ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Lock className="h-4 w-4" />
+                            )}
+                            Đóng phiếu
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </div>
+
+                  {selectedDetail.status === "RESOLVED" && !canStaffClose && earliestCloseAt && (
+                    <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 tabular-nums">
+                      Đang chờ khách thuê xác nhận đã xử lý xong. Có thể tự đóng phiếu từ{" "}
+                      <span className="font-semibold">{formatDateTimeVN(earliestCloseAt)}</span>.
+                    </div>
+                  )}
                 </div>
-              )}
+                );
+              })()}
 
               {/* Description */}
               <div className="rounded-lg border border-border bg-muted/30 p-3.5 text-foreground whitespace-pre-wrap break-words leading-relaxed">
@@ -811,7 +837,7 @@ function AdminTicketsContent() {
 
               {/* Tenant Rating Display */}
               {selectedDetail.rating && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/25 p-3.5 space-y-1.5">
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-foreground">
                       Đánh giá của khách thuê

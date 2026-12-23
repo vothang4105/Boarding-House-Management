@@ -136,7 +136,7 @@ export default function AdminDashboardPage() {
           {offlineReadings && offlineReadings.some((r) => r.syncStatus === "PENDING" || r.syncStatus === "FAILED") && (
             <section
               aria-label="Nhắc nhở đồng bộ chỉ số điện"
-              className="rounded-xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
+              className="rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
             >
               <div className="flex items-center gap-2 font-semibold text-foreground">
                 <Zap className="w-4 h-4 text-amber-600 shrink-0" />

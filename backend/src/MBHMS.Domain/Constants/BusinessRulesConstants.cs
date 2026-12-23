@@ -71,6 +71,7 @@ public static class BusinessRulesConstants
     public const long MaxMeterPhotoSizeBytes = 5L * 1024 * 1024;
     public const int MaxTicketImagesCount = 3;
     public const long MaxTicketImageSizeBytes = 5L * 1024 * 1024;
+    public const int TicketCloseWaitDays = 3;
     public const long MaxContractPdfSizeBytes = 10L * 1024 * 1024;
     public const int DefaultSignedUrlExpirySeconds = 900;
 }
