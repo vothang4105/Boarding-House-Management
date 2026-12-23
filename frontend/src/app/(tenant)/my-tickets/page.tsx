@@ -13,9 +13,13 @@ import {
   Eye,
   ImagePlus,
   Loader2,
+  Lock,
+  MessageSquare,
   Plus,
   RefreshCw,
   Search,
+  Send,
+  Star,
   Trash2,
   Wrench,
 } from "lucide-react";
@@ -146,6 +150,14 @@ function TenantTicketsContent() {
   const [detailOpen, setDetailOpen] = React.useState(false);
   const [detailLoading, setDetailLoading] = React.useState(false);
   const [selectedDetail, setSelectedDetail] = React.useState<TicketDetail | null>(null);
+  const [closingTicket, setClosingTicket] = React.useState(false);
+
+  // Bình luận & Đánh giá sao
+  const [commentInput, setCommentInput] = React.useState("");
+  const [sendingComment, setSendingComment] = React.useState(false);
+  const [ratingValue, setRatingValue] = React.useState<number>(5);
+  const [ratingComment, setRatingComment] = React.useState("");
+  const [submittingRating, setSubmittingRating] = React.useState(false);
 
   // Trình xem ảnh trực tiếp
   const [previewOpen, setPreviewOpen] = React.useState(false);
@@ -317,6 +329,9 @@ function TenantTicketsContent() {
     setDetailOpen(true);
     setDetailLoading(true);
     setSelectedDetail(null);
+    setCommentInput("");
+    setRatingValue(5);
+    setRatingComment("");
     try {
       const res = await ticketsApi.getById(ticketId);
       if (res.success && res.data) {
@@ -331,6 +346,91 @@ function TenantTicketsContent() {
       setDetailOpen(false);
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const handleConfirmCloseTicket = async () => {
+    if (!selectedDetail) return;
+    setClosingTicket(true);
+    try {
+      const res = await ticketsApi.updateStatus(selectedDetail.id, { status: "CLOSED" });
+      if (res.success && res.data) {
+        setSelectedDetail(res.data);
+        toast.success(res.message || "Đã xác nhận và đóng phiếu sự cố.");
+        await loadTickets();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể đóng phiếu sự cố.");
+      } else {
+        toast.error("Không thể đóng phiếu sự cố.");
+      }
+    } finally {
+      setClosingTicket(false);
+    }
+  };
+
+  const handleSubmitComment = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedDetail) return;
+    const trimmed = commentInput.trim();
+    if (!trimmed) {
+      toast.error("Vui lòng nhập nội dung bình luận.");
+      return;
+    }
+
+    setSendingComment(true);
+    try {
+      const res = await ticketsApi.addComment(selectedDetail.id, { content: trimmed });
+      if (res.success && res.data) {
+        const added = res.data;
+        setSelectedDetail((prev) =>
+          prev
+            ? {
+                ...prev,
+                updatedAt: added.createdAt,
+                comments: [...prev.comments, added],
+              }
+            : prev
+        );
+        setCommentInput("");
+        toast.success("Đã gửi bình luận.");
+        await loadTickets();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể gửi bình luận.");
+      } else {
+        toast.error("Không thể gửi bình luận.");
+      }
+    } finally {
+      setSendingComment(false);
+    }
+  };
+
+  const handleSubmitRating = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedDetail) return;
+
+    setSubmittingRating(true);
+    try {
+      const res = await ticketsApi.rate(selectedDetail.id, {
+        rating: ratingValue,
+        ratingComment: ratingComment.trim() || null,
+      });
+      if (res.success && res.data) {
+        setSelectedDetail(res.data);
+        toast.success(res.message || "Cảm ơn bạn đã gửi đánh giá.");
+        await loadTickets();
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể gửi đánh giá.");
+      } else {
+        toast.error("Không thể gửi đánh giá.");
+      }
+    } finally {
+      setSubmittingRating(false);
     }
   };
 
@@ -517,6 +617,18 @@ function TenantTicketsContent() {
                           <span className="inline-flex items-center gap-1 font-medium text-foreground">
                             <Camera className="h-3.5 w-3.5 text-primary" />
                             {ticket.imageCount} ảnh
+                          </span>
+                        )}
+                        {ticket.commentCount > 0 && (
+                          <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            {ticket.commentCount} phản hồi
+                          </span>
+                        )}
+                        {ticket.rating && (
+                          <span className="inline-flex items-center gap-1 font-semibold text-amber-600">
+                            <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                            {ticket.rating}/5
                           </span>
                         )}
                       </div>
@@ -819,6 +931,195 @@ function TenantTicketsContent() {
                   <div className="rounded-lg border border-dashed border-border py-5 text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
                     <AlertCircle className="h-4 w-4" />
                     <span>Không có ảnh đính kèm</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Xác nhận nghiệm thu & Đóng phiếu khi Đã xử lý */}
+              {selectedDetail.status === "RESOLVED" && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/25 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs font-medium text-foreground">
+                    Sự cố đã được khắc phục. Xác nhận đóng phiếu để đánh giá chất lượng xử lý.
+                  </div>
+                  <Button
+                    type="button"
+                    disabled={closingTicket}
+                    onClick={() => void handleConfirmCloseTicket()}
+                    className="min-h-[42px] gap-1.5 shrink-0"
+                  >
+                    {closingTicket ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" />
+                    )}
+                    Xác nhận &amp; Đóng phiếu
+                  </Button>
+                </div>
+              )}
+
+              {/* Đánh giá 1–5 sao khi phiếu đã đóng */}
+              {selectedDetail.status === "CLOSED" && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/25 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-foreground">
+                      Đánh giá chất lượng xử lý
+                    </span>
+                    {selectedDetail.rating && (
+                      <span className="text-xs font-bold text-amber-600 tabular-nums">
+                        {selectedDetail.rating}/5 sao
+                      </span>
+                    )}
+                  </div>
+
+                  {selectedDetail.rating ? (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={`h-5 w-5 ${
+                              star <= (selectedDetail.rating ?? 0)
+                                ? "fill-amber-500 text-amber-500"
+                                : "text-muted-foreground/35"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      {selectedDetail.ratingComment && (
+                        <p className="text-xs text-foreground break-words">
+                          {selectedDetail.ratingComment}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmitRating} className="space-y-3">
+                      <div className="flex items-center gap-1.5">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            aria-label={`Chấm ${star} sao`}
+                            onClick={() => setRatingValue(star)}
+                            className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-amber-500/15 transition-colors"
+                          >
+                            <Star
+                              className={`h-6 w-6 ${
+                                star <= ratingValue
+                                  ? "fill-amber-500 text-amber-500"
+                                  : "text-muted-foreground/45"
+                              }`}
+                            />
+                          </button>
+                        ))}
+                      </div>
+
+                      <textarea
+                        rows={2}
+                        value={ratingComment}
+                        onChange={(e) => setRatingComment(e.target.value)}
+                        maxLength={1000}
+                        placeholder="Chia sẻ nhận xét về tốc độ và chất lượng sửa chữa..."
+                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+
+                      <Button
+                        type="submit"
+                        disabled={submittingRating}
+                        className="min-h-[42px] gap-1.5"
+                      >
+                        {submittingRating ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Star className="h-4 w-4" />
+                        )}
+                        Gửi đánh giá
+                      </Button>
+                    </form>
+                  )}
+                </div>
+              )}
+
+              {/* Luồng bình luận hai chiều */}
+              <div className="space-y-3 border-t border-border pt-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Trao đổi tiến độ
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {selectedDetail.comments.length} phản hồi
+                  </span>
+                </div>
+
+                {selectedDetail.comments.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-border py-5 text-center text-xs text-muted-foreground">
+                    Chưa có bình luận nào
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                    {selectedDetail.comments.map((comment) => {
+                      const isStaff = comment.authorRole !== "TENANT";
+                      return (
+                        <div
+                          key={comment.id}
+                          className={`rounded-lg border p-3 space-y-1 ${
+                            isStaff
+                              ? "border-primary/25 bg-primary/5"
+                              : "border-border bg-muted/35"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold text-foreground">
+                                {comment.authorName}
+                              </span>
+                              <Badge variant={isStaff ? "info" : "outline"} className="text-[10px] py-0">
+                                {comment.authorRole === "OWNER"
+                                  ? "Chủ trọ"
+                                  : comment.authorRole === "MANAGER"
+                                    ? "Quản lý"
+                                    : "Bạn"}
+                              </Badge>
+                            </div>
+                            <span className="text-[11px] text-muted-foreground tabular-nums">
+                              {formatDateTimeVN(comment.createdAt)}
+                            </span>
+                          </div>
+                          <p className="text-sm text-foreground whitespace-pre-wrap break-words">
+                            {comment.content}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {selectedDetail.status !== "CLOSED" ? (
+                  <form onSubmit={handleSubmitComment} className="flex flex-col sm:flex-row gap-2">
+                    <Input
+                      value={commentInput}
+                      onChange={(e) => setCommentInput(e.target.value)}
+                      maxLength={1000}
+                      placeholder="Nhập phản hồi cho quản lý..."
+                      disabled={sendingComment}
+                      className="h-11 flex-1"
+                    />
+                    <Button
+                      type="submit"
+                      disabled={sendingComment || !commentInput.trim()}
+                      className="min-h-[44px] gap-1.5 shrink-0"
+                    >
+                      {sendingComment ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Send className="h-4 w-4" />
+                      )}
+                      Gửi
+                    </Button>
+                  </form>
+                ) : (
+                  <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground flex items-center gap-1.5">
+                    <Lock className="h-3.5 w-3.5" />
+                    <span>Phiếu đã đóng, không thể gửi thêm bình luận.</span>
                   </div>
                 )}
               </div>

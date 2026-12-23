@@ -7,6 +7,22 @@ public class CreateTicketRequestDto
     public string Severity { get; set; } = "MEDIUM";
 }
 
+public class UpdateTicketStatusRequestDto
+{
+    public string Status { get; set; } = string.Empty;
+}
+
+public class CreateTicketCommentRequestDto
+{
+    public string Content { get; set; } = string.Empty;
+}
+
+public class RateTicketRequestDto
+{
+    public short Rating { get; set; }
+    public string? RatingComment { get; set; }
+}
+
 public class TicketImageUploadItem
 {
     public string FileName { get; set; } = string.Empty;

@@ -1,3 +1,4 @@
+using System.Net;
 using FluentValidation;
 using MBHMS.Application.Common.Interfaces;
 using MBHMS.Application.Common.Models;
@@ -38,23 +39,35 @@ public class TicketService : ITicketService
     private readonly ICurrentUserService _currentUserService;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IStorageService _storageService;
+    private readonly IEmailService _emailService;
     private readonly IConfiguration _configuration;
     private readonly IValidator<CreateTicketRequestDto> _createValidator;
+    private readonly IValidator<UpdateTicketStatusRequestDto> _updateStatusValidator;
+    private readonly IValidator<CreateTicketCommentRequestDto> _createCommentValidator;
+    private readonly IValidator<RateTicketRequestDto> _rateValidator;
 
     public TicketService(
         IApplicationDbContext dbContext,
         ICurrentUserService currentUserService,
         IDateTimeProvider dateTimeProvider,
         IStorageService storageService,
+        IEmailService emailService,
         IConfiguration configuration,
-        IValidator<CreateTicketRequestDto> createValidator)
+        IValidator<CreateTicketRequestDto> createValidator,
+        IValidator<UpdateTicketStatusRequestDto> updateStatusValidator,
+        IValidator<CreateTicketCommentRequestDto> createCommentValidator,
+        IValidator<RateTicketRequestDto> rateValidator)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
         _dateTimeProvider = dateTimeProvider;
         _storageService = storageService;
+        _emailService = emailService;
         _configuration = configuration;
         _createValidator = createValidator;
+        _updateStatusValidator = updateStatusValidator;
+        _createCommentValidator = createCommentValidator;
+        _rateValidator = rateValidator;
     }
 
     public async Task<TicketDetailDto> CreateTicketAsync(
@@ -376,6 +389,431 @@ public class TicketService : ITicketService
 
         var comments = ticket.Comments
             .Where(c => !c.User.IsDeleted)
+            .OrderBy(c => c.CreatedAt)
+            .Select(c => new TicketCommentDto
+            {
+                Id = c.Id,
+                UserId = c.UserId,
+                AuthorName = c.User.FullName,
+                AuthorRole = c.User.Role.ToString().ToUpperInvariant(),
+                Content = c.Content,
+                CreatedAt = c.CreatedAt
+            })
+            .ToList();
+
+        return new TicketDetailDto
+        {
+            Id = ticket.Id,
+            TicketCode = ticket.TicketCode,
+            RoomId = ticket.RoomId,
+            RoomNumber = ticket.Room.RoomNumber,
+            BuildingId = ticket.Room.BuildingId,
+            BuildingName = ticket.Room.Building.Name,
+            TenantId = ticket.TenantId,
+            TenantName = ticket.Tenant.FullName,
+            TenantPhone = ticket.Tenant.PhoneNumber,
+            Title = ticket.Title,
+            Description = ticket.Description,
+            Severity = FormatSeverityCode(ticket.Severity),
+            SeverityLabel = GetSeverityLabel(ticket.Severity),
+            Status = FormatStatusCode(ticket.Status),
+            StatusLabel = GetStatusLabel(ticket.Status),
+            Images = signedImages,
+            Rating = ticket.Rating,
+            RatingComment = ticket.RatingComment,
+            ResolvedAt = ticket.ResolvedAt,
+            CreatedAt = ticket.CreatedAt,
+            UpdatedAt = ticket.UpdatedAt,
+            Comments = comments
+        };
+    }
+
+    public async Task<TicketDetailDto> UpdateTicketStatusAsync(
+        Guid ticketId,
+        UpdateTicketStatusRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        var validationResult = await _updateStatusValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+            throw new ValidationException(errors);
+        }
+
+        var ticket = await _dbContext.Tickets
+            .IgnoreQueryFilters()
+            .Include(t => t.Room)
+                .ThenInclude(r => r.Building)
+            .Include(t => t.Tenant)
+                .ThenInclude(tn => tn.User)
+            .Include(t => t.Comments)
+                .ThenInclude(c => c.User)
+            .FirstOrDefaultAsync(
+                t => t.Id == ticketId && !t.Room.IsDeleted && !t.Tenant.IsDeleted,
+                cancellationToken);
+
+        if (ticket is null)
+        {
+            throw new NotFoundException("Phiếu sự cố", ticketId);
+        }
+
+        EnsureTicketReadAccess(ticket);
+
+        var targetStatus = ParseStatus(request.Status);
+        var previousStatus = ticket.Status;
+
+        if (previousStatus == TicketStatus.Closed)
+        {
+            throw new BusinessRuleException("FR-31", "Phiếu sự cố đã đóng, không thể thay đổi trạng thái.");
+        }
+
+        if (_currentUserService.IsTenant)
+        {
+            if (previousStatus != TicketStatus.Resolved || targetStatus != TicketStatus.Closed)
+            {
+                throw new ForbiddenAccessException(
+                    "Khách thuê chỉ có quyền xác nhận đóng phiếu khi sự cố đã được xử lý xong.");
+            }
+        }
+
+        if (previousStatus == targetStatus)
+        {
+            throw new BusinessRuleException(
+                "FR-31",
+                $"Phiếu sự cố hiện đã ở trạng thái '{GetStatusLabel(targetStatus)}'.");
+        }
+
+        var isAllowedTransition = (previousStatus, targetStatus) switch
+        {
+            (TicketStatus.New, TicketStatus.InProgress) => true,
+            (TicketStatus.InProgress, TicketStatus.Resolved) => true,
+            (TicketStatus.Resolved, TicketStatus.InProgress) => true,
+            (TicketStatus.Resolved, TicketStatus.Closed) => true,
+            _ => false
+        };
+
+        if (!isAllowedTransition)
+        {
+            throw new BusinessRuleException(
+                "FR-31",
+                $"Không thể chuyển trạng thái phiếu từ '{GetStatusLabel(previousStatus)}' sang '{GetStatusLabel(targetStatus)}'.");
+        }
+
+        var now = _dateTimeProvider.NowOffset;
+        ticket.Status = targetStatus;
+        ticket.UpdatedAt = now;
+
+        if (targetStatus == TicketStatus.Resolved)
+        {
+            ticket.ResolvedAt = now;
+        }
+        else if (targetStatus == TicketStatus.Closed)
+        {
+            ticket.ResolvedAt ??= now;
+        }
+        else if (targetStatus == TicketStatus.InProgress && previousStatus == TicketStatus.Resolved)
+        {
+            ticket.ResolvedAt = null;
+        }
+
+        if (_currentUserService.IsTenant)
+        {
+            await AddManagerAndOwnerNotificationsAsync(
+                ticket.Room.Building.ManagerId,
+                $"Khách đã xác nhận đóng phiếu {ticket.TicketCode}",
+                $"Phòng {ticket.Room.RoomNumber} ({ticket.Tenant.FullName}) đã xác nhận nghiệm thu và đóng phiếu: {ticket.Title}",
+                now,
+                cancellationToken);
+        }
+        else if (ticket.Tenant.UserId.HasValue)
+        {
+            _dbContext.Notifications.Add(new Notification
+            {
+                Id = Guid.CreateVersion7(),
+                UserId = ticket.Tenant.UserId.Value,
+                Title = $"Cập nhật phiếu sự cố {ticket.TicketCode}",
+                Content = $"Phiếu '{ticket.Title}' đã chuyển sang trạng thái {GetStatusLabel(targetStatus)}.",
+                Type = NotificationType.Ticket,
+                IsRead = false,
+                CreatedAt = now
+            });
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        // Gửi Email thông báo cập nhật tiến độ cho Khách thuê (chịu lỗi độc lập — FR-35)
+        if (!_currentUserService.IsTenant)
+        {
+            var tenantEmail = !string.IsNullOrWhiteSpace(ticket.Tenant.User?.Email)
+                ? ticket.Tenant.User.Email
+                : ticket.Tenant.Email;
+
+            if (!string.IsNullOrWhiteSpace(tenantEmail))
+            {
+                try
+                {
+                    var safeTitle = WebUtility.HtmlEncode(ticket.Title);
+                    var safeRoom = WebUtility.HtmlEncode(ticket.Room.RoomNumber);
+                    var safeStatus = WebUtility.HtmlEncode(GetStatusLabel(targetStatus));
+                    var safeCode = WebUtility.HtmlEncode(ticket.TicketCode);
+                    var safeTenantName = WebUtility.HtmlEncode(ticket.Tenant.FullName);
+
+                    var htmlBody =
+                        $"<p>Xin chào <strong>{safeTenantName}</strong>,</p>" +
+                        $"<p>Phiếu báo cáo sự cố <strong>{safeCode}</strong> tại phòng <strong>{safeRoom}</strong> đã được cập nhật trạng thái:</p>" +
+                        $"<ul><li><strong>Sự cố:</strong> {safeTitle}</li>" +
+                        $"<li><strong>Trạng thái mới:</strong> {safeStatus}</li></ul>" +
+                        $"<p>Vui lòng đăng nhập Cổng cư dân để theo dõi chi tiết hoặc phản hồi thêm nếu cần.</p>";
+
+                    await _emailService.SendEmailAsync(
+                        tenantEmail,
+                        $"[MBHMS] Cập nhật sự cố {ticket.TicketCode}: {GetStatusLabel(targetStatus)}",
+                        htmlBody,
+                        isHtml: true,
+                        cancellationToken);
+                }
+                catch
+                {
+                    // Chịu lỗi độc lập dịch vụ Email, không làm hỏng giao dịch cập nhật trạng thái
+                }
+            }
+        }
+
+        return await MapToDetailDtoAsync(ticket, cancellationToken);
+    }
+
+    public async Task<TicketCommentDto> AddCommentAsync(
+        Guid ticketId,
+        CreateTicketCommentRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        var validationResult = await _createCommentValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+            throw new ValidationException(errors);
+        }
+
+        var ticket = await _dbContext.Tickets
+            .IgnoreQueryFilters()
+            .Include(t => t.Room)
+                .ThenInclude(r => r.Building)
+            .Include(t => t.Tenant)
+            .FirstOrDefaultAsync(
+                t => t.Id == ticketId && !t.Room.IsDeleted && !t.Tenant.IsDeleted,
+                cancellationToken);
+
+        if (ticket is null)
+        {
+            throw new NotFoundException("Phiếu sự cố", ticketId);
+        }
+
+        EnsureTicketReadAccess(ticket);
+
+        if (ticket.Status == TicketStatus.Closed)
+        {
+            throw new BusinessRuleException("FR-33", "Phiếu sự cố đã đóng, không thể gửi thêm bình luận.");
+        }
+
+        var currentUserId = _currentUserService.UserId!.Value;
+        var author = await _dbContext.Users
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => !u.IsDeleted && u.Id == currentUserId, cancellationToken);
+
+        var now = _dateTimeProvider.NowOffset;
+        var trimmedContent = request.Content.Trim();
+
+        var comment = new TicketComment
+        {
+            Id = Guid.CreateVersion7(),
+            TicketId = ticket.Id,
+            UserId = currentUserId,
+            Content = trimmedContent,
+            CreatedAt = now
+        };
+
+        _dbContext.TicketComments.Add(comment);
+        ticket.UpdatedAt = now;
+
+        var authorName = author?.FullName ?? _currentUserService.Email ?? "Người dùng";
+        var authorRole = (author?.Role ?? _currentUserService.Role ?? UserRole.Tenant)
+            .ToString()
+            .ToUpperInvariant();
+
+        if (_currentUserService.IsTenant)
+        {
+            await AddManagerAndOwnerNotificationsAsync(
+                ticket.Room.Building.ManagerId,
+                $"Phản hồi mới từ phòng {ticket.Room.RoomNumber} ({ticket.TicketCode})",
+                $"{authorName}: {trimmedContent}",
+                now,
+                cancellationToken);
+        }
+        else if (ticket.Tenant.UserId.HasValue)
+        {
+            _dbContext.Notifications.Add(new Notification
+            {
+                Id = Guid.CreateVersion7(),
+                UserId = ticket.Tenant.UserId.Value,
+                Title = $"Quản lý phản hồi phiếu {ticket.TicketCode}",
+                Content = $"{authorName}: {trimmedContent}",
+                Type = NotificationType.Ticket,
+                IsRead = false,
+                CreatedAt = now
+            });
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return new TicketCommentDto
+        {
+            Id = comment.Id,
+            UserId = comment.UserId,
+            AuthorName = authorName,
+            AuthorRole = authorRole,
+            Content = comment.Content,
+            CreatedAt = comment.CreatedAt
+        };
+    }
+
+    public async Task<TicketDetailDto> RateTicketAsync(
+        Guid ticketId,
+        RateTicketRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        if (!_currentUserService.IsTenant)
+        {
+            throw new ForbiddenAccessException("Chỉ khách thuê mới có quyền đánh giá chất lượng xử lý sự cố.");
+        }
+
+        var validationResult = await _rateValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+            throw new ValidationException(errors);
+        }
+
+        var ticket = await _dbContext.Tickets
+            .IgnoreQueryFilters()
+            .Include(t => t.Room)
+                .ThenInclude(r => r.Building)
+            .Include(t => t.Tenant)
+            .Include(t => t.Comments)
+                .ThenInclude(c => c.User)
+            .FirstOrDefaultAsync(
+                t => t.Id == ticketId && !t.Room.IsDeleted && !t.Tenant.IsDeleted,
+                cancellationToken);
+
+        if (ticket is null)
+        {
+            throw new NotFoundException("Phiếu sự cố", ticketId);
+        }
+
+        if (ticket.Tenant.UserId != _currentUserService.UserId)
+        {
+            throw new ForbiddenAccessException("Bạn chỉ được đánh giá phiếu sự cố do chính mình gửi.");
+        }
+
+        if (ticket.Status != TicketStatus.Closed)
+        {
+            throw new BusinessRuleException(
+                "FR-34",
+                "Chỉ có thể đánh giá sau khi phiếu sự cố đã chuyển sang trạng thái Đã đóng.");
+        }
+
+        if (ticket.Rating.HasValue)
+        {
+            throw new BusinessRuleException("FR-34", "Phiếu sự cố này đã được đánh giá trước đó.");
+        }
+
+        var now = _dateTimeProvider.NowOffset;
+        ticket.Rating = request.Rating;
+        ticket.RatingComment = string.IsNullOrWhiteSpace(request.RatingComment)
+            ? null
+            : request.RatingComment.Trim();
+        ticket.UpdatedAt = now;
+
+        var ratingSummary = string.IsNullOrWhiteSpace(ticket.RatingComment)
+            ? $"Khách {ticket.Tenant.FullName} chấm {request.Rating}/5 sao cho phiếu {ticket.TicketCode}."
+            : $"Khách {ticket.Tenant.FullName} chấm {request.Rating}/5 sao: \"{ticket.RatingComment}\"";
+
+        await AddManagerAndOwnerNotificationsAsync(
+            ticket.Room.Building.ManagerId,
+            $"Đánh giá {request.Rating}/5 sao phiếu {ticket.TicketCode}",
+            ratingSummary,
+            now,
+            cancellationToken);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return await MapToDetailDtoAsync(ticket, cancellationToken);
+    }
+
+    private async Task AddManagerAndOwnerNotificationsAsync(
+        Guid managerId,
+        string title,
+        string content,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var recipientIds = new HashSet<Guid>();
+        if (managerId != Guid.Empty)
+        {
+            recipientIds.Add(managerId);
+        }
+
+        var activeOwnerIds = await _dbContext.Users
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(u => !u.IsDeleted && u.IsActive && u.Role == UserRole.Owner)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var ownerId in activeOwnerIds)
+        {
+            recipientIds.Add(ownerId);
+        }
+
+        foreach (var recipientId in recipientIds)
+        {
+            _dbContext.Notifications.Add(new Notification
+            {
+                Id = Guid.CreateVersion7(),
+                UserId = recipientId,
+                Title = title,
+                Content = content,
+                Type = NotificationType.Ticket,
+                IsRead = false,
+                CreatedAt = now
+            });
+        }
+    }
+
+    private async Task<TicketDetailDto> MapToDetailDtoAsync(
+        Ticket ticket,
+        CancellationToken cancellationToken)
+    {
+        var signedImages = await BuildSignedImagesAsync(
+            ticket.ImageKey1,
+            ticket.ImageKey2,
+            ticket.ImageKey3,
+            cancellationToken);
+
+        var comments = ticket.Comments
+            .Where(c => c.User is not null && !c.User.IsDeleted)
             .OrderBy(c => c.CreatedAt)
             .Select(c => new TicketCommentDto
             {

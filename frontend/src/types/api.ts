@@ -1070,3 +1070,16 @@ export interface CreateTicketPayload {
   severity: TicketSeverityCode;
   images?: File[];
 }
+
+export interface UpdateTicketStatusRequest {
+  status: TicketStatusCode;
+}
+
+export interface CreateTicketCommentRequest {
+  content: string;
+}
+
+export interface RateTicketRequest {
+  rating: number;
+  ratingComment?: string | null;
+}

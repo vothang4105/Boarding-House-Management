@@ -126,4 +126,64 @@ public class TicketsController : BaseApiController
             }
         }
     }
+
+    /// <summary>
+    /// Cập nhật trạng thái xử lý phiếu sự cố theo vòng đời 4 trạng thái (FR-31, UC-09, BR-14).
+    /// </summary>
+    [HttpPatch("{id:guid}/status")]
+    [ProducesResponseType(typeof(ApiResponse<TicketDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateStatus(
+        Guid id,
+        [FromBody] UpdateTicketStatusRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var updated = await _ticketService.UpdateTicketStatusAsync(id, request, cancellationToken);
+        return Ok(ApiResponse<TicketDetailDto>.SuccessResult(
+            updated,
+            $"Đã cập nhật phiếu {updated.TicketCode} sang trạng thái {updated.StatusLabel}."));
+    }
+
+    /// <summary>
+    /// Đăng bình luận trao đổi tiến độ xử lý sự cố (FR-33, BR-14).
+    /// </summary>
+    [HttpPost("{id:guid}/comments")]
+    [ProducesResponseType(typeof(ApiResponse<TicketCommentDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AddComment(
+        Guid id,
+        [FromBody] CreateTicketCommentRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var comment = await _ticketService.AddCommentAsync(id, request, cancellationToken);
+        return StatusCode(
+            StatusCodes.Status201Created,
+            ApiResponse<TicketCommentDto>.SuccessResult(
+                comment,
+                "Đã gửi bình luận thành công."));
+    }
+
+    /// <summary>
+    /// Khách thuê đánh giá chất lượng xử lý từ 1 đến 5 sao sau khi phiếu đã đóng (FR-34).
+    /// </summary>
+    [HttpPost("{id:guid}/rating")]
+    [Authorize(Policy = "TenantOnly")]
+    [ProducesResponseType(typeof(ApiResponse<TicketDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RateTicket(
+        Guid id,
+        [FromBody] RateTicketRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var rated = await _ticketService.RateTicketAsync(id, request, cancellationToken);
+        return Ok(ApiResponse<TicketDetailDto>.SuccessResult(
+            rated,
+            $"Cảm ơn bạn đã đánh giá {rated.Rating}/5 sao cho phiếu {rated.TicketCode}."));
+    }
 }

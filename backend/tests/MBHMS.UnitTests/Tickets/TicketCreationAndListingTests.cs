@@ -80,6 +80,15 @@ public class TicketCreationAndListingTests
         return new AppDbContext(options, auditable, currentUser, auditLog);
     }
 
+    private sealed class FakeEmailService : IEmailService
+    {
+        public Task SendEmailAsync(string to, string subject, string body, bool isHtml = true, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task SendEmailWithAttachmentAsync(string to, string subject, string body, byte[] attachmentBytes, string attachmentFileName, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+    }
+
     private static TicketService CreateService(
         AppDbContext db,
         ICurrentUserService currentUser,
@@ -98,8 +107,12 @@ public class TicketCreationAndListingTests
             currentUser,
             clock,
             storage,
+            new FakeEmailService(),
             config,
-            new CreateTicketRequestValidator());
+            new CreateTicketRequestValidator(),
+            new UpdateTicketStatusRequestValidator(),
+            new CreateTicketCommentRequestValidator(),
+            new RateTicketRequestValidator());
     }
 
     private static TicketImageUploadItem MakeImage(

@@ -38,7 +38,7 @@ const adminNavItems: SidebarItem[] = [
   { label: "Quản lý tài khoản", href: "/managers", icon: Users, ownerOnly: true },
   { label: "Ghi điện nước", href: "/electricity", icon: Zap },
   { label: "Hóa đơn & QR SePay", href: "/invoices", icon: Receipt },
-  { label: "Sự cố & Sửa chữa", href: "/dashboard#tickets", icon: Wrench },
+  { label: "Sự cố & Sửa chữa", href: "/tickets", icon: Wrench },
 ];
 
 const tenantNavItems: SidebarItem[] = [

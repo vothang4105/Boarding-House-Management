@@ -67,12 +67,16 @@ import type {
   UpdateManagerBuildingsRequest,
   UpdateManagerRequest,
   UpdateProfileRequest,
+  CreateTicketCommentRequest,
   CreateTicketPayload,
+  RateTicketRequest,
+  TicketCommentItem,
   TicketDetail,
   TicketListQueryParams,
   TicketSummary,
   UpdateRoomRequest,
   UpdateTenantRequest,
+  UpdateTicketStatusRequest,
   UpdateUtilityPricesRequest,
   UpsertElectricityReadingRequest,
   UpsertElectricityReadingResponse,
@@ -830,6 +834,39 @@ export const ticketsApi = {
       },
       timeout: 30000,
     });
+    return response.data;
+  },
+
+  async updateStatus(
+    ticketId: string,
+    payload: UpdateTicketStatusRequest
+  ): Promise<ApiResponse<TicketDetail>> {
+    const response = await apiClient.patch<ApiResponse<TicketDetail>>(
+      `/tickets/${ticketId}/status`,
+      payload
+    );
+    return response.data;
+  },
+
+  async addComment(
+    ticketId: string,
+    payload: CreateTicketCommentRequest
+  ): Promise<ApiResponse<TicketCommentItem>> {
+    const response = await apiClient.post<ApiResponse<TicketCommentItem>>(
+      `/tickets/${ticketId}/comments`,
+      payload
+    );
+    return response.data;
+  },
+
+  async rate(
+    ticketId: string,
+    payload: RateTicketRequest
+  ): Promise<ApiResponse<TicketDetail>> {
+    const response = await apiClient.post<ApiResponse<TicketDetail>>(
+      `/tickets/${ticketId}/rating`,
+      payload
+    );
     return response.data;
   },
 };
