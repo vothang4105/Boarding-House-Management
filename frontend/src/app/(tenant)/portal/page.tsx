@@ -19,6 +19,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
 import { InvoiceQrPaymentModal } from "@/components/invoices/InvoiceQrPaymentModal";
+import { OnScreenRemindersBanner } from "@/components/notifications/OnScreenRemindersBanner";
 import {
   FilePreviewModal,
   type PreviewFileItem,
@@ -33,12 +34,19 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { contractsApi, invoicesApi, resolveMediaUrl, ticketsApi } from "@/lib/api-client";
+import {
+  contractsApi,
+  invoicesApi,
+  notificationsApi,
+  resolveMediaUrl,
+  ticketsApi,
+} from "@/lib/api-client";
 import { formatVND } from "@/lib/formatters";
 import type {
   ContractListItem,
   ExpiringContractSummary,
   InvoiceSummary,
+  NotificationItem,
   TicketSummary,
 } from "@/types/api";
 
@@ -55,6 +63,7 @@ export default function TenantPortalPage() {
   const [expiringContracts, setExpiringContracts] = React.useState<ExpiringContractSummary[]>([]);
   const [invoices, setInvoices] = React.useState<InvoiceSummary[]>([]);
   const [tickets, setTickets] = React.useState<TicketSummary[]>([]);
+  const [unreadTicketNotifications, setUnreadTicketNotifications] = React.useState<NotificationItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [inlinePdfUrl, setInlinePdfUrl] = React.useState<string | null>(null);
   const [inlinePdfLoading, setInlinePdfLoading] = React.useState(false);
@@ -81,8 +90,9 @@ export default function TenantPortalPage() {
       contractsApi.getExpiringSoon(30).catch(() => null),
       invoicesApi.list({ page: 1, pageSize: 10 }).catch(() => null),
       ticketsApi.list({ page: 1, pageSize: 10 }).catch(() => null),
+      notificationsApi.list({ unreadOnly: true, type: "TICKET", page: 1, pageSize: 5 }).catch(() => null),
     ])
-      .then(([res, expiringRes, invoicesRes, ticketsRes]) => {
+      .then(([res, expiringRes, invoicesRes, ticketsRes, notifRes]) => {
         if (!active) return;
         if (expiringRes?.success && expiringRes.data) {
           setExpiringContracts(expiringRes.data);
@@ -92,6 +102,9 @@ export default function TenantPortalPage() {
         }
         if (ticketsRes?.success && ticketsRes.data) {
           setTickets(ticketsRes.data.items);
+        }
+        if (notifRes?.success && notifRes.data) {
+          setUnreadTicketNotifications(notifRes.data.page.items);
         }
         if (!res.success || !res.data) return;
         const list = res.data.items;
@@ -184,6 +197,14 @@ export default function TenantPortalPage() {
           </div>
 
           <ExpiringContractsBanner items={expiringContracts} mode="tenant" />
+
+          <OnScreenRemindersBanner
+            mode="tenant"
+            notifications={unreadTicketNotifications}
+            onMarkedRead={(id) =>
+              setUnreadTicketNotifications((prev) => prev.filter((item) => item.id !== id))
+            }
+          />
 
           {unpaidInvoices.length > 0 && (
             <section

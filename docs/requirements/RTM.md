@@ -84,14 +84,14 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 | **FR-32** | Xem danh sách ticket, lọc theo dãy/trạng thái | **[M]** | Owner, Manager | `Ticket`, `Building` | BR-14 | ✅ Sprint 3 / Ngày 47 | `GET /api/tickets` (lọc `buildingId`/`status`/`severity`/`search`, khóa dãy `BR-14` `403`) + trang quản trị `/tickets` (`TicketCreationAndListingTests`, `TicketWorkflowAndRatingTests`) |
 | **FR-33** | Bình luận và cập nhật tiến độ xử lý ticket | **[M]** | Owner, Manager | `TicketComment` | - | ✅ Sprint 3 / Ngày 47 | `POST /api/tickets/{id}/comments` hai chiều (`OWNER`/`MANAGER` `BR-14`/`TENANT` chính chủ, khóa khi `CLOSED`, bắn thông báo In-app đối phương) + UI luồng trao đổi trên `/tickets` & `/my-tickets` (`TicketWorkflowAndRatingTests`) |
 | **FR-34** | Đánh giá 1-5 sao sau khi ticket đóng | **[S]** | Tenant | `Ticket` (Rating, RatingComment) | - | ✅ Sprint 3 / Ngày 47 | `POST /api/tickets/{id}/rating` (`TenantOnly`, khóa cứng `CLOSED`, `1..5` sao, chặn đánh giá lặp) + UI chấm sao `/my-tickets` & hiển thị `/tickets` (`TicketWorkflowAndRatingTests`) |
-| **FR-35** | Thông báo tự động khi ticket được cập nhật | **[M]** | Hệ thống | `Notification`, Resend API | - | Sprint 3 / Ngày 48 | Event-driven notification test |
+| **FR-35** | Thông báo tự động khi ticket được cập nhật | **[M]** | Hệ thống | `Notification`, Resend API | - | ✅ Sprint 3 / Ngày 48 | Event-driven tạo/cập nhật trạng thái/bình luận/đánh giá Ticket tự sinh `NotificationType.Ticket` + Email chịu lỗi độc lập và hiển thị tức thì trên `NotificationBell` & `OnScreenRemindersBanner` (`TicketWorkflowAndRatingTests`, `NotificationInboxTests`) |
 
 ---
 
 ### 2.6. Module 6: Thông Báo & Nhắc Nhở (Notifications)
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
-| **FR-36** | Hộp thông báo In-app (chuông + badge chưa đọc) | **[M]** | Tất cả | `Notification` | - | Sprint 3 / Ngày 48 | UI test badge đếm số chưa đọc + đánh dấu đã đọc |
+| **FR-36** | Hộp thông báo In-app (chuông + badge chưa đọc) | **[M]** | Tất cả | `Notification` | - | ✅ Sprint 3 / Ngày 48 | `GET /api/notifications`, `PATCH .../read`, `PATCH .../read-all` trên Index `IX_Notifications_UserId_IsRead` (cô lập `CurrentUserId` `403`, ánh xạ `TargetUrl` theo vai trò) + `NotificationBell` Header & `OnScreenRemindersBanner` (`NotificationInboxTests`) |
 | **FR-37** | Email tự động: Hóa đơn, Quá hạn 3 ngày, HĐ sắp hết, Ticket | **[M]** | Hệ thống | Resend Service | - | Sprint 3 / Ngày 49 | Integration test các mẫu email transactional |
 | **FR-38** | Owner gửi thông báo chung đến toàn bộ khách 1 dãy | **[S]** | Owner | `Notification`, `Building` | BR-14 | Sprint 3 / Ngày 49 | Bulk notification test theo danh sách khách trong dãy |
 

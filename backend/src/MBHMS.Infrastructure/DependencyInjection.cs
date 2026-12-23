@@ -4,6 +4,7 @@ using MBHMS.Application.Features.Buildings.Interfaces;
 using MBHMS.Application.Features.Contracts.Interfaces;
 using MBHMS.Application.Features.ElectricityReadings.Interfaces;
 using MBHMS.Application.Features.Invoices.Interfaces;
+using MBHMS.Application.Features.Notifications.Interfaces;
 using MBHMS.Application.Features.Payments.Interfaces;
 using MBHMS.Application.Features.Rooms.Interfaces;
 using MBHMS.Application.Features.Tenants.Interfaces;
@@ -58,6 +59,9 @@ public static class DependencyInjection
 
         // 7. Module 5: Sự cố & Bảo trì (FR-30..35, BR-14, NFR-06, NOTE-06)
         services.AddScoped<ITicketService, TicketService>();
+
+        // 8. Module 6: Hộp Thông báo In-app & Nhắc nhở (FR-35..38, NOTE-05)
+        services.AddScoped<INotificationService, NotificationService>();
 
         // 3. Chuỗi Interceptor phục vụ Soft Delete, Timestamp (NFR-13) và Audit Log bất biến (NFR-11)
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();

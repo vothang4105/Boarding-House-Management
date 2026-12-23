@@ -1083,3 +1083,33 @@ export interface RateTicketRequest {
   rating: number;
   ratingComment?: string | null;
 }
+
+export type NotificationTypeCode = "INVOICE" | "TICKET" | "CONTRACT" | "SYSTEM";
+
+export interface NotificationListQueryParams {
+  unreadOnly?: boolean;
+  type?: NotificationTypeCode | "";
+  page?: number;
+  pageSize?: number;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  content: string;
+  type: NotificationTypeCode;
+  typeLabel: string;
+  isRead: boolean;
+  targetUrl: string;
+  createdAt: string;
+}
+
+export interface NotificationInboxResponse {
+  unreadCount: number;
+  page: PagedResponse<NotificationItem>;
+}
+
+export interface MarkNotificationsReadResponse {
+  unreadCount: number;
+  markedCount: number;
+}

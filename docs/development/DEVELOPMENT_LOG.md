@@ -2434,3 +2434,32 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md`: **PASS** (`0` vi phạm trên giao diện).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-047.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 48:** Trọn bộ vòng đời xử lý sự cố (`FR-30`–`FR-34`) đã hoàn tất 100%, sẵn sàng bước sang **Ngày 48 (Hệ thống Hộp thông báo In-app với chuông Header + bộ đếm chưa đọc, đánh dấu đã đọc đơn/tất cả & Nhắc nhở trực tiếp trên màn hình — `FR-35`, `FR-36`, `NOTE-05`)**.
+
+
+---
+
+## [DAY-048] - 2027-01-06: Hộp Thông báo In-app Chuông Header, Đánh dấu Đã đọc & Nhắc nhở Sự cố Trực tiếp trên Màn hình (FR-35, FR-36, NOTE-05)
+
+- **Daily Plan:** [DAY-048.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-048.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Backend Module 6 Hộp Thông báo In-app (`FR-36`, `NFR-05`):**
+     - Tạo [NotificationDtos.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Notifications/DTOs/NotificationDtos.cs) và [INotificationService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Application/Features/Notifications/Interfaces/INotificationService.cs).
+     - Triển khai [NotificationService.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/Services/NotificationService.cs) và đăng ký DI trong [DependencyInjection.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.Infrastructure/DependencyInjection.cs):
+       - `GetMyNotificationsAsync`: cô lập theo `CurrentUserId`, tính tổng `UnreadCount` độc lập phân trang/bộ lọc trên Index `IX_Notifications_UserId_IsRead`, lọc `unreadOnly` và `type` (`INVOICE`/`TICKET`/`CONTRACT`/`SYSTEM`), ánh xạ `TargetUrl` đúng theo vai trò (`OWNER`/`MANAGER` vs `TENANT`).
+       - `MarkAsReadAsync` (Idempotent, phân biệt rõ `404` và `403` khi chạm tin người khác) & `MarkAllAsReadAsync`.
+     - Tạo [NotificationsController.cs](file:///d:/TaDuss/Boarding-House-Management/backend/src/MBHMS.WebApi/Controllers/NotificationsController.cs) với 3 endpoints: `GET /api/notifications`, `PATCH /api/notifications/{id}/read`, `PATCH /api/notifications/read-all`.
+  2. **Frontend Chuông Thông báo & Nhắc nhở Trực tiếp trên Màn hình (`FR-35`, `FR-36`, `NOTE-05`, `NFR-07`, `NFR-08`):**
+     - Đồng bộ types & `notificationsApi` trong [api.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/types/api.ts) và [api-client.ts](file:///d:/TaDuss/Boarding-House-Management/frontend/src/lib/api-client.ts).
+     - Xây dựng [NotificationBell.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/notifications/NotificationBell.tsx) và thay thế chuông tĩnh trong [Header.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/layout/Header.tsx): hiển thị badge số chưa đọc (`99+`), tự làm mới 30s & khi quay lại tab, lọc `Tất cả`/`Chưa đọc`, nút **Đọc tất cả**, bấm thông báo tự đánh dấu đã đọc và điều hướng thẳng tới màn hình đích.
+     - Xây dựng [OnScreenRemindersBanner.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/components/notifications/OnScreenRemindersBanner.tsx) và tích hợp vào [dashboard/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(admin)/dashboard/page.tsx) (nhắc sự cố mới/khẩn cấp cho `OWNER`/`MANAGER`) cùng [portal/page.tsx](file:///d:/TaDuss/Boarding-House-Management/frontend/src/app/(tenant)/portal/page.tsx) (nhắc phản hồi mới từ Quản lý cho `TENANT`).
+  3. **Kiểm thử Tự động & Đồng bộ Hồ sơ:**
+     - Viết `12` Unit Tests trong [NotificationInboxTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Notifications/NotificationInboxTests.cs) bao gồm kịch bản sự kiện liên hoàn `Ticket -> Notification Inbox` (`FR-35` + `FR-36`).
+     - Cập nhật `FR-35`, `FR-36` trên [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md) và hoàn tất `NOTE-05` trên [IMPLEMENTATION_NOTES.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/IMPLEMENTATION_NOTES.md) (`7/7` lưu ý triển khai `NOTE-01`–`NOTE-07` đã đạt 100%).
+- **Kiểm chứng (Quality Gate):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 301, Passed: 301, Failed: 0, Skipped: 0` — gồm `289` test cũ + `12` test mới Ngày 48).
+  - Frontend `Next.js 16` (`npm --prefix frontend run build`): **PASS** (`✓ Compiled successfully in 9.5s`, `Finished TypeScript in 11.3s`, `24/24` static pages, `0 Errors`).
+  - Rà soát `.agent/rules/clean-ui-copy.md`: **PASS** (`0` vi phạm trên giao diện).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-048.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 49:** Hệ thống Hộp thông báo In-app và Nhắc nhở trực tiếp (`FR-35`, `FR-36`, `NOTE-05`) đã hoàn tất 100%, sẵn sàng bước sang **Ngày 49 (Dịch vụ Email nhắc nhở tự động đa kịch bản & API + giao diện Chủ trọ gửi Thông báo chung cả dãy — `FR-37`, `FR-38`)**.

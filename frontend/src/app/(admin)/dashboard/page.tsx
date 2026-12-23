@@ -6,9 +6,14 @@ import { AppShell } from "@/components/layout/AppShell";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { ExpiringContractsBanner } from "@/components/contracts/ExpiringContractsBanner";
 import { OverdueInvoicesBanner } from "@/components/invoices/OverdueInvoicesBanner";
+import { OnScreenRemindersBanner } from "@/components/notifications/OnScreenRemindersBanner";
 import { useAuth } from "@/providers/AuthProvider";
-import { contractsApi, invoicesApi } from "@/lib/api-client";
-import type { ExpiringContractSummary, OverdueInvoiceSummary } from "@/types/api";
+import { contractsApi, invoicesApi, ticketsApi } from "@/lib/api-client";
+import type {
+  ExpiringContractSummary,
+  OverdueInvoiceSummary,
+  TicketSummary,
+} from "@/types/api";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +36,7 @@ export default function AdminDashboardPage() {
   const { user } = useAuth();
   const [expiringContracts, setExpiringContracts] = React.useState<ExpiringContractSummary[]>([]);
   const [overdueInvoices, setOverdueInvoices] = React.useState<OverdueInvoiceSummary[]>([]);
+  const [recentTickets, setRecentTickets] = React.useState<TicketSummary[]>([]);
   const [readingInput, setReadingInput] = React.useState({
     roomId: "p101",
     roomNumber: "P.101",
@@ -61,6 +67,17 @@ export default function AdminDashboardPage() {
       })
       .catch(() => {
         // Bỏ qua lỗi phụ khi tải danh sách hóa đơn quá hạn
+      });
+
+    void ticketsApi
+      .list({ page: 1, pageSize: 20 })
+      .then((res) => {
+        if (active && res.success && res.data) {
+          setRecentTickets(res.data.items);
+        }
+      })
+      .catch(() => {
+        // Bỏ qua lỗi phụ khi tải danh sách nhắc sự cố
       });
     return () => {
       active = false;
@@ -113,6 +130,8 @@ export default function AdminDashboardPage() {
           <ExpiringContractsBanner items={expiringContracts} mode="staff" />
 
           <OverdueInvoicesBanner items={overdueInvoices} />
+
+          <OnScreenRemindersBanner mode="staff" tickets={recentTickets} />
 
           {offlineReadings && offlineReadings.some((r) => r.syncStatus === "PENDING" || r.syncStatus === "FAILED") && (
             <section

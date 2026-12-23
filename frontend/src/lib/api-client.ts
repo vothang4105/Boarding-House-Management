@@ -69,6 +69,9 @@ import type {
   UpdateProfileRequest,
   CreateTicketCommentRequest,
   CreateTicketPayload,
+  MarkNotificationsReadResponse,
+  NotificationInboxResponse,
+  NotificationListQueryParams,
   RateTicketRequest,
   TicketCommentItem,
   TicketDetail,
@@ -866,6 +869,42 @@ export const ticketsApi = {
     const response = await apiClient.post<ApiResponse<TicketDetail>>(
       `/tickets/${ticketId}/rating`,
       payload
+    );
+    return response.data;
+  },
+};
+
+export const notificationsApi = {
+  async list(
+    params?: NotificationListQueryParams
+  ): Promise<ApiResponse<NotificationInboxResponse>> {
+    const cleanParams: Record<string, string | number | boolean> = {};
+    if (params?.unreadOnly !== undefined) cleanParams.unreadOnly = params.unreadOnly;
+    if (params?.type) cleanParams.type = params.type;
+    if (params?.page) cleanParams.page = params.page;
+    if (params?.pageSize) cleanParams.pageSize = params.pageSize;
+
+    const response = await apiClient.get<ApiResponse<NotificationInboxResponse>>(
+      "/notifications",
+      { params: cleanParams }
+    );
+    return response.data;
+  },
+
+  async markAsRead(
+    notificationId: string
+  ): Promise<ApiResponse<MarkNotificationsReadResponse>> {
+    const response = await apiClient.patch<ApiResponse<MarkNotificationsReadResponse>>(
+      `/notifications/${notificationId}/read`,
+      {}
+    );
+    return response.data;
+  },
+
+  async markAllAsRead(): Promise<ApiResponse<MarkNotificationsReadResponse>> {
+    const response = await apiClient.patch<ApiResponse<MarkNotificationsReadResponse>>(
+      "/notifications/read-all",
+      {}
     );
     return response.data;
   },

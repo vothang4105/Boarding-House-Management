@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Bell, LogOut, Wifi, WifiOff } from "lucide-react";
+import { LogOut, Wifi, WifiOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { useAuth } from "@/providers/AuthProvider";
 
 interface HeaderProps {
@@ -76,18 +77,8 @@ export function Header({ title = "Hệ thống Quản lý Nhà trọ" }: HeaderP
           )}
         </div>
 
-        {/* Notifications Button */}
-        <button
-          type="button"
-          aria-label="Thông báo hệ thống"
-          className="relative flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="absolute top-2.5 right-2.5 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-          </span>
-        </button>
+        {/* Notifications Bell (In-app Inbox) */}
+        {isAuthenticated && <NotificationBell />}
 
         {/* Mobile User Avatar & Logout */}
         {isAuthenticated ? (
