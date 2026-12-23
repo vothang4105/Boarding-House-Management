@@ -245,10 +245,10 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 | **NFR-07** | Trải nghiệm (UX) | Tác vụ chính $\le$ 3 lần chạm trên mobile | Frontend UI/UX | Tối ưu luồng người dùng (Bottom navigation, Quick actions) | Đo số lần tap trên màn hình kiểm thử thực tế |
 | **NFR-08** | Tương thích | Responsive từ 360px; Chrome/Safari/Edge 2 năm | Frontend Styling | Tailwind CSS responsive classes (`sm:`, `md:`, `lg:`) | Kiểm thử giao diện trên Chrome DevTools Device Mode |
 | **NFR-09** | Ngoại tuyến (Offline)| Ghi chỉ số điện offline, tự sync khi có mạng | Frontend Mobile Client | Sử dụng **Dexie.js (IndexedDB)** và Service Worker / Online Listener | Giả lập Network Offline trong DevTools và kiểm tra Auto-Sync |
-| **NFR-10** | Sao lưu (Backup) | Tự động backup DB hàng ngày, lưu 30 ngày | Database Infrastructure | Kích hoạt tính năng Point-in-time Recovery & Daily Backup Supabase | Kiểm tra bảng lịch sử backup trên dashboard Supabase |
+| **NFR-10** | Sao lưu (Backup) | Tự động backup DB hàng ngày, lưu 30 ngày | Database Infrastructure | ✅ Workflow `.github/workflows/db-backup.yml` (`02:00 UTC+7`, `retention-days: 30`, `pg_dump` + gzip + SHA-256) + `scripts/backup-db.ps1` + Supabase Managed Backups (Ngày 53) | Kiểm chứng tự động cấu hình 30 ngày & Dry-Run (`TimezoneAndBackupPolicyTests`, `SUPABASE_SETUP.md`) |
 | **NFR-11** | Nhật ký (Audit) | Lưu log mọi thao tác sửa/xóa hợp đồng & hóa đơn | Backend Infrastructure | Cấu hình **EF Core SaveChangesInterceptor** ghi bảng `AuditLogs` | Thực hiện update HĐ/Hóa đơn và kiểm tra bản ghi trong DB |
 | **NFR-12** | Ngôn ngữ & Tiền tệ | UI tiếng Việt; định dạng tiền tệ VNĐ (vd: 2.500.000đ) | Frontend UI | Format chuẩn `Intl.NumberFormat('vi-VN', { currency: 'VND' })` | Kiểm tra hiển thị tiền tệ trên toàn bộ các trang |
-| **NFR-13** | Múi giờ | Cố định múi giờ `Asia/Ho_Chi_Minh` (UTC+7) | Toàn hệ thống | Cấu hình timezone PostgreSQL và .NET AppDomain UTC+7 | Kiểm tra timestamp các bản ghi và thời điểm kích hoạt Cronjob |
+| **NFR-13** | Múi giờ | Cố định múi giờ `Asia/Ho_Chi_Minh` (UTC+7) | Toàn hệ thống | ✅ `DateTimeProvider`, `VietnamDateTimeOffsetConverter` (`AppDbContext`), `TZ=Asia/Ho_Chi_Minh` (`Dockerfile`, `docker-compose.yml`, `db-backup.yml`), `formatters.ts` (Ngày 53) | Kiểm chứng `UTC+7` converter, 3 Cronjobs & 0 `DateTime.Now` trần (`TimezoneAndBackupPolicyTests`) |
 
 ---
 

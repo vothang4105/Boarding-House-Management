@@ -2584,3 +2584,25 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Rà soát `.agent/rules/clean-ui-copy.md` & `dark:*`: **PASS** (`0` vi phạm trên UI, `0` lớp `dark:*`).
   - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-052.md`): xác nhận kết quả ngay sau bước ghi log.
 - **Đánh giá sẵn sàng cho Ngày 53:** Toàn bộ 48/48 FRs (100% Must-have & Should-have) đã hoàn tất, sẵn sàng bước sang **Ngày 53 (Cấu hình & tài liệu hóa Database Backup tự động hàng ngày giữ 30 ngày trên Supabase & kiểm chứng toàn diện múi giờ `Asia/Ho_Chi_Minh` — `NFR-10`, `NFR-13`)**.
+
+
+---
+
+## [DAY-053] - 2027-01-11: Tự động hóa Database Backup Hàng ngày (Giữ 30 Ngày) & Kiểm chứng Toàn diện Múi giờ Asia/Ho_Chi_Minh (NFR-10, NFR-13)
+
+- **Daily Plan:** [DAY-053.md](file:///d:/TaDuss/Boarding-House-Management/docs/planning/daily-plans/DAY-053.md)
+- **Branch:** `feat/sprint3-tickets-notifications-dashboard`
+- **Thực hiện:**
+  1. **Tự động hóa Database Backup Hàng ngày Giữ 30 Ngày (`NFR-10`):**
+     - Tạo [.github/workflows/db-backup.yml](file:///d:/TaDuss/Boarding-House-Management/.github/workflows/db-backup.yml): lập lịch tự động hằng ngày lúc `02:00 UTC+7` (`cron: "0 19 * * *"`), chạy `pg_dump` PostgreSQL 16 từ GitHub Secret `SUPABASE_DB_URL`, nén `gzip -9`, kiểm tra toàn vẹn `gzip -t`, tạo `SHA-256` và lưu trữ Artifact với **`retention-days: 30`**.
+     - Tạo [scripts/backup-db.ps1](file:///d:/TaDuss/Boarding-House-Management/scripts/backup-db.ps1): hỗ trợ sao lưu cục bộ từ Docker container `mbhms-postgres` hoặc kết nối Supabase trực tiếp qua biến môi trường `MBHMS_BACKUP_DB_URL`, nén `.sql.gz`, tạo `.sha256`, tự dọn bản cũ quá `30` ngày và cờ `-DryRun`.
+     - Cập nhật [SUPABASE_SETUP.md](file:///d:/TaDuss/Boarding-House-Management/docs/database/SUPABASE_SETUP.md) bổ sung hướng dẫn 2 lớp sao lưu tự động 30 ngày & quy trình khôi phục (`Restore`) khẩn cấp.
+  2. **Kiểm toán & Kiểm chứng Toàn diện Múi giờ `Asia/Ho_Chi_Minh` (`NFR-13`):**
+     - Tạo [TimezoneAndBackupPolicyTests.cs](file:///d:/TaDuss/Boarding-House-Management/backend/tests/MBHMS.UnitTests/Infrastructure/TimezoneAndBackupPolicyTests.cs) (`10` Unit & Compliance Tests): kiểm chứng `DateTimeProvider` (`+07:00`), `VietnamDateTimeOffsetConverter` trên `AppDbContext.Model` (chuyển `UTC` khi ghi PostgreSQL, khôi phục `+07:00` khi đọc), 3 Background Jobs (`00:00 ngày 28`, `00:05`, `08:00` `UTC+7`), chính sách `retention-days: 30` trên workflow/script, cấu hình `TZ=Asia/Ho_Chi_Minh` trong `Dockerfile`/`docker-compose.yml` và `0` lệnh gọi `DateTime.Now` trần trong `MBHMS.Infrastructure/Services`.
+     - Cập nhật trạng thái hoàn tất `NFR-10` & `NFR-13` trong [RTM.md](file:///d:/TaDuss/Boarding-House-Management/docs/requirements/RTM.md).
+- **Kiểm chứng (Quality Gate):**
+  - Dry-run Script (`powershell -ExecutionPolicy Bypass -File scripts/backup-db.ps1 -DryRun`): **PASS** (`Timestamp UTC+7`, `Retention Policy: 30 days`).
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS** (`0 Warning(s), 0 Error(s)`).
+  - Unit Tests (`dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`): **PASS** (`Total: 364, Passed: 364, Failed: 0, Skipped: 0` — gồm `354` test cũ + `10` test mới Ngày 53).
+  - Kiểm toán phạm vi tệp (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-053.md`): xác nhận kết quả ngay sau bước ghi log.
+- **Đánh giá sẵn sàng cho Ngày 54:** Hạ tầng sao lưu 30 ngày (`NFR-10`) và khóa cứng múi giờ `Asia/Ho_Chi_Minh` (`NFR-13`) đã được kiểm chứng tự động 100%, sẵn sàng bước sang **Ngày 54 (Rà soát toàn diện giao diện Frontend, đảm bảo Responsive từ `360px` trở lên & chuẩn mực UI/UX — `NFR-08`)**.
