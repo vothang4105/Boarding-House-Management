@@ -1,10 +1,15 @@
+using FluentValidation;
 using MBHMS.Application.Common.Interfaces;
 using MBHMS.Application.Common.Models;
 using MBHMS.Application.Features.Notifications.DTOs;
 using MBHMS.Application.Features.Notifications.Interfaces;
+using MBHMS.Domain.Common;
+using MBHMS.Domain.Entities;
 using MBHMS.Domain.Enums;
 using MBHMS.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using ValidationException = MBHMS.Domain.Exceptions.ValidationException;
 
 namespace MBHMS.Infrastructure.Services;
 
@@ -12,13 +17,25 @@ public class NotificationService : INotificationService
 {
     private readonly IApplicationDbContext _dbContext;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly IEmailService _emailService;
+    private readonly IConfiguration _configuration;
+    private readonly IValidator<BroadcastBuildingNotificationRequestDto> _broadcastValidator;
 
     public NotificationService(
         IApplicationDbContext dbContext,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        IDateTimeProvider dateTimeProvider,
+        IEmailService emailService,
+        IConfiguration configuration,
+        IValidator<BroadcastBuildingNotificationRequestDto> broadcastValidator)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
+        _dateTimeProvider = dateTimeProvider;
+        _emailService = emailService;
+        _configuration = configuration;
+        _broadcastValidator = broadcastValidator;
     }
 
     public async Task<NotificationInboxDto> GetMyNotificationsAsync(
@@ -149,6 +166,160 @@ public class NotificationService : INotificationService
         {
             UnreadCount = 0,
             MarkedCount = unreadNotifications.Count
+        };
+    }
+
+    public async Task<BroadcastNotificationResultDto> BroadcastToBuildingAsync(
+        BroadcastBuildingNotificationRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var currentUserId = EnsureAuthenticatedUserId();
+
+        if (!_currentUserService.IsOwner)
+        {
+            throw new ForbiddenAccessException("Chỉ Chủ trọ mới có quyền gửi thông báo chung cho cả dãy.");
+        }
+
+        var validationResult = await _broadcastValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+            throw new ValidationException(errors);
+        }
+
+        var building = await _dbContext.Buildings
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == request.BuildingId && !b.IsDeleted, cancellationToken);
+
+        if (building is null)
+        {
+            throw new NotFoundException("Dãy trọ", request.BuildingId);
+        }
+
+        var activeContracts = await _dbContext.Contracts
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(c => c.Room)
+            .Include(c => c.RepresentativeTenant)
+                .ThenInclude(t => t.User)
+            .Where(c => !c.IsDeleted
+                && c.Status == ContractStatus.Active
+                && !c.Room.IsDeleted
+                && c.Room.BuildingId == building.Id
+                && !c.RepresentativeTenant.IsDeleted)
+            .ToListAsync(cancellationToken);
+
+        var uniqueTenants = activeContracts
+            .Select(c => c.RepresentativeTenant)
+            .GroupBy(t => t.Id)
+            .Select(g => g.First())
+            .ToList();
+
+        if (uniqueTenants.Count == 0)
+        {
+            throw new BusinessRuleException(
+                "FR-38",
+                $"Dãy trọ '{building.Name}' hiện chưa có khách thuê đang ở để gửi thông báo.");
+        }
+
+        var now = _dateTimeProvider.NowOffset;
+        var trimmedTitle = request.Title.Trim();
+        var trimmedContent = request.Content.Trim();
+        var inAppContent = $"[{building.Name}] {trimmedContent}";
+
+        var notificationsToInsert = new List<Notification>();
+        foreach (var tenant in uniqueTenants)
+        {
+            if (tenant.UserId.HasValue
+                && tenant.User is not null
+                && !tenant.User.IsDeleted
+                && tenant.User.IsActive)
+            {
+                notificationsToInsert.Add(new Notification
+                {
+                    Id = Guid.CreateVersion7(),
+                    UserId = tenant.UserId.Value,
+                    Title = trimmedTitle,
+                    Content = inAppContent,
+                    Type = NotificationType.System,
+                    IsRead = false,
+                    CreatedAt = now
+                });
+            }
+        }
+
+        if (notificationsToInsert.Count > 0)
+        {
+            _dbContext.Notifications.AddRange(notificationsToInsert);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var emailSentCount = 0;
+        var emailFailedCount = 0;
+
+        if (request.SendEmail)
+        {
+            var senderName = await _dbContext.Users
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(u => u.Id == currentUserId && !u.IsDeleted)
+                .Select(u => u.FullName)
+                .FirstOrDefaultAsync(cancellationToken) ?? "Chủ trọ";
+
+            var frontendBaseUrl = (_configuration["Frontend:BaseUrl"] ?? "http://localhost:3000").TrimEnd('/');
+            var portalUrl = $"{frontendBaseUrl}/portal";
+
+            foreach (var tenant in uniqueTenants)
+            {
+                var recipientEmail = !string.IsNullOrWhiteSpace(tenant.User?.Email)
+                    ? tenant.User.Email
+                    : tenant.Email;
+
+                if (string.IsNullOrWhiteSpace(recipientEmail))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    var (subject, htmlBody) = EmailTemplateBuilder.BuildBuildingBroadcastEmail(
+                        recipientName: tenant.FullName,
+                        buildingName: building.Name,
+                        title: trimmedTitle,
+                        content: trimmedContent,
+                        senderName: senderName,
+                        sentAt: now,
+                        actionUrl: portalUrl);
+
+                    await _emailService.SendEmailAsync(
+                        recipientEmail,
+                        subject,
+                        htmlBody,
+                        isHtml: true,
+                        cancellationToken);
+
+                    emailSentCount++;
+                }
+                catch
+                {
+                    emailFailedCount++;
+                }
+            }
+        }
+
+        return new BroadcastNotificationResultDto
+        {
+            BuildingId = building.Id,
+            BuildingName = building.Name,
+            Title = trimmedTitle,
+            RecipientCount = uniqueTenants.Count,
+            InAppSentCount = notificationsToInsert.Count,
+            EmailSentCount = emailSentCount,
+            EmailFailedCount = emailFailedCount,
+            SentAt = now
         };
     }
 

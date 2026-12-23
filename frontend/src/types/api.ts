@@ -1113,3 +1113,21 @@ export interface MarkNotificationsReadResponse {
   unreadCount: number;
   markedCount: number;
 }
+
+export interface BroadcastBuildingNotificationRequest {
+  buildingId: string;
+  title: string;
+  content: string;
+  sendEmail: boolean;
+}
+
+export interface BroadcastNotificationResult {
+  buildingId: string;
+  buildingName: string;
+  title: string;
+  recipientCount: number;
+  inAppSentCount: number;
+  emailSentCount: number;
+  emailFailedCount: number;
+  sentAt: string;
+}

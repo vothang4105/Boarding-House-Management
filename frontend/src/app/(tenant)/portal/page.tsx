@@ -90,7 +90,7 @@ export default function TenantPortalPage() {
       contractsApi.getExpiringSoon(30).catch(() => null),
       invoicesApi.list({ page: 1, pageSize: 10 }).catch(() => null),
       ticketsApi.list({ page: 1, pageSize: 10 }).catch(() => null),
-      notificationsApi.list({ unreadOnly: true, type: "TICKET", page: 1, pageSize: 5 }).catch(() => null),
+      notificationsApi.list({ unreadOnly: true, page: 1, pageSize: 10 }).catch(() => null),
     ])
       .then(([res, expiringRes, invoicesRes, ticketsRes, notifRes]) => {
         if (!active) return;
@@ -104,7 +104,11 @@ export default function TenantPortalPage() {
           setTickets(ticketsRes.data.items);
         }
         if (notifRes?.success && notifRes.data) {
-          setUnreadTicketNotifications(notifRes.data.page.items);
+          setUnreadTicketNotifications(
+            notifRes.data.page.items.filter(
+              (item) => item.type === "TICKET" || item.type === "SYSTEM"
+            )
+          );
         }
         if (!res.success || !res.data) return;
         const list = res.data.items;

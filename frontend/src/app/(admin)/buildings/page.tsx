@@ -12,9 +12,11 @@ import {
   Building2,
   Loader2,
   MapPin,
+  Megaphone,
   Pencil,
   Plus,
   RefreshCw,
+  Send,
   Trash2,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
@@ -31,7 +33,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { buildingsApi, usersApi } from "@/lib/api-client";
+import { buildingsApi, notificationsApi, usersApi } from "@/lib/api-client";
 import { useAuth } from "@/providers/AuthProvider";
 import type { ApiResponse, BuildingItem, ManagerAccount } from "@/types/api";
 
@@ -74,6 +76,13 @@ function BuildingsContent() {
   const [editingBuilding, setEditingBuilding] = React.useState<BuildingItem | null>(null);
   const [deletingBuilding, setDeletingBuilding] = React.useState<BuildingItem | null>(null);
   const [deleting, setDeleting] = React.useState(false);
+
+  const [broadcastOpen, setBroadcastOpen] = React.useState(false);
+  const [broadcastBuildingId, setBroadcastBuildingId] = React.useState("");
+  const [broadcastTitle, setBroadcastTitle] = React.useState("");
+  const [broadcastContent, setBroadcastContent] = React.useState("");
+  const [broadcastSendEmail, setBroadcastSendEmail] = React.useState(true);
+  const [broadcasting, setBroadcasting] = React.useState(false);
 
   const {
     register,
@@ -199,6 +208,58 @@ function BuildingsContent() {
     }
   };
 
+  const openBroadcastDialog = (buildingId?: string) => {
+    const targetId = buildingId || buildings[0]?.id || "";
+    setBroadcastBuildingId(targetId);
+    setBroadcastTitle("");
+    setBroadcastContent("");
+    setBroadcastSendEmail(true);
+    setBroadcastOpen(true);
+  };
+
+  const handleBroadcastSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!broadcastBuildingId) {
+      toast.error("Vui lòng chọn dãy trọ cần gửi thông báo.");
+      return;
+    }
+    if (!broadcastTitle.trim()) {
+      toast.error("Vui lòng nhập tiêu đề thông báo.");
+      return;
+    }
+    if (!broadcastContent.trim()) {
+      toast.error("Vui lòng nhập nội dung thông báo.");
+      return;
+    }
+
+    setBroadcasting(true);
+    try {
+      const res = await notificationsApi.broadcast({
+        buildingId: broadcastBuildingId,
+        title: broadcastTitle.trim(),
+        content: broadcastContent.trim(),
+        sendEmail: broadcastSendEmail,
+      });
+      if (res.success && res.data) {
+        const { recipientCount, emailSentCount, buildingName } = res.data;
+        toast.success(
+          broadcastSendEmail
+            ? `Đã gửi thông báo tới ${recipientCount} khách thuê tại ${buildingName} · ${emailSentCount} email đã gửi.`
+            : `Đã gửi thông báo tới ${recipientCount} khách thuê tại ${buildingName}.`
+        );
+        setBroadcastOpen(false);
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể gửi thông báo chung.");
+      } else {
+        toast.error("Không thể gửi thông báo chung.");
+      }
+    } finally {
+      setBroadcasting(false);
+    }
+  };
+
   const totalPlannedRooms = buildings.reduce((acc, b) => acc + b.totalRooms, 0);
   const totalOccupiedRooms = buildings.reduce((acc, b) => acc + b.occupiedRoomsCount, 0);
   const totalEmptyRooms = buildings.reduce((acc, b) => acc + b.emptyRoomsCount, 0);
@@ -223,14 +284,26 @@ function BuildingsContent() {
               Làm mới
             </Button>
             {isOwner && (
-              <Button
-                type="button"
-                onClick={openCreateDialog}
-                className="min-h-[44px] gap-2"
-              >
-                <Plus className="h-4 w-4" />
-                Thêm Dãy trọ
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => openBroadcastDialog()}
+                  disabled={buildings.length === 0}
+                  className="min-h-[44px] gap-2"
+                >
+                  <Megaphone className="h-4 w-4 text-primary" />
+                  Thông báo dãy
+                </Button>
+                <Button
+                  type="button"
+                  onClick={openCreateDialog}
+                  className="min-h-[44px] gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  Thêm Dãy trọ
+                </Button>
+              </>
             )}
           </div>
         </div>
@@ -384,6 +457,16 @@ function BuildingsContent() {
                             type="button"
                             variant="ghost"
                             size="icon"
+                            aria-label={`Gửi thông báo ${building.name}`}
+                            onClick={() => openBroadcastDialog(building.id)}
+                            className="h-[42px] w-[42px] shrink-0 text-primary hover:text-primary hover:bg-primary/10"
+                          >
+                            <Megaphone className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
                             aria-label={`Chỉnh sửa ${building.name}`}
                             onClick={() => openEditDialog(building)}
                             className="h-[42px] w-[42px] shrink-0"
@@ -496,6 +579,94 @@ function BuildingsContent() {
                 <Button type="submit" disabled={isSubmitting} className="min-h-[44px] gap-2">
                   {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   {editingBuilding ? "Lưu thay đổi" : "Tạo dãy trọ"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Dialog Gửi Thông báo chung theo Dãy trọ */}
+        <Dialog open={broadcastOpen} onOpenChange={setBroadcastOpen}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Megaphone className="h-5 w-5 text-primary" />
+                Gửi thông báo chung theo dãy
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                Gửi thông báo In-app và Email tới toàn bộ khách thuê đang ở trong dãy
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={(e) => void handleBroadcastSubmit(e)} className="space-y-4 mt-2" noValidate>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-foreground">Dãy trọ</label>
+                <select
+                  value={broadcastBuildingId}
+                  onChange={(e) => setBroadcastBuildingId(e.target.value)}
+                  className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {buildings.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} · {b.occupiedRoomsCount} phòng đang thuê
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-foreground">Tiêu đề thông báo</label>
+                <Input
+                  value={broadcastTitle}
+                  onChange={(e) => setBroadcastTitle(e.target.value)}
+                  maxLength={200}
+                  placeholder="Ví dụ: Lịch vệ sinh bể nước định kỳ"
+                  className="h-11"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-foreground">Nội dung</label>
+                <textarea
+                  rows={4}
+                  value={broadcastContent}
+                  onChange={(e) => setBroadcastContent(e.target.value)}
+                  maxLength={2000}
+                  placeholder="Nhập nội dung thông báo gửi tới toàn bộ khách đang thuê trong dãy..."
+                  className="flex w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 text-sm text-foreground cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={broadcastSendEmail}
+                  onChange={(e) => setBroadcastSendEmail(e.target.checked)}
+                  className="h-4 w-4 rounded border-input accent-primary"
+                />
+                <span>Gửi kèm email tới khách thuê</span>
+              </label>
+
+              <DialogFooter className="gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setBroadcastOpen(false)}
+                  className="min-h-[44px]"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={broadcasting}
+                  className="min-h-[44px] gap-2"
+                >
+                  {broadcasting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                  Gửi thông báo
                 </Button>
               </DialogFooter>
             </form>

@@ -3,6 +3,8 @@ import type {
   ActivateAccountRequest,
   ActivateAccountResponse,
   ApiResponse,
+  BroadcastBuildingNotificationRequest,
+  BroadcastNotificationResult,
   BuildingItem,
   ChangePasswordRequest,
   ContractDetail,
@@ -905,6 +907,16 @@ export const notificationsApi = {
     const response = await apiClient.patch<ApiResponse<MarkNotificationsReadResponse>>(
       "/notifications/read-all",
       {}
+    );
+    return response.data;
+  },
+
+  async broadcast(
+    payload: BroadcastBuildingNotificationRequest
+  ): Promise<ApiResponse<BroadcastNotificationResult>> {
+    const response = await apiClient.post<ApiResponse<BroadcastNotificationResult>>(
+      "/notifications/broadcast",
+      payload
     );
     return response.data;
   },

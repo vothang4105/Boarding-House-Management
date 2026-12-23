@@ -611,22 +611,19 @@ public class TicketService : ITicketService
             {
                 try
                 {
-                    var safeTitle = WebUtility.HtmlEncode(ticket.Title);
-                    var safeRoom = WebUtility.HtmlEncode(ticket.Room.RoomNumber);
-                    var safeStatus = WebUtility.HtmlEncode(GetStatusLabel(targetStatus));
-                    var safeCode = WebUtility.HtmlEncode(ticket.TicketCode);
-                    var safeTenantName = WebUtility.HtmlEncode(ticket.Tenant.FullName);
-
-                    var htmlBody =
-                        $"<p>Xin chào <strong>{safeTenantName}</strong>,</p>" +
-                        $"<p>Phiếu báo cáo sự cố <strong>{safeCode}</strong> tại phòng <strong>{safeRoom}</strong> đã được cập nhật trạng thái:</p>" +
-                        $"<ul><li><strong>Sự cố:</strong> {safeTitle}</li>" +
-                        $"<li><strong>Trạng thái mới:</strong> {safeStatus}</li></ul>" +
-                        $"<p>Vui lòng đăng nhập Cổng cư dân để theo dõi chi tiết hoặc phản hồi thêm nếu cần.</p>";
+                    var frontendBaseUrl = (_configuration["Frontend:BaseUrl"] ?? "http://localhost:3000").TrimEnd('/');
+                    var (subject, htmlBody) = EmailTemplateBuilder.BuildTicketUpdatedEmail(
+                        recipientName: ticket.Tenant.FullName,
+                        ticketCode: ticket.TicketCode,
+                        title: ticket.Title,
+                        roomNumber: ticket.Room.RoomNumber,
+                        buildingName: ticket.Room.Building.Name,
+                        statusLabel: GetStatusLabel(targetStatus),
+                        actionUrl: $"{frontendBaseUrl}/my-tickets");
 
                     await _emailService.SendEmailAsync(
                         tenantEmail,
-                        $"[MBHMS] Cập nhật sự cố {ticket.TicketCode}: {GetStatusLabel(targetStatus)}",
+                        subject,
                         htmlBody,
                         isHtml: true,
                         cancellationToken);

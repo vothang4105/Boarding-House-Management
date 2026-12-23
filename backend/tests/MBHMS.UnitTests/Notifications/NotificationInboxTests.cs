@@ -1,5 +1,6 @@
 using MBHMS.Application.Common.Interfaces;
 using MBHMS.Application.Features.Notifications.DTOs;
+using MBHMS.Application.Features.Notifications.Validators;
 using MBHMS.Application.Features.Tickets.DTOs;
 using MBHMS.Application.Features.Tickets.Validators;
 using MBHMS.Domain.Common;
@@ -71,6 +72,27 @@ public class NotificationInboxTests
         var auditable = new AuditableEntitySaveChangesInterceptor(clock, currentUser);
         var auditLog = new AuditLogSaveChangesInterceptor(clock, currentUser);
         return new AppDbContext(options, auditable, currentUser, auditLog);
+    }
+
+    private static NotificationService CreateNotificationService(
+        AppDbContext db,
+        ICurrentUserService currentUser,
+        IDateTimeProvider? clock = null)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Frontend:BaseUrl"] = "https://mbhms.demo"
+            })
+            .Build();
+
+        return new NotificationService(
+            db,
+            currentUser,
+            clock ?? new FakeDateTimeProvider(),
+            new FakeEmailService(),
+            config,
+            new BroadcastBuildingNotificationRequestValidator());
     }
 
     private static TicketService CreateTicketService(
@@ -246,7 +268,7 @@ public class NotificationInboxTests
 
         var tenantA = new FakeCurrentUserService { UserId = seed.TenantAUserId, Role = UserRole.Tenant };
         await using var db = CreateDb(dbName, clock, tenantA);
-        var service = new NotificationService(db, tenantA);
+        var service = CreateNotificationService(db, tenantA);
 
         var inbox = await service.GetMyNotificationsAsync(new NotificationListQueryDto());
 
@@ -267,7 +289,7 @@ public class NotificationInboxTests
 
         var tenantA = new FakeCurrentUserService { UserId = seed.TenantAUserId, Role = UserRole.Tenant };
         await using var db = CreateDb(dbName, clock, tenantA);
-        var service = new NotificationService(db, tenantA);
+        var service = CreateNotificationService(db, tenantA);
 
         var filtered = await service.GetMyNotificationsAsync(new NotificationListQueryDto
         {
@@ -293,7 +315,7 @@ public class NotificationInboxTests
 
         var tenantA = new FakeCurrentUserService { UserId = seed.TenantAUserId, Role = UserRole.Tenant };
         await using var db = CreateDb(dbName, clock, tenantA);
-        var service = new NotificationService(db, tenantA);
+        var service = CreateNotificationService(db, tenantA);
 
         var unread = await service.GetMyNotificationsAsync(new NotificationListQueryDto { UnreadOnly = true });
         Assert.Equal(2, unread.Page.TotalCount);
@@ -319,7 +341,7 @@ public class NotificationInboxTests
 
         var tenantA = new FakeCurrentUserService { UserId = seed.TenantAUserId, Role = UserRole.Tenant };
         await using var db = CreateDb(dbName, clock, tenantA);
-        var service = new NotificationService(db, tenantA);
+        var service = CreateNotificationService(db, tenantA);
 
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(() =>
             service.GetMyNotificationsAsync(new NotificationListQueryDto { Type = "UNKNOWN" }));
@@ -346,7 +368,7 @@ public class NotificationInboxTests
         var tenantA = new FakeCurrentUserService { UserId = seed.TenantAUserId, Role = UserRole.Tenant };
         await using (var dbTenant = CreateDb(dbName, clock, tenantA))
         {
-            var tenantSvc = new NotificationService(dbTenant, tenantA);
+            var tenantSvc = CreateNotificationService(dbTenant, tenantA);
             var tenantInbox = await tenantSvc.GetMyNotificationsAsync(new NotificationListQueryDto());
             Assert.Equal("/my-invoices", tenantInbox.Page.Items.First(i => i.Type == "INVOICE").TargetUrl);
             Assert.Equal("/my-tickets", tenantInbox.Page.Items.First(i => i.Type == "TICKET").TargetUrl);
@@ -355,7 +377,7 @@ public class NotificationInboxTests
 
         var owner = new FakeCurrentUserService { UserId = seed.OwnerId, Role = UserRole.Owner };
         await using var dbOwner = CreateDb(dbName, clock, owner);
-        var ownerSvc = new NotificationService(dbOwner, owner);
+        var ownerSvc = CreateNotificationService(dbOwner, owner);
         var ownerInbox = await ownerSvc.GetMyNotificationsAsync(new NotificationListQueryDto());
         Assert.Equal("/invoices", ownerInbox.Page.Items.First(i => i.Type == "INVOICE").TargetUrl);
         Assert.Equal("/tickets", ownerInbox.Page.Items.First(i => i.Type == "TICKET").TargetUrl);
@@ -374,7 +396,7 @@ public class NotificationInboxTests
 
         var tenantA = new FakeCurrentUserService { UserId = seed.TenantAUserId, Role = UserRole.Tenant };
         await using var db = CreateDb(dbName, clock, tenantA);
-        var service = new NotificationService(db, tenantA);
+        var service = CreateNotificationService(db, tenantA);
 
         var result = await service.MarkAsReadAsync(seed.TenantAUnreadInvoiceNotifId);
 
@@ -393,7 +415,7 @@ public class NotificationInboxTests
 
         var tenantA = new FakeCurrentUserService { UserId = seed.TenantAUserId, Role = UserRole.Tenant };
         await using var db = CreateDb(dbName, clock, tenantA);
-        var service = new NotificationService(db, tenantA);
+        var service = CreateNotificationService(db, tenantA);
 
         var result = await service.MarkAsReadAsync(seed.TenantAReadContractNotifId);
 
@@ -412,7 +434,7 @@ public class NotificationInboxTests
 
         var tenantA = new FakeCurrentUserService { UserId = seed.TenantAUserId, Role = UserRole.Tenant };
         await using var db = CreateDb(dbName, clock, tenantA);
-        var service = new NotificationService(db, tenantA);
+        var service = CreateNotificationService(db, tenantA);
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
             service.MarkAsReadAsync(seed.TenantBUnreadNotifId));
@@ -433,7 +455,7 @@ public class NotificationInboxTests
         var tenantA = new FakeCurrentUserService { UserId = seed.TenantAUserId, Role = UserRole.Tenant };
         await using (var dbA = CreateDb(dbName, clock, tenantA))
         {
-            var svcA = new NotificationService(dbA, tenantA);
+            var svcA = CreateNotificationService(dbA, tenantA);
             var res = await svcA.MarkAllAsReadAsync();
             Assert.Equal(2, res.MarkedCount);
             Assert.Equal(0, res.UnreadCount);
@@ -442,7 +464,7 @@ public class NotificationInboxTests
         // Tenant B's unread notification remains untouched
         var tenantB = new FakeCurrentUserService { UserId = seed.TenantBUserId, Role = UserRole.Tenant };
         await using var dbB = CreateDb(dbName, clock, tenantB);
-        var svcB = new NotificationService(dbB, tenantB);
+        var svcB = CreateNotificationService(dbB, tenantB);
         var inboxB = await svcB.GetMyNotificationsAsync(new NotificationListQueryDto());
         Assert.Equal(1, inboxB.UnreadCount);
     }
@@ -458,7 +480,7 @@ public class NotificationInboxTests
 
         var owner = new FakeCurrentUserService { UserId = seed.OwnerId, Role = UserRole.Owner };
         await using var dbOwner = CreateDb(dbName, clock, owner);
-        var service = new NotificationService(dbOwner, owner);
+        var service = CreateNotificationService(dbOwner, owner);
 
         var res = await service.MarkAllAsReadAsync();
         Assert.Equal(0, res.MarkedCount);
@@ -472,7 +494,7 @@ public class NotificationInboxTests
         var clock = new FakeDateTimeProvider();
         var anonymous = new FakeCurrentUserService();
         await using var db = CreateDb(dbName, clock, anonymous);
-        var service = new NotificationService(db, anonymous);
+        var service = CreateNotificationService(db, anonymous);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             service.GetMyNotificationsAsync(new NotificationListQueryDto()));
@@ -514,7 +536,7 @@ public class NotificationInboxTests
         };
         await using (var dbMgr = CreateDb(dbName, clock, managerA))
         {
-            var notifSvc = new NotificationService(dbMgr, managerA);
+            var notifSvc = CreateNotificationService(dbMgr, managerA);
             var mgrInbox = await notifSvc.GetMyNotificationsAsync(new NotificationListQueryDto
             {
                 UnreadOnly = true,
@@ -531,7 +553,7 @@ public class NotificationInboxTests
 
         // 3. Tenant checks inbox, sees new TICKET notifications pointing to /my-tickets, then marks all read
         await using var dbTenantCheck = CreateDb(dbName, clock, tenantA);
-        var tenantNotifSvc = new NotificationService(dbTenantCheck, tenantA);
+        var tenantNotifSvc = CreateNotificationService(dbTenantCheck, tenantA);
         var tenantInbox = await tenantNotifSvc.GetMyNotificationsAsync(new NotificationListQueryDto
         {
             UnreadOnly = true,

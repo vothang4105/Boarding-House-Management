@@ -33,3 +33,23 @@ public class MarkNotificationsReadResultDto
     public int UnreadCount { get; set; }
     public int MarkedCount { get; set; }
 }
+
+public class BroadcastBuildingNotificationRequestDto
+{
+    public Guid BuildingId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Content { get; set; } = string.Empty;
+    public bool SendEmail { get; set; } = true;
+}
+
+public class BroadcastNotificationResultDto
+{
+    public Guid BuildingId { get; set; }
+    public string BuildingName { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public int RecipientCount { get; set; }
+    public int InAppSentCount { get; set; }
+    public int EmailSentCount { get; set; }
+    public int EmailFailedCount { get; set; }
+    public DateTimeOffset SentAt { get; set; }
+}

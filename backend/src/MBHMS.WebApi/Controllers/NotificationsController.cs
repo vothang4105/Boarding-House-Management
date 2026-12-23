@@ -72,4 +72,23 @@ public class NotificationsController : BaseApiController
             result,
             "Đã đánh dấu tất cả thông báo là đã đọc."));
     }
+
+    /// <summary>
+    /// Chủ trọ gửi thông báo chung In-app và Email tới toàn bộ khách đang thuê trong một dãy trọ (FR-38).
+    /// </summary>
+    [HttpPost("broadcast")]
+    [Authorize(Policy = "OwnerOnly")]
+    [ProducesResponseType(typeof(ApiResponse<BroadcastNotificationResultDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> BroadcastToBuilding(
+        [FromBody] BroadcastBuildingNotificationRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _notificationService.BroadcastToBuildingAsync(request, cancellationToken);
+        return Ok(ApiResponse<BroadcastNotificationResultDto>.SuccessResult(
+            result,
+            $"Đã gửi thông báo chung tới {result.RecipientCount} khách thuê thuộc {result.BuildingName}."));
+    }
 }

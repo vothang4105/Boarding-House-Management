@@ -14,4 +14,8 @@ public interface INotificationService
 
     Task<MarkNotificationsReadResultDto> MarkAllAsReadAsync(
         CancellationToken cancellationToken = default);
+
+    Task<BroadcastNotificationResultDto> BroadcastToBuildingAsync(
+        BroadcastBuildingNotificationRequestDto request,
+        CancellationToken cancellationToken = default);
 }

@@ -92,8 +92,8 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
 | Mã FR | Tên Yêu Cầu | MoSCoW | Actor | Thực Thể (Entities) | Quy Tắc BR | Triển Khai (Sprint / Ngày) | Phương Pháp Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: | :--- |
 | **FR-36** | Hộp thông báo In-app (chuông + badge chưa đọc) | **[M]** | Tất cả | `Notification` | - | ✅ Sprint 3 / Ngày 48 | `GET /api/notifications`, `PATCH .../read`, `PATCH .../read-all` trên Index `IX_Notifications_UserId_IsRead` (cô lập `CurrentUserId` `403`, ánh xạ `TargetUrl` theo vai trò) + `NotificationBell` Header & `OnScreenRemindersBanner` (`NotificationInboxTests`) |
-| **FR-37** | Email tự động: Hóa đơn, Quá hạn 3 ngày, HĐ sắp hết, Ticket | **[M]** | Hệ thống | Resend Service | - | Sprint 3 / Ngày 49 | Integration test các mẫu email transactional |
-| **FR-38** | Owner gửi thông báo chung đến toàn bộ khách 1 dãy | **[S]** | Owner | `Notification`, `Building` | BR-14 | Sprint 3 / Ngày 49 | Bulk notification test theo danh sách khách trong dãy |
+| **FR-37** | Email tự động: Hóa đơn, Quá hạn 3 ngày, HĐ sắp hết, Ticket | **[M]** | Hệ thống | Resend Service | - | ✅ Sprint 3 / Ngày 49 | Chuẩn hóa đủ 4 mẫu HTML Trust Teal trên `EmailTemplateBuilder` (Hóa đơn, Quá hạn 3 ngày, HĐ sắp hết 30 ngày, `BuildTicketUpdatedEmail` trong `TicketService`) chống XSS & chịu lỗi Resend độc lập (`BroadcastAndEmailTemplatesTests`) |
+| **FR-38** | Owner gửi thông báo chung đến toàn bộ khách 1 dãy | **[S]** | Owner | `Notification`, `Building` | BR-14 | ✅ Sprint 3 / Ngày 49 | `POST /api/notifications/broadcast` (`OwnerOnly`, `403` Manager/Tenant), gửi In-app `SYSTEM` + `BuildBuildingBroadcastEmail` đúng khách HĐ `ACTIVE` của dãy, UI gửi tại `/buildings` & thẻ nhắc trên `/portal` (`BroadcastAndEmailTemplatesTests`) |
 
 ---
 
