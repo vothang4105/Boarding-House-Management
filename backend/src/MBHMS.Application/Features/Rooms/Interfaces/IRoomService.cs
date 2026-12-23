@@ -7,6 +7,7 @@ public interface IRoomService
 {
     Task<PagedResponse<RoomDto>> GetRoomsAsync(RoomFilterQueryDto query, CancellationToken cancellationToken = default);
     Task<RoomDetailDto> GetRoomByIdAsync(Guid roomId, CancellationToken cancellationToken = default);
+    Task<NextRoomCodeDto> GetNextRoomCodeAsync(Guid buildingId, int floor = 1, CancellationToken cancellationToken = default);
     Task<RoomDetailDto> CreateRoomAsync(CreateRoomRequestDto request, CancellationToken cancellationToken = default);
     Task<RoomDetailDto> UpdateRoomAsync(Guid roomId, UpdateRoomRequestDto request, CancellationToken cancellationToken = default);
     Task<RoomDetailDto> UpdateRoomStatusAsync(Guid roomId, UpdateRoomStatusRequestDto request, CancellationToken cancellationToken = default);

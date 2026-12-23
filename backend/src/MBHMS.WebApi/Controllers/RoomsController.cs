@@ -74,6 +74,24 @@ public class RoomsController : BaseApiController
     }
 
     /// <summary>
+    /// Xem trước mã phòng tự động kế tiếp theo dãy và số tầng (Ký tự dãy + tầng + 01..).
+    /// </summary>
+    [HttpGet("next-code")]
+    [Authorize(Policy = "OwnerOrManager")]
+    [ProducesResponseType(typeof(ApiResponse<NextRoomCodeDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetNextRoomCode(
+        [FromQuery] Guid buildingId,
+        [FromQuery] int floor = 1,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _roomService.GetNextRoomCodeAsync(buildingId, floor, cancellationToken);
+        return Ok(ApiResponse<NextRoomCodeDto>.SuccessResult(result, "Lấy mã phòng dự kiến thành công."));
+    }
+
+    /// <summary>
     /// Lấy chi tiết một Phòng trọ kèm ảnh và tóm tắt hợp đồng hiện tại (FR-02, BR-14).
     /// </summary>
     [HttpGet("{id:guid}")]

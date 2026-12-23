@@ -39,6 +39,7 @@ import type {
   MarkCashPaidRequest,
   MarkCashPaidResponse,
   MeterPhotoSignedUrlResponse,
+  NextRoomCodeResponse,
   OccupancyReport,
   OverdueDebtsReport,
   OverdueInvoiceSummary,
@@ -339,6 +340,13 @@ export const roomsApi = {
 
   async getById(id: string): Promise<ApiResponse<RoomDetailItem>> {
     const response = await apiClient.get<ApiResponse<RoomDetailItem>>(`/rooms/${id}`);
+    return response.data;
+  },
+
+  async getNextCode(buildingId: string, floor = 1): Promise<ApiResponse<NextRoomCodeResponse>> {
+    const response = await apiClient.get<ApiResponse<NextRoomCodeResponse>>("/rooms/next-code", {
+      params: { buildingId, floor },
+    });
     return response.data;
   },
 

@@ -227,12 +227,20 @@ export interface RoomDetailItem {
 
 export interface CreateRoomRequest {
   buildingId: string;
-  roomNumber: string;
+  floor?: number;
+  roomNumber?: string;
   roomType: RoomTypeCode;
   areaSquareMeters: number;
   basePrice: number;
   maxOccupants: number;
   status: RoomStatusCode;
+}
+
+export interface NextRoomCodeResponse {
+  buildingId: string;
+  buildingPrefix: string;
+  floor: number;
+  nextRoomNumber: string;
 }
 
 export interface UpdateRoomRequest {

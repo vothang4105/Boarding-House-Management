@@ -68,12 +68,21 @@ public sealed record RoomDetailDto
 public sealed record CreateRoomRequestDto
 {
     public Guid BuildingId { get; init; }
-    public string RoomNumber { get; init; } = string.Empty;
+    public int? Floor { get; init; }
+    public string? RoomNumber { get; init; }
     public string RoomType { get; init; } = "SINGLE";
     public decimal AreaSquareMeters { get; init; }
     public decimal BasePrice { get; init; }
     public int MaxOccupants { get; init; }
     public string Status { get; init; } = "EMPTY";
+}
+
+public sealed record NextRoomCodeDto
+{
+    public Guid BuildingId { get; init; }
+    public string BuildingPrefix { get; init; } = string.Empty;
+    public int Floor { get; init; }
+    public string NextRoomNumber { get; init; } = string.Empty;
 }
 
 public sealed record UpdateRoomRequestDto
