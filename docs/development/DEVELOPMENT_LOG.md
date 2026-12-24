@@ -2682,3 +2682,34 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 | **DAY-053** | `NFR-10`, `NFR-13` | Backup DB tự động 30 ngày (`db-backup.yml` + `backup-db.ps1`) & khóa cứng múi giờ `Asia/Ho_Chi_Minh` |
 | **DAY-054** | `NFR-07`, `NFR-08` (+ UAT Room Code) | Responsive `360px+`, Mobile Drawer & `BottomNav` theo vai trò, cuộn `Dialog` & tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`) |
 | **DAY-055** | **Feature Freeze (`v0.5-phase5`)** | 5 kịch bản E2E Sprint 3 (`370/370` Tests PASS), Tổng duyệt 4 trụ cột (`0/0` Backend, `25/25` Frontend, `0` secret leaks) & đồng bộ hồ sơ chốt Phase 5 |
+
+
+---
+
+## [DAY-056] - 2027-01-14
+- **Plan Reference:** `docs/planning/daily-plans/DAY-056.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Chính thức mở màn **Giai đoạn 6 — Tích hợp Toàn diện, Kiểm thử E2E, Bảo mật `BR-14` & Nghiệm thu UAT (Ngày 56 – Ngày 65)** trên nhánh `test/phase6-integration-uat` tách sạch từ `develop` sau mốc `v0.5-phase5`.
+  - Áp dụng kỹ năng `documentation` & `docs-architect` xây dựng hoàn chỉnh **Kế hoạch & Bộ Kịch bản Kiểm thử Toàn diện (`docs/testing/TEST_PLAN_AND_CASES.md`)** gồm 5 chương, đối chiếu thực tế toàn bộ `16` API Controllers (`74` Endpoints), `22` trang Frontend (`25` routes) và `3` Background Workers:
+    - **Chương 1:** Chiến lược kiểm thử 4 tầng (Unit/Service $\rightarrow$ E2E $\rightarrow$ Security/Offline $\rightarrow$ Browser/UAT), tiêu chí Entry/Exit (`0` Blocker, `0` Critical), phân loại lỗi `S1`–`S4` & lịch trình thực thi Ngày 56–65.
+    - **Chương 2:** Ma trận truy vết hai chiều 8 Tiêu chí Nghiệm thu MVP (`AC-01`–`AC-08` trong `docs/MBHMS_SRS_v1.0.md` Mục 9).
+    - **Chương 3:** **`104` Kịch bản Kiểm thử chi tiết** chia 10 nhóm (`TC-AUTH-01..12`, `TC-ROOM-01..10`, `TC-CON-01..14`, `TC-ELEC-01..10`, `TC-INV-01..16`, `TC-TKT-01..10`, `TC-RPT-01..07`, `TC-E2E-01..05`, `TC-SEC-01..10`, `TC-NFR-01..10`) bao phủ **100%** `48/48` FRs, `14/14` BRs, `13/13` NFRs, `7/7` `NOTE-01..07`, `8/8` `AC-01..08` và `CR-01`.
+    - **Chương 4:** Kiểm kê chính xác `36` tệp kiểm thử tự động xUnit Baseline (`370` tests).
+    - **Chương 5:** Nhật ký quản lý lỗi (`Defect Tracking Log`) & Bảng tổng hợp tiến độ thực thi cho Ngày 57–65.
+  - Đồng bộ **Mục 14 (Giai đoạn 6)** vào `docs/requirements/RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-056.md`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+  - **Modified:**
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Requirement Coverage Audit (`docs/testing/TEST_PLAN_AND_CASES.md`): **PASS (`104` Unique Test Cases | `48/48` FR, `14/14` BR, `13/13` NFR, `7/7` NOTE, `8/8` AC, `CR-01` = 100% explicitly covered)**.
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`370/370 Passed, 0 Failed, 0 Skipped, Duration: 9s`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-056.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng bước sang **Ngày 57:** Thực hiện **End-to-End (E2E) Testing** toàn chuỗi (`TC-E2E-01`..`TC-E2E-05`, đặc biệt Golden Path `AC-02`: Dãy $\rightarrow$ Phòng $\rightarrow$ Hợp đồng $\rightarrow$ Chỉ số điện $\rightarrow$ Hóa đơn $\rightarrow$ Thanh toán SePay VietQR & Webhook đối soát `PAID`) và cập nhật kết quả thực tế vào `docs/testing/TEST_PLAN_AND_CASES.md`.

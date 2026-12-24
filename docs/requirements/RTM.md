@@ -376,3 +376,11 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
   - **[Ngày 53] Sao lưu DB Tự động 30 Ngày & Khóa Cứng Múi giờ `Asia/Ho_Chi_Minh` (`NFR-10`, `NFR-13`):** Thiết lập `.github/workflows/db-backup.yml` (`02:00 UTC+7`, `pg_dump` + gzip + SHA-256, `retention-days: 30`), `scripts/backup-db.ps1`, chuẩn hóa `SUPABASE_SETUP.md` và bộ kiểm thử `TimezoneAndBackupPolicyTests`.
   - **[Ngày 54] Kiểm toán Toàn diện Frontend Responsive `360px+`, Điều hướng Di động Theo Vai trò & UAT Tự động Sinh Mã Phòng (`NFR-07`, `NFR-08`):** Đồng bộ nguồn menu duy nhất từ `Sidebar.tsx`, nâng cấp `BottomNav.tsx` theo 3 vai trò (xóa link hỏng `/admin/dashboard`), bổ sung Mobile Navigation Drawer (`Sheet`) trên `Header.tsx`, gia cố cuộn dọc `Dialog.tsx` + `overflow-x: clip` trên `AppShell`/`globals.css`; bổ sung tính năng UAT tự động sinh mã phòng theo quy tắc `{Ký tự dãy}{Số tầng}{01..}` (`GET /api/rooms/next-code`).
   - **[Ngày 55] Đóng băng Tính năng (Feature Freeze), Kiểm thử E2E Sprint 3 & Tổng duyệt Cuối Giai đoạn 5 (`v0.5-phase5`):** Hoàn thiện bộ 5 kịch bản tích hợp xuyên luồng `Sprint3EndToEndLifecycleTests.cs`, kiểm duyệt 4 trụ cột (`AGENTS.md` Quy tắc #6): Backend `0 Warning(s), 0 Error(s)`, **`370/370` xUnit Tests PASS**, Frontend **`25/25` static pages `0 Errors`**, `0` real secret leaks, `0` `dark:*`, `0` mã nội bộ trên UI, đồng bộ toàn bộ tài liệu nghiệm thu và chốt mốc Release **`v0.5-phase5`** lên `main`.
+
+---
+
+## 14. Tiến Độ Giai Đoạn 6 — Tích hợp, Kiểm thử E2E, Bảo mật `BR-14` & UAT (Ngày 56 – Ngày 65)
+
+- **Trạng thái hiện tại:** 🟡 **ĐANG TRIỂN KHAI (NHÁNH `test/phase6-integration-uat` — BẮT ĐẦU NGÀY 56)**
+- **Hạng mục đã hoàn thành:**
+  - **[Ngày 56] Kế hoạch & Bộ Kịch bản Kiểm thử Toàn diện bám sát Acceptance Criteria (`AC-01`–`AC-08`):** Khởi tạo nhánh `test/phase6-integration-uat` tách từ `develop` (`v0.5-phase5`), ban hành tài liệu **`docs/testing/TEST_PLAN_AND_CASES.md`** (5 chương, **`104` Test Cases** chia 10 nhóm `TC-AUTH-*` đến `TC-NFR-*` bao phủ **100%** `48/48` FRs, `14/14` BRs, `13/13` NFRs, `7/7` `NOTE-01..07`, `8/8` `AC-01..08` và `CR-01`), lập bảng kiểm kê `36` tệp / `370` kiểm thử tự động xUnit Baseline và khung Defect Tracking + Execution Sign-off sẵn sàng cho Ngày 57–65.
