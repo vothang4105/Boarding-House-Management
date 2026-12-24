@@ -2713,3 +2713,34 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-056.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
 - **Next Steps / Carry-over:**
   - Sẵn sàng bước sang **Ngày 57:** Thực hiện **End-to-End (E2E) Testing** toàn chuỗi (`TC-E2E-01`..`TC-E2E-05`, đặc biệt Golden Path `AC-02`: Dãy $\rightarrow$ Phòng $\rightarrow$ Hợp đồng $\rightarrow$ Chỉ số điện $\rightarrow$ Hóa đơn $\rightarrow$ Thanh toán SePay VietQR & Webhook đối soát `PAID`) và cập nhật kết quả thực tế vào `docs/testing/TEST_PLAN_AND_CASES.md`.
+
+
+---
+
+## [DAY-057] - 2027-01-15
+- **Plan Reference:** `docs/planning/daily-plans/DAY-057.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Hoàn thiện và thực thi **Bộ Kiểm thử End-to-End (E2E) Xuyên Chuỗi Toàn Hệ thống (`FullSystemEndToEndTests.cs`)** kết nối đồng bộ toàn bộ `17` dịch vụ xuyên 3 Sprint (`Auth`, `Users`, `Buildings`, `Rooms`, `Tenants`, `Contracts`, `ExpiryReminders`, `UtilityPrices`, `Electricity`, `Invoices`, `SePayWebhook`, `Overdue`, `InvoicePdf`, `Tickets`, `Notifications`, `Dashboard`, `Reports`) cùng `AppDbContext`, Global Query Filters (`BR-14`) và `AuditLogSaveChangesInterceptor` (`NFR-11`):
+    1. **`TC-E2E-01` (`AC-02` Golden Path + `CR-01`):** Owner đăng nhập (`BCrypt`/`JWT`) $\rightarrow$ tạo `Dãy A` & `Manager` $\rightarrow$ tạo phòng tự sinh mã `A101` (`2.500.000₫`) $\rightarrow$ tạo Khách thuê CCCD 12 số & kích hoạt tài khoản (`FR-44`) $\rightarrow$ lập Hợp đồng `ACTIVE` (`OCCUPIED` + PDF Signed URL `900s`) $\rightarrow$ Manager nhập chỉ số điện (`100 kWh`) $\rightarrow$ Owner sinh hóa đơn tháng (`3.120.000₫`), thêm phụ thu `+50.000₫` (`3.170.000₫`), phát hành (`SENT`) $\rightarrow$ Tenant tạo mã SePay VietQR động $\rightarrow$ SePay Webhook (`Apikey` hằng thời gian + Idempotent chống trùng `DUPLICATE_TRANSACTION`) tự động gạch nợ **`PAID`**, ghi đủ `PaymentTransactions`, `AuditLogs`, `Notifications`, Email biên lai và đồng bộ Dashboard `100%` lấp đầy / `3.170.000₫` thực thu.
+    2. **`TC-E2E-02`:** Nhắc HĐ sắp hết hạn $\le 30$ ngày (Idempotent) $\rightarrow$ Gia hạn nối tiếp (`PreviousContractId`, HĐ cũ `EXPIRED`) $\rightarrow$ Mốc `23:59` ngày `05` vs `00:05` ngày `06` chuyển `OVERDUE` không cộng lãi phạt (`BR-09`) + nhắc nợ 3 ngày Idempotent $\rightarrow$ Thu tiền mặt (`CASH`) $\rightarrow$ Chấm dứt HĐ mới báo `< 30` ngày khấu trừ `50%` cọc (`BR-11`), trả phòng `EMPTY` & ghi đủ `AuditLogs`.
+    3. **`TC-E2E-03` (`AC-04`):** Tenant tạo Ticket kèm `3` ảnh Signed URL `900s` $\rightarrow$ Manager nhận thông báo In-app, chuyển `NEW -> IN_PROGRESS -> RESOLVED` + bình luận 2 chiều + chặn đóng sớm trước `3` ngày $\rightarrow$ Tenant nhận Email + In-app, đóng `CLOSED` & chấm `5 sao` $\rightarrow$ Owner Broadcast toàn `Dãy A` đúng cư dân `ACTIVE` và cô lập hoàn toàn `Dãy B`.
+    4. **`TC-E2E-04` (`AC-05`, `NOTE-07`):** Sinh hóa đơn kỳ `12/2026` giá mặc định (`3.370.000₫`) $\rightarrow$ Owner cập nhật đơn giá mới $\rightarrow$ Kỳ `01/2027` áp giá mới (`3.460.000₫`) trong khi 17 cột Snapshot kỳ `12/2026` bất biến $\rightarrow$ Xác minh nhất quán 100% trên Dashboard 4 KPI (`< 3s`) & 3 Báo cáo (Doanh thu 12 tháng, Công nợ quá hạn, Lấp đầy) + xuất 3 tệp Excel OpenXML `.xlsx` hợp lệ (`ZipArchive`).
+    5. **`TC-E2E-05` (`AC-06`, `FR-29`):** Đồng bộ lô điện Offline (`ClientSyncId` Idempotent, cảnh báo `> 200%` `FR-17`) $\rightarrow$ Sinh hóa đơn tháng từ chỉ số vừa sync (`2.955.000₫`) $\rightarrow$ Xuất PDF Hóa đơn A4 VNĐ (`QuestPDF`, `%PDF-`) hợp lệ cho `Owner`, `Manager` đúng dãy và `Tenant` chính chủ.
+  - Cập nhật kết quả thực nghiệm (`5/5` E2E PASS, `0` lỗi hệ thống Blocker/Critical) vào `docs/testing/TEST_PLAN_AND_CASES.md` và đồng bộ Mục 14 trên `docs/requirements/RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-057.md`
+    - `backend/tests/MBHMS.UnitTests/Integration/FullSystemEndToEndTests.cs`
+  - **Modified:**
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`375/375 Passed, 0 Failed, 0 Skipped, Duration: 11s`)**.
+  - `npm --prefix frontend run build`: **PASS (`0 Errors, 25/25 static pages generated`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-057.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng bước sang **Ngày 58:** Kiểm thử bảo mật phân quyền chéo toàn diện **`BR-14` (`TC-SEC-01`..`TC-SEC-10`, `AC-03`)** và kiểm thử chuyên sâu tính năng **Offline-First (`Dexie.js` / `NFR-09`, `AC-06`)**.
