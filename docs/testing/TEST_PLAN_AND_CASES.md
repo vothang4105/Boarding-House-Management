@@ -5,7 +5,7 @@
 > **Giai đoạn áp dụng:** Giai đoạn 6 — Tích hợp Toàn diện, Kiểm thử E2E, Bảo mật `BR-14` & Nghiệm thu UAT (Ngày 56 – Ngày 65)  
 > **Baseline mã nguồn:** `v0.5-phase5` (Feature Freeze — `48/48` FRs 100% MVP Complete | `370/370` xUnit Tests PASS | `25/25` Next.js Routes)  
 > **Tài liệu nguồn đối chiếu:** `docs/MBHMS_SRS_v1.0.md` (Mục 3, 4, 5, 7, 9), `docs/requirements/RTM.md`, `docs/requirements/IMPLEMENTATION_NOTES.md`, `docs/04_api_contract.md`, `docs/CR-01_Change_Payment_Gateway_To_SePay.md`  
-> **Phiên bản:** 1.3 (Ngày 59 — `2027-01-17`: Hoàn tất Hiệu năng 64 phòng, Tối ưu Nén HTTP/Bundle & Tương thích Safari/Chrome/Edge | `395/395` xUnit Tests PASS)
+> **Phiên bản:** 1.4 (Ngày 60 — `2027-01-18`: Đóng triệt để `DEF-001`..`DEF-003`, xác nhận **`0` Blocker / `0` Critical / `0` Open** | `395/395` xUnit Tests PASS)
 
 ---
 
@@ -342,7 +342,10 @@ Tại thời điểm mở màn Giai đoạn 6 (Ngày 56), toàn bộ **370 kiể
 | Mã Lỗi | Ngày Phát hiện | Mã TC Liên quan | Mức độ (`S1`–`S4`) | Mô tả Ngắn gọn & Bước Tái hiện | Nguyên nhân Gốc (Root Cause) | Trạng thái (`OPEN` / `FIXED` / `VERIFIED`) | Commit / Regression Test |
 | :---: | :---: | :---: | :---: | :--- | :--- | :---: | :--- |
 | *—* | *Ngày 57* | `TC-E2E-01..05` | *—* | *Hoàn tất 5/5 kịch bản E2E toàn hệ thống (`375/375` xUnit PASS, `25/25` Next.js build PASS): **0 lỗi hệ thống Blocker/Critical phát sinh**.* | *—* | *VERIFIED* | `FullSystemEndToEndTests.cs` |
-| **`DEF-001`** | Ngày 58 | `TC-SEC-05` | **`S4 — Minor`** | Khi `Manager` Dãy A truyền query `GET /api/invoices?buildingId={idB}`, hệ thống lọc rỗng trả `200` (`0` bản ghi, `0` dữ liệu rò rỉ nhờ Global Query Filter — đạt `AC-03`), chưa ném tường minh `403` như `GET /api/rooms` hoặc `GET /api/tickets`. | `InvoiceService.GetInvoicesAsync` dựa hoàn toàn vào Global Query Filter thay vì kiểm tra sớm `AssignedBuildingIds.Contains(filter.BuildingId)`. | `OPEN` *(Kế hoạch xử lý đồng nhất Ngày 60)* | Sẽ cập nhật ở Ngày 60 |
+| **`DEF-001`** | Ngày 58 | `TC-SEC-05` | **`S4 — Minor`** | Khi `Manager` Dãy A truyền query `GET /api/invoices?buildingId={idB}`, hệ thống trước đây lọc rỗng `200 []` thay vì ném tường minh `403` như `Rooms`/`Tickets`. | `InvoiceService.GetInvoicesAsync` chưa có bước kiểm tra sớm `AssignedBuildingIds.Contains(filter.BuildingId)`. | ✅ **`VERIFIED`** *(Ngày 60)* | `InvoiceService.cs` + Regression `TC_SEC_05` (`395/395` PASS) |
+| **`DEF-002`** | Ngày 60 | `TC-NFR-04` | **`S3 — Major`** | Quét ESLint React 19 phát hiện gán ref trong render (`my-tickets`), gọi `Date.now()` trực tiếp trong render (`tickets`), `useMemo` dependency (`reports`) & `items` unstable deps (`tickets`, `my-tickets`). | Mẫu code tiền React 19 Compiler chưa tách ref/timestamp vào `useEffect` và memoize `items`. | ✅ **`VERIFIED`** *(Ngày 60)* | `my-tickets`, `tickets`, `reports` (`0` ESLint errors/warnings) |
+| **`DEF-003`** | Ngày 60 | `TC-NFR-10` | **`S4 — Minor`** | Cảnh báo `@typescript-eslint/no-unused-vars` (biến/import thừa) tại `buildings`, `managers`, `ProfileSettingsView`. | Import/biến thừa sót lại sau các đợt tinh chỉnh Clean UI Copy. | ✅ **`VERIFIED`** *(Ngày 60)* | `buildings`, `managers`, `ProfileSettingsView` (`0` warnings) |
+| *—* | *Ngày 60* | *Zero-Bug Gate* | *—* | **Tổng kết Defect Gate Ngày 60:** **`0` Blocker (`S1`), `0` Critical (`S2`), `0` Major Open (`S3`), `0` Minor Open (`S4`)** — sẵn sàng Seed Data 64 phòng (Ngày 61) & Deploy Cloud (Ngày 62). | *—* | ✅ **`PASSED`** | `395/395` xUnit + `25/25` Next.js Build |
 
 ### 5.2. Bảng Tổng hợp Tiến độ Thực thi 104 Kịch bản Kiểm thử
 

@@ -2824,3 +2824,41 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-059.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
 - **Next Steps / Carry-over:**
   - Sẵn sàng commit **Ngày 59** và chuyển sang **Ngày 60**: Xử lý triệt để toàn bộ lỗi tồn đọng (bao gồm đóng `DEF-001` đồng nhất trả `403` trên `GET /api/invoices?buildingId=<other>`), rà soát toàn repo và xác nhận **`0` lỗi Blocker hoặc Critical**.
+
+
+---
+
+## [DAY-060] - 2027-01-18
+- **Plan Reference:** `docs/planning/daily-plans/DAY-060.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Xử lý triệt để toàn bộ 3 nhóm lỗi tồn đọng (`DEF-001`, `DEF-002`, `DEF-003`) phát hiện qua kiểm thử Giai đoạn 6 và chốt hệ thống đạt **`0` Blocker, `0` Critical, `0` Open Defects** trước khi sang Seed Data 64 phòng (Ngày 61) & Deploy Cloud (Ngày 62):
+    - **`DEF-001` (`S4 — Minor` → `VERIFIED`):** Bổ sung kiểm tra sớm `BR-14` trong `InvoiceService.GetInvoicesAsync` ném tường minh `403 ForbiddenAccessException` khi `Manager` truyền `filter.BuildingId` ngoài `AssignedBuildingIds` (đồng nhất 100% với `Rooms`, `Tickets`, `ElectricityReadings`, `OverdueDebts`), cập nhật Regression Test `TC_SEC_05` trong `CrossBuildingSecurityAndOfflineAuditTests.cs`.
+    - **`DEF-002` (`S3 — Major` → `VERIFIED`):** Khắc phục sạch lỗi React 19 Compiler trên `my-tickets/page.tsx` (`react-hooks/refs` chuyển gán `localImagesRef.current` vào `useEffect` + memoize `items`), `tickets/page.tsx` (`react-hooks/purity` tách `Date.now()` vào `detailLoadedAtMs` cập nhật trong `useEffect` + memoize `items`), và `reports/page.tsx` (`react-hooks/preserve-manual-memoization` dùng `[revenueReport]` trong `useMemo`).
+    - **`DEF-003` (`S4 — Minor` → `VERIFIED`):** Dọn sạch toàn bộ biến & import thừa (`@typescript-eslint/no-unused-vars`) tại `buildings/page.tsx`, `managers/page.tsx` và `ProfileSettingsView.tsx`.
+  - Cập nhật Defect Log Chương 5.1 trên `docs/testing/TEST_PLAN_AND_CASES.md` và Mục 14 trên `docs/requirements/RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-060.md`
+  - **Modified:**
+    - `backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs`
+    - `backend/tests/MBHMS.UnitTests/Security/CrossBuildingSecurityAndOfflineAuditTests.cs`
+    - `frontend/src/app/(tenant)/my-tickets/page.tsx`
+    - `frontend/src/app/(admin)/tickets/page.tsx`
+    - `frontend/src/app/(admin)/reports/page.tsx`
+    - `frontend/src/app/(admin)/buildings/page.tsx`
+    - `frontend/src/app/(admin)/managers/page.tsx`
+    - `frontend/src/components/profile/ProfileSettingsView.tsx`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`395/395 Passed, 0 Failed, 0 Skipped, Duration: 17s`)**.
+  - Targeted ESLint (6 tệp Frontend vừa sửa): **PASS (`0 errors, 0 warnings`)**.
+  - `frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`: **PASS (`0` errors)**.
+  - `npm --prefix frontend run build`: **PASS (`0 Errors, 25/25 static pages generated`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-060.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 60** và bước sang **Ngày 61**: Chuẩn bị bộ dữ liệu mẫu quy mô thực tế (**Seed Data**: `1 Owner`, `2 Manager`, `10 Tenant`, `64 phòng`, `3 dãy trọ`, kèm hợp đồng, chỉ số điện, hóa đơn & ticket mẫu phục vụ Deploy Cloud Ngày 62 & UAT vai chị Lan Ngày 63).

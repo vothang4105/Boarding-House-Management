@@ -282,6 +282,13 @@ public class InvoiceService : IInvoiceService
             }
         }
 
+        if (_currentUserService.IsManager
+            && filter.BuildingId.HasValue
+            && !_currentUserService.AssignedBuildingIds.Contains(filter.BuildingId.Value))
+        {
+            throw new ForbiddenAccessException("Bạn không có quyền xem danh sách hóa đơn của dãy trọ này.");
+        }
+
         // Base query đã được bảo vệ bởi EF Core Global Query Filter (BR-14 cho Manager, ẩn DRAFT & cô lập Tenant)
         var baseQuery = _dbContext.Invoices
             .AsNoTracking()

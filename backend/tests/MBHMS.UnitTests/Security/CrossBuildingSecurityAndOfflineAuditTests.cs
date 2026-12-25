@@ -490,11 +490,14 @@ public class CrossBuildingSecurityAndOfflineAuditTests
         var mgrA = ActorContext.Manager(w.ManagerAId, "managera@mbhms.vn", w.BuildingAId);
         await using var s = new ServiceScope(dbName, clock, mgrA, storage, config);
 
-        // GetInvoicesAsync với BuildingBId bị lọc rỗng tuyệt đối ở tầng DB Global Query Filter (0 dữ liệu rò rỉ - BR-14)
-        var filteredOtherBuilding = await s.Invoices.GetInvoicesAsync(new InvoiceListFilterDto { BuildingId = w.BuildingBId });
-        Assert.Empty(filteredOtherBuilding.Invoices.Items);
-        Assert.Equal(0, filteredOtherBuilding.Summary.TotalInvoices);
-        Assert.Equal(0m, filteredOtherBuilding.Summary.TotalExpectedAmount);
+        // DEF-001 Verified: GetInvoicesAsync với BuildingBId ném tường minh 403 Forbidden (đồng nhất toàn hệ thống BR-14)
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
+            s.Invoices.GetInvoicesAsync(new InvoiceListFilterDto { BuildingId = w.BuildingBId }));
+
+        // Không truyền BuildingId -> chỉ trả các hóa đơn thuộc Dãy A (0 rò rỉ Dãy B)
+        var scopedInvoices = await s.Invoices.GetInvoicesAsync(new InvoiceListFilterDto());
+        Assert.NotEmpty(scopedInvoices.Invoices.Items);
+        Assert.All(scopedInvoices.Invoices.Items, inv => Assert.Equal(w.BuildingAId, inv.BuildingId));
         await AssertForbiddenOrNotFoundAsync(() => s.Invoices.GetInvoiceByIdAsync(w.InvoiceBDraftId));
         await AssertForbiddenOrNotFoundAsync(() => s.Invoices.AddExtraFeeAsync(w.InvoiceBDraftId, new UpsertInvoiceExtraFeeRequestDto { FeeName = "Phí lạ", Amount = 10000m }));
         await AssertForbiddenOrNotFoundAsync(() => s.Invoices.SendInvoiceAsync(w.InvoiceBDraftId));

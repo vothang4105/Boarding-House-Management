@@ -165,7 +165,10 @@ function TenantTicketsContent() {
   const [previewIndex, setPreviewIndex] = React.useState(0);
 
   const localImagesRef = React.useRef<SelectedLocalImage[]>([]);
-  localImagesRef.current = localImages;
+
+  React.useEffect(() => {
+    localImagesRef.current = localImages;
+  }, [localImages]);
 
   React.useEffect(() => {
     return () => {
@@ -452,7 +455,7 @@ function TenantTicketsContent() {
     setAppliedSearch(searchInput.trim());
   };
 
-  const items = paged?.items ?? [];
+  const items = React.useMemo(() => paged?.items ?? [], [paged]);
   const totalCount = paged?.totalCount ?? 0;
   const openCount = React.useMemo(
     () => items.filter((item) => item.status === "NEW" || item.status === "IN_PROGRESS").length,
