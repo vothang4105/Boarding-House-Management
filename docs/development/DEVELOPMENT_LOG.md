@@ -2744,3 +2744,41 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-057.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
 - **Next Steps / Carry-over:**
   - Sẵn sàng bước sang **Ngày 58:** Kiểm thử bảo mật phân quyền chéo toàn diện **`BR-14` (`TC-SEC-01`..`TC-SEC-10`, `AC-03`)** và kiểm thử chuyên sâu tính năng **Offline-First (`Dexie.js` / `NFR-09`, `AC-06`)**.
+
+
+---
+
+## [DAY-058] - 2027-01-16
+- **Plan Reference:** `docs/planning/daily-plans/DAY-058.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Hoàn thiện và thực thi **Bộ Kiểm thử Ma trận Bảo mật Phân quyền Chéo Dãy `BR-14` & Kiểm thử Chuyên sâu Offline-First (`CrossBuildingSecurityAndOfflineAuditTests.cs` — `14` `[Fact]` tests)** nhằm xác minh trực tiếp Tiêu chí Nghiệm thu MVP **`AC-03`** và **`AC-06`**:
+    - **10 Vector Bảo mật (`TC-SEC-01`..`TC-SEC-10` — `10/10` PASS):**
+      - `TC-SEC-01`..`TC-SEC-06`: Xác minh `Manager` phụ trách Dãy A bị cô lập hoàn toàn khỏi Dãy B trên cả 6 nhóm tài nguyên (`Buildings`/`Rooms`, `Tenants`/ảnh CCCD, `Contracts`/PDF/gia hạn/chấm dứt, `ElectricityReadings`/lịch sử 12T/lô `SyncBatch` trộn lẫn Dãy A+B chặn `403` nguyên tử, `Invoices`/phụ thu/phát hành/QR/tiền mặt/PDF, `Tickets` & `OverdueDebts`).
+      - `TC-SEC-07`: Kiểm chứng Reflection khẳng định toàn bộ `16` endpoint `OwnerOnly` & `2` endpoint `TenantOnly` trên WebApi Controllers gắn đúng `[Authorize(Policy = "...")]`, đồng thời chặn `403` tại Service Layer cho cả `Manager` lẫn `Tenant`.
+      - `TC-SEC-08`: Xác minh chống IDOR chéo giữa `Tenant A` và `Tenant B` trên toàn bộ phân hệ, đồng thời ẩn tuyệt đối hóa đơn `DRAFT` của chính `Tenant A`.
+      - `TC-SEC-09`: Xác minh 4 loại tài liệu nhạy cảm (CCCD, PDF HĐ, ảnh công tơ, ảnh Ticket) đều đi qua `private-documents` với Signed URL TTL `900s`, và `SePayWebhookService.VerifyWebhookApiKey` chặn `401` với header rỗng/sai tiền tố/sai khóa/placeholder `YOUR_SEPAY_WEBHOOK_SECRET`.
+      - `TC-SEC-10`: Xác minh `EmailTemplateBuilder` thoát HTML chống `<script>` XSS trên Ticket/Broadcast, `BCrypt` đạt `WorkFactor >= 11` muối ngẫu nhiên, và quét tĩnh toàn bộ `backend/src`, `frontend/src` đạt **`0` real secret leaks**.
+    - **4 Kịch bản Biên Offline-First (`TC-ELEC-06`, `TC-ELEC-07`, `NFR-09` — `4/4` PASS) & Kiểm toán Frontend `Dexie.js` (`TC-ELEC-04`, `TC-ELEC-05`):**
+      - Kiểm chứng đồng bộ nhiều tháng nối tiếp (`2027-01` $\rightarrow$ `2027-02`) tự kế thừa `OldIndex` + retry `ClientSyncId` Idempotent, cô lập lỗi từng dòng (`Partial Failure`) kèm `AbnormalAlerts`, chặn lô vượt `100` bản ghi và khóa kỳ đã phát hành hóa đơn (`SENT`).
+      - Kiểm toán mã nguồn Frontend (`frontend/src/lib/offline-db.ts`, `frontend/src/app/(admin)/electricity/page.tsx`, `frontend/src/app/(admin)/dashboard/page.tsx`): xác nhận đủ lưu trữ `IndexedDB` v2 (`pendingElectricityReadings`, `cachedElectricitySheets`), lắng nghe `window.addEventListener("online")` tự động đồng bộ không trùng và banner nhắc nhở trên `/dashboard`.
+  - Ghi nhận minh bạch 1 điểm đồng nhất mức nhẹ **`DEF-001` (`S4 — Minor`, `0` rò rỉ dữ liệu)** vào Defect Log Chương 5.1 (`GET /api/invoices?buildingId=<other>` trả `200 []` nhờ Global Query Filter thay vì ném `403` như các endpoint khác — lên lịch đồng nhất ở Ngày 60).
+  - Cập nhật kết quả thực thi vào `docs/testing/TEST_PLAN_AND_CASES.md` (`19/104` TC đã PASS, `38` tệp / `389` tests) và Mục 14 trên `docs/requirements/RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-058.md`
+    - `backend/tests/MBHMS.UnitTests/Security/CrossBuildingSecurityAndOfflineAuditTests.cs`
+  - **Modified:**
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`389/389 Passed, 0 Failed, 0 Skipped, Duration: 5s`)**.
+  - Static Secret Scan (`backend/src`, `frontend/src`): **PASS (`Real secret leak hits: 0`)**.
+  - `frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`: **PASS (`0` errors)**.
+  - `npm --prefix frontend run build`: **PASS (`0 Errors, 25/25 static pages generated`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-058.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 58** và chuyển sang **Ngày 59**: Kiểm thử tương thích trình duyệt (Chrome, Safari, Edge), Responsive `360px` (`NFR-08`) và đo tối ưu tốc độ tải trang / hiệu năng (`NFR-01` Dashboard `< 3s`, `NFR-02` 64 hóa đơn `< 30s`).
