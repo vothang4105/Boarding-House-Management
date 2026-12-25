@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 using System.Threading.RateLimiting;
 using MBHMS.Application;
@@ -12,6 +13,7 @@ using MBHMS.WebApi.Middlewares;
 using MBHMS.WebApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -35,9 +37,23 @@ builder.Services.AddHostedService<InvoiceOverdueBackgroundService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-// 3. Cấu hình Controllers
+// 3. Cấu hình Controllers & Nén phản hồi HTTP Brotli/Gzip tối ưu tốc độ tải trên di động (NFR-01, NFR-08)
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
+builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
 
 // 4. Cấu hình Swagger với JWT Bearer Authorization (NFR-05)
 builder.Services.AddSwaggerGen(options =>
@@ -177,6 +193,7 @@ if (app.Environment.IsDevelopment())
 
 // 10. Pipeline xử lý HTTP Requests
 app.UseExceptionHandler();
+app.UseResponseCompression();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 {

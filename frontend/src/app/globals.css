@@ -95,6 +95,7 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
   overflow-x: clip;
 }
@@ -104,6 +105,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: clip;
   margin: 0;
   padding: 0;

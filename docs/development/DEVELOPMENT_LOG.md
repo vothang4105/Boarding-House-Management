@@ -2782,3 +2782,45 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-058.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
 - **Next Steps / Carry-over:**
   - Sẵn sàng commit **Ngày 58** và chuyển sang **Ngày 59**: Kiểm thử tương thích trình duyệt (Chrome, Safari, Edge), Responsive `360px` (`NFR-08`) và đo tối ưu tốc độ tải trang / hiệu năng (`NFR-01` Dashboard `< 3s`, `NFR-02` 64 hóa đơn `< 30s`).
+
+
+---
+
+## [DAY-059] - 2027-01-17
+- **Plan Reference:** `docs/planning/daily-plans/DAY-059.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Hoàn thiện tối ưu tốc độ tải trang, băng thông API và tương thích đa trình duyệt (Chrome, Safari/WebKit, Edge — `NFR-01`, `NFR-02`, `NFR-07`, `NFR-08`, `NFR-12`, `NFR-13`) mà **không cài thêm bất kỳ thư viện ngoài nào**:
+    - **Backend (`backend/src/MBHMS.WebApi/Program.cs`):** Bật nén phản hồi HTTP tích hợp `AddResponseCompression` (**Brotli + Gzip**, `EnableForHttps = true`, `CompressionLevel.Fastest`) và `app.UseResponseCompression()` ngay sau `UseExceptionHandler()`.
+    - **Frontend (`frontend/next.config.ts`, `layout.tsx`, `globals.css`):** Bật `compress: true`, `poweredByHeader: false`, `experimental.optimizePackageImports: ["lucide-react", "recharts"]`; cập nhật `Viewport` hỗ trợ iOS Safari `viewportFit: "cover"` (kích hoạt đúng `env(safe-area-inset-bottom)` trên `BottomNav`) & gỡ bỏ khóa zoom (`maximumScale: 1`, `userScalable: false`), loại bỏ font weight `"300"` không sử dụng trên `Be_Vietnam_Pro`, bổ sung `-webkit-text-size-adjust: 100%` và `min-height: 100dvh` trên `globals.css`.
+  - Xây dựng và thực thi bộ kiểm thử benchmark quy mô thực tế **`ScalePerformanceBenchmarkTests.cs`** (`6` `[Fact]` tests trên dữ liệu thật **3 Dãy / 64 Phòng / 64 Hợp đồng `ACTIVE` / 768 Hóa đơn 12 tháng / 18 Tickets**):
+    - `DashboardSummary` (`NFR-01`): `< 3s` (tổng thời gian test gồm seed 768 hóa đơn `~1s`).
+    - `RoomGrid` (`NFR-01`): `< 3s` (tổng thời gian test gồm seed 64 phòng `828ms`).
+    - `MonthlyInvoiceGeneration` 64 phòng (`NFR-02`): `< 30s` (tổng thời gian test `695ms`).
+    - 3 Báo cáo + Xuất 3 tệp Excel OpenXML `.xlsx` trên 64 phòng / 768 hóa đơn: `< 3s`.
+    - Kiểm chứng cấu hình `ResponseCompression` (Brotli/Gzip), `next.config.ts`, `layout.tsx`, `globals.css` và hợp đồng `vi-VN` / `Asia/Ho_Chi_Minh UTC+7`.
+  - Kiểm toán tĩnh tương thích Safari/Chrome/Edge, Responsive `360px` & Clean UI Copy: `dark_class_hits=0`, `admin_dash_404_hits=0`, `safari_non_iso_date_hits=0`, `unprefixed_fixed_width_over_350px=0` (4 lớp `max-w-[440px]` hoàn toàn responsive), `internal_code_ui_hits=0`.
+  - Cập nhật `docs/testing/TEST_PLAN_AND_CASES.md` (`27/104` TC PASS, `39` tệp / `395` tests) và Mục 14 trên `docs/requirements/RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-059.md`
+    - `backend/tests/MBHMS.UnitTests/Performance/ScalePerformanceBenchmarkTests.cs`
+  - **Modified:**
+    - `backend/src/MBHMS.WebApi/Program.cs`
+    - `frontend/next.config.ts`
+    - `frontend/src/app/layout.tsx`
+    - `frontend/src/app/globals.css`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`395/395 Passed, 0 Failed, 0 Skipped, Duration: 12s`)**.
+  - `ScalePerformanceBenchmarkTests` (`6/6` PASS): Dashboard `~1s < 3s`, Room Grid `828ms < 3s`, 64 Invoices `695ms < 30s`, 3 Reports + 3 `.xlsx` `< 3s`.
+  - `frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`: **PASS (`0` errors)**.
+  - `npm --prefix frontend run build`: **PASS (`0 Errors, 25/25 static pages`, `55` JS chunks = `2248.8 KB`, font `Be Vietnam Pro` tinh gọn còn 4 weights)**.
+  - Cross-Browser / Responsive `360px` / Clean UI Static Audit: **PASS (`0` lỗi Safari date, `0` `dark:*`, `0` fixed-width tràn `360px`, `0` mã nội bộ UI)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-059.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 59** và chuyển sang **Ngày 60**: Xử lý triệt để toàn bộ lỗi tồn đọng (bao gồm đóng `DEF-001` đồng nhất trả `403` trên `GET /api/invoices?buildingId=<other>`), rà soát toàn repo và xác nhận **`0` lỗi Blocker hoặc Critical**.
