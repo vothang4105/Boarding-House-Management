@@ -2862,3 +2862,36 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-060.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
 - **Next Steps / Carry-over:**
   - Sẵn sàng commit **Ngày 60** và bước sang **Ngày 61**: Chuẩn bị bộ dữ liệu mẫu quy mô thực tế (**Seed Data**: `1 Owner`, `2 Manager`, `10 Tenant`, `64 phòng`, `3 dãy trọ`, kèm hợp đồng, chỉ số điện, hóa đơn & ticket mẫu phục vụ Deploy Cloud Ngày 62 & UAT vai chị Lan Ngày 63).
+
+
+---
+
+## [DAY-061] - 2027-01-19
+- **Plan Reference:** `docs/planning/daily-plans/DAY-061.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Xây dựng hoàn chỉnh **Bộ Dữ liệu Mẫu Quy mô Thực tế (Seed Data)** theo đúng Deliverable SRS Mục 7.2 & `MASTER_PLAN.md` Ngày 61 (`DbInitializer.SeedDemoDatasetAsync`):
+    - **13 Tài khoản (`BCrypt WorkFactor = 11`):** `1 Owner` (`lan.owner@mbhms.vn`), `2 Managers` (`bao.manager@mbhms.vn` phụ trách `Dãy A` 22 phòng; `nam.manager@mbhms.vn` phụ trách `Dãy B` 22 phòng & `Dãy C` 20 phòng theo `BR-14`), `10 Tenants` (`IsActive = true`, CCCD 12 số duy nhất `BR-13`).
+    - **3 Dãy trọ / 64 Phòng:** Phân bố đầy đủ `3` loại phòng (`SINGLE`/`DOUBLE`/`FAMILY` — `BR-10`) và `4` trạng thái (`10 OCCUPIED` khớp 1-1 với `10` Hợp đồng `ACTIVE`, `46 EMPTY`, `5 DEPOSITED`, `3 MAINTENANCE`).
+    - **Dữ liệu Vận hành Liền mạch phục vụ Demo & UAT:** `UtilityPriceSettings`, `10` Hợp đồng `ACTIVE` (2 HĐ sắp hết hạn `18`/`24` ngày kích hoạt `ExpiringContractsBanner`), `60` Chỉ số điện 6 tháng (gồm phòng `A102` tăng `195 kWh > 200%`), `60` Hóa đơn đủ 17 cột Snapshot & `PaymentTransactions` (kỳ gần nhất đủ `4 PAID`, `2 SENT`, `2 OVERDUE` trễ 4 ngày, `2 DRAFT`), `4` Tickets đủ 4 trạng thái (`NEW` `URGENT`, `IN_PROGRESS`, `RESOLVED`, `CLOSED` đánh giá `5 sao`) + `4` bình luận + `6` thông báo In-app chưa đọc.
+  - Kết nối kích hoạt an toàn & linh hoạt trên `Program.cs` qua biến môi trường `Seed:EnableDemoData=true` hoặc tham số CLI `--seed-demo` (100% Idempotent — bỏ qua an toàn nếu đã tồn tại dữ liệu dãy trọ).
+  - Ban hành hướng dẫn tài khoản & phân bố dữ liệu tại `docs/database/DEMO_SEED_CREDENTIALS.md` và bộ `6` kiểm thử tự động `DemoSeedDataTests.cs` (vượt mốc `401/401` xUnit Tests PASS).
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-061.md`
+    - `docs/database/DEMO_SEED_CREDENTIALS.md`
+    - `backend/tests/MBHMS.UnitTests/Infrastructure/DemoSeedDataTests.cs`
+  - **Modified:**
+    - `backend/src/MBHMS.Infrastructure/Persistence/Seed/DbInitializer.cs`
+    - `backend/src/MBHMS.WebApi/Program.cs`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`401/401 Passed, 0 Failed, 0 Skipped, Duration: 35s`)**.
+  - Static Secret Scan (`backend/src`, `frontend/src`, `docs/database`): **PASS (`Real secret leak hits: 0`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-061.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 61** và chuyển sang **Ngày 62**: Chuẩn bị cấu hình & thực hiện **Deploy Cloud** (Backend lên Render/Railway + Frontend lên Vercel + Supabase PostgreSQL/Storage, kiểm chứng Public URL & `/api/health`).

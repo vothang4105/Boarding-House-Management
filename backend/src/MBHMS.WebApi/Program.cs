@@ -180,15 +180,26 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
-// 9. Khởi tạo tài khoản Owner mặc định trong môi trường Development (nếu DB sẵn sàng)
-if (app.Environment.IsDevelopment())
+// 9. Khởi tạo tài khoản Owner & dữ liệu mẫu quy mô 64 phòng (khi bật Seed:EnableDemoData=true hoặc --seed-demo)
+var seedDemoFromArgs = args.Any(a => string.Equals(a, "--seed-demo", StringComparison.OrdinalIgnoreCase));
+var seedDemoEnabled = seedDemoFromArgs || app.Configuration.GetValue<bool>("Seed:EnableDemoData");
+
+if (app.Environment.IsDevelopment() || seedDemoEnabled)
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
     var dateTimeProvider = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
     var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbInitializer");
-    await DbInitializer.SeedOwnerAsync(dbContext, passwordHasher, dateTimeProvider, app.Configuration, logger);
+
+    if (seedDemoEnabled)
+    {
+        await DbInitializer.SeedDemoDatasetAsync(dbContext, passwordHasher, dateTimeProvider, app.Configuration, logger);
+    }
+    else
+    {
+        await DbInitializer.SeedOwnerAsync(dbContext, passwordHasher, dateTimeProvider, app.Configuration, logger);
+    }
 }
 
 // 10. Pipeline xử lý HTTP Requests

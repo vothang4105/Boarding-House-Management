@@ -5,7 +5,7 @@
 > **Giai đoạn áp dụng:** Giai đoạn 6 — Tích hợp Toàn diện, Kiểm thử E2E, Bảo mật `BR-14` & Nghiệm thu UAT (Ngày 56 – Ngày 65)  
 > **Baseline mã nguồn:** `v0.5-phase5` (Feature Freeze — `48/48` FRs 100% MVP Complete | `370/370` xUnit Tests PASS | `25/25` Next.js Routes)  
 > **Tài liệu nguồn đối chiếu:** `docs/MBHMS_SRS_v1.0.md` (Mục 3, 4, 5, 7, 9), `docs/requirements/RTM.md`, `docs/requirements/IMPLEMENTATION_NOTES.md`, `docs/04_api_contract.md`, `docs/CR-01_Change_Payment_Gateway_To_SePay.md`  
-> **Phiên bản:** 1.4 (Ngày 60 — `2027-01-18`: Đóng triệt để `DEF-001`..`DEF-003`, xác nhận **`0` Blocker / `0` Critical / `0` Open** | `395/395` xUnit Tests PASS)
+> **Phiên bản:** 1.5 (Ngày 61 — `2027-01-19`: Hoàn tất Bộ Seed Data 64 Phòng / 3 Dãy (`1 Owner`, `2 Manager`, `10 Tenant`) | `401/401` xUnit Tests PASS)
 
 ---
 
@@ -94,14 +94,14 @@ flowchart TD
 
 | Mã AC | Tiêu chí Nghiệm thu Bắt buộc (`MBHMS_SRS_v1.0.md` Mục 9) | Phạm vi Yêu cầu Liên kết | Kịch bản Kiểm thử Ánh xạ | Kiểm thử Tự động Nền tảng | Ngày Nghiệm thu Chính | Trạng thái |
 | :---: | :--- | :--- | :--- | :--- | :---: | :---: |
-| **`AC-01`** | `100%` yêu cầu mức **`M` (`40/40`)** *(+ `8/8` Should-have)* được hiện thực hóa và vượt qua kiểm thử. | `FR-01`–`FR-48`, `BR-01`–`BR-14`, `NOTE-01`–`NOTE-07` | `TC-AUTH-01..12`, `TC-ROOM-01..10`, `TC-CON-01..14`, `TC-ELEC-01..10`, `TC-INV-01..16`, `TC-TKT-01..10`, `TC-RPT-01..07` | `395/395` xUnit Tests (Chương 4) | Ngày 56–60 | 🟡 `395/395` Auto PASS — Chờ UAT |
+| **`AC-01`** | `100%` yêu cầu mức **`M` (`40/40`)** *(+ `8/8` Should-have)* được hiện thực hóa và vượt qua kiểm thử. | `FR-01`–`FR-48`, `BR-01`–`BR-14`, `NOTE-01`–`NOTE-07` | `TC-AUTH-01..12`, `TC-ROOM-01..10`, `TC-CON-01..14`, `TC-ELEC-01..10`, `TC-INV-01..16`, `TC-TKT-01..10`, `TC-RPT-01..07` | `401/401` xUnit Tests (Chương 4) | Ngày 56–61 | 🟡 `401/401` Auto PASS — Chờ Cloud UAT |
 | **`AC-02`** | **Luồng khép kín E2E với SePay (`CR-01`):** Owner đăng nhập $\rightarrow$ tạo 1 dãy $\rightarrow$ tạo 1 phòng $\rightarrow$ lập 1 hợp đồng $\rightarrow$ nhập chỉ số điện $\rightarrow$ sinh & gửi hóa đơn $\rightarrow$ Tenant quét VietQR $\rightarrow$ SePay Webhook tự động gạch nợ `PAID`. | `FR-01`, `FR-02`, `FR-07`, `FR-08`, `FR-12`, `FR-15`, `FR-16`, `FR-21`, `FR-22`, `FR-24`, `FR-25`, `FR-26`, `FR-45`, `CR-01`, `NFR-11` | **`TC-E2E-01`** (Full Golden Path), `TC-E2E-02`..`TC-E2E-05`, `TC-INV-09`..`TC-INV-13` | **`FullSystemEndToEndTests` (`5/5` PASS)**, `Sprint1..3EndToEndLifecycleTests`, `SePayWebhookTests` | **Ngày 57** & Ngày 62–63 | ✅ E2E Auto PASS (Ngày 57) — Chờ Cloud UAT |
 | **`AC-03`** | **Cô lập dữ liệu theo dãy (`BR-14`):** `Manager` phụ trách Dãy A hoàn toàn không thấy và không gọi API truy xuất/sửa dữ liệu Dãy B hoặc Dãy C (`403 Forbidden` / lọc rỗng tầng DB). | `BR-14`, `NFR-05`, `NFR-06`, `FR-01`, `FR-02`, `FR-05`, `FR-32`, `FR-41`, `FR-47` | **`TC-SEC-01`..`TC-SEC-10`** | **`CrossBuildingSecurityAndOfflineAuditTests` (`10/10` PASS)**, `GlobalQueryFilterTests` | **Ngày 58** | ✅ **PASS (`10/10` TC-SEC, `0` rò rỉ dữ liệu — Ngày 58)** |
 | **`AC-04`** | **Vòng đời Sự cố & Thông báo:** `Tenant` gửi ticket kèm ảnh từ di động và nhận In-app + Email tự động khi `Manager`/`Owner` phản hồi hoặc cập nhật trạng thái. | `FR-30`–`FR-37`, `NOTE-05`, `NOTE-06`, `NFR-06`, `NFR-07` | **`TC-TKT-01`..`TC-TKT-09`**, **`TC-E2E-03`** | **`FullSystemEndToEndTests` (`TC-E2E-03` PASS)**, `TicketCreationAndListingTests`, `TicketWorkflowAndRatingTests`, `NotificationInboxTests`, `BroadcastAndEmailTemplatesTests` | **Ngày 57** & Ngày 63 | ✅ E2E Auto PASS (Ngày 57) — Chờ UAT |
 | **`AC-05`** | **Dashboard Thời gian thực (`< 3s`):** Dashboard của `Owner` hiển thị chính xác cả 4 KPI ở `FR-39` bằng dữ liệu thật với thời gian tải `< 3 giây` trên quy mô 64 phòng. | `FR-39`, `FR-40`, `NFR-01`, `NOTE-05` | **`TC-RPT-01`**, **`TC-RPT-02`**, **`TC-NFR-01`**, **`TC-E2E-04`** | **`ScalePerformanceBenchmarkTests` (64 phòng / 768 HĐ `< 3s` PASS)**, `FullSystemEndToEndTests`, `DashboardSummaryTests` | Ngày 57, **Ngày 59**, Ngày 61 | ✅ **Benchmark 64 phòng PASS (Ngày 59)** — Chờ Cloud UAT |
 | **`AC-06`** | **Độ tin cậy Offline-First (`NFR-09`):** Nhập chỉ số điện hoạt động khi tắt mạng, tự đồng bộ chính xác và không nhân bản bản ghi khi bật mạng trở lại (`ClientSyncId`). | `FR-18`, `NFR-09`, `NOTE-05`, `BR-01`, `BR-14` | **`TC-ELEC-04`..`TC-ELEC-07`**, **`TC-E2E-05`**, **`TC-NFR-07`** | **`CrossBuildingSecurityAndOfflineAuditTests` (`4/4` Offline PASS)**, `FullSystemEndToEndTests`, `ElectricitySyncBatchTests` + Frontend `Dexie.js` Audit | **Ngày 58** & Ngày 63 | ✅ **Auto + Frontend Audit PASS (Ngày 58)** — Chờ UAT thực tế |
 | **`AC-07`** | **Chất lượng Phần mềm:** Vận hành ổn định trên Cloud Public URL với **`0` lỗi `Blocker` hoặc `Critical`**. | `NFR-03`, `NFR-08`, `NFR-10`, `NFR-12`, `NFR-13` | `TC-NFR-02`..`TC-NFR-10` + Defect Log Chương 5 | Build `0/0` Backend & Frontend, `TimezoneAndBackupPolicyTests` | Ngày 59–60 & **Ngày 62–65** | ⏳ Lên lịch Ngày 60–65 |
-| **`AC-08`** | **Hoàn chỉnh Hồ sơ Bàn giao:** Đầy đủ tài liệu BA, kiến trúc, mã nguồn, hướng dẫn cài đặt, Seed Data 64 phòng, Test Plan + Biên bản UAT (Mục 7 SRS). | SRS Mục 7.1, 7.2, 7.3 | `TEST_PLAN_AND_CASES.md`, Seed Data (Ngày 61), Biên bản UAT (Ngày 65), `RTM.md` | `verify-scope.ps1`, Phase Review Audits | Ngày 56, 61, **Ngày 65** | 🟡 Đang hoàn thiện |
+| **`AC-08`** | **Hoàn chỉnh Hồ sơ Bàn giao:** Đầy đủ tài liệu BA, kiến trúc, mã nguồn, hướng dẫn cài đặt, Seed Data 64 phòng, Test Plan + Biên bản UAT (Mục 7 SRS). | SRS Mục 7.1, 7.2, 7.3 | `TEST_PLAN_AND_CASES.md`, `DEMO_SEED_CREDENTIALS.md` (Ngày 61), Biên bản UAT (Ngày 65), `RTM.md` | `DemoSeedDataTests` (`6/6` PASS), `verify-scope.ps1`, Phase Review Audits | Ngày 56, **Ngày 61**, Ngày 65 | 🟡 Seed Data & Test Plan PASS — Chờ Biên bản UAT Ngày 65 |
 
 ---
 
@@ -331,7 +331,8 @@ Tại thời điểm mở màn Giai đoạn 6 (Ngày 56), toàn bộ **370 kiể
 | 37 | **Integration E2E (Phase 6)** | `Integration/FullSystemEndToEndTests.cs` | 5 | Xuyên toàn hệ thống 3 Sprint (`TC-E2E-01`..`TC-E2E-05`, `AC-02`, `AC-04`..`AC-06`) — **Ngày 57** |
 | 38 | **Security & Offline (Phase 6)** | `Security/CrossBuildingSecurityAndOfflineAuditTests.cs` | 14 | Ma trận Bảo mật `BR-14` `TC-SEC-01..10` (`AC-03`) & Offline-First `TC-ELEC-06..07` (`AC-06`) — **Ngày 58** |
 | 39 | **Performance & NFR (Phase 6)** | `Performance/ScalePerformanceBenchmarkTests.cs` | 6 | Benchmark 64 phòng / 3 dãy / 768 HĐ (`NFR-01` `< 3s`, `NFR-02` `< 30s`), Brotli/Gzip, Safari/VNĐ/UTC+7 — **Ngày 59** |
-| — | **TỔNG CỘNG** | **39 tệp kiểm thử xUnit** | **395** | **100% PASS tại Ngày 59 (`370` Baseline + `5` E2E + `14` Security/Offline + `6` Performance)** |
+| 40 | **Demo Seed Data (Phase 6)** | `Infrastructure/DemoSeedDataTests.cs` | 6 | Bộ Seed Data SRS Mục 7.2 (`1 Owner`, `2 Manager`, `10 Tenant`, `3 Dãy`, `64 Phòng`, Idempotent) — **Ngày 61** |
+| — | **TỔNG CỘNG** | **40 tệp kiểm thử xUnit** | **401** | **100% PASS tại Ngày 61 (`370` Baseline + `5` E2E + `14` Security/Offline + `6` Performance + `6` Demo Seed)** |
 
 ---
 
