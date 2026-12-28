@@ -44,10 +44,13 @@ function LoginPageContent() {
   const { login, user, isAuthenticated, isLoading } = useAuth();
 
   const [showPassword, setShowPassword] = React.useState(false);
+  const [passwordUnlocked, setPasswordUnlocked] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const passwordInputElRef = React.useRef<HTMLInputElement | null>(null);
 
   const reason = searchParams.get("reason");
   const isIdleTimeout = reason === "idle_timeout";
+  const isLoggedOut = reason === "logged_out";
 
   const {
     register,
@@ -63,15 +66,28 @@ function LoginPageContent() {
     },
   });
 
-  // NOTE-01: Khôi phục email đã ghi nhớ (tuyệt đối không lưu mật khẩu ở trình duyệt)
+  const passwordField = register("password");
+
+  // NOTE-01: Khôi phục email đã ghi nhớ (tuyệt đối không lưu/điền sẵn mật khẩu sau khi đăng xuất)
   React.useEffect(() => {
     if (typeof window === "undefined") return;
+    setValue("password", "");
+    if (passwordInputElRef.current) {
+      passwordInputElRef.current.value = "";
+    }
+
+    if (isLoggedOut) {
+      setValue("email", "");
+      setValue("rememberMe", false);
+      return;
+    }
+
     const savedEmail = window.localStorage.getItem(REMEMBERED_EMAIL_KEY);
     if (savedEmail) {
       setValue("email", savedEmail);
       setValue("rememberMe", true);
     }
-  }, [setValue]);
+  }, [isLoggedOut, setValue]);
 
   // Nếu người dùng đã có phiên hợp lệ -> tự động chuyển hướng vào không gian làm việc
   React.useEffect(() => {
@@ -214,7 +230,7 @@ function LoginPageContent() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" autoComplete="off" noValidate>
               {/* Email */}
               <div className="space-y-1.5">
                 <label
@@ -228,7 +244,7 @@ function LoginPageContent() {
                   <Input
                     id="login-email"
                     type="email"
-                    autoComplete="email"
+                    autoComplete={isLoggedOut ? "off" : "username"}
                     placeholder="lan.owner@mbhms.vn"
                     aria-invalid={Boolean(errors.email)}
                     className="pl-10 h-11 text-sm"
@@ -263,7 +279,11 @@ function LoginPageContent() {
                   <Input
                     id="login-password"
                     type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
+                    autoComplete="new-password"
+                    readOnly={!passwordUnlocked}
+                    onFocus={() => setPasswordUnlocked(true)}
+                    onPointerDown={() => setPasswordUnlocked(true)}
+                    onTouchStart={() => setPasswordUnlocked(true)}
                     placeholder="••••••••"
                     aria-invalid={Boolean(errors.password || serverError)}
                     className={`pl-10 pr-20 h-11 text-sm ${
@@ -271,7 +291,11 @@ function LoginPageContent() {
                         ? "border-destructive bg-red-50/40 focus-visible:ring-destructive"
                         : ""
                     }`}
-                    {...register("password")}
+                    {...passwordField}
+                    ref={(el) => {
+                      passwordField.ref(el);
+                      passwordInputElRef.current = el;
+                    }}
                   />
                   <button
                     type="button"

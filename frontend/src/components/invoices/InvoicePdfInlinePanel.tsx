@@ -4,6 +4,7 @@ import * as React from "react";
 import { Download, ExternalLink, FileText, Loader2, Maximize2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilePreviewModal } from "@/components/common/FilePreviewModal";
+import { PdfInlineViewer } from "@/components/common/PdfInlineViewer";
 import { invoicesApi } from "@/lib/api-client";
 
 interface InvoicePdfInlinePanelProps {
@@ -133,9 +134,11 @@ export function InvoicePdfInlinePanel({
           </Button>
         </div>
       ) : (
-        <iframe
-          src={pdfUrl}
+        <PdfInlineViewer
+          url={pdfUrl}
           title={`Hóa đơn PDF ${invoiceCode}`}
+          fileName={fileName}
+          onDownload={handleDownload}
           className="w-full h-[460px] sm:h-[520px] border-0 bg-white"
         />
       )}

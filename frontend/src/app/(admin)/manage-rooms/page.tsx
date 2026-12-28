@@ -40,7 +40,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { buildingsApi, roomsApi } from "@/lib/api-client";
-import { formatVND } from "@/lib/formatters";
+import { formatVND, formatVNDInput, parseVNDInput } from "@/lib/formatters";
 import type {
   ApiResponse,
   BuildingItem,
@@ -127,6 +127,7 @@ function ManageRoomsContent() {
     handleSubmit,
     reset,
     watch,
+    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<RoomFormValues>({
@@ -145,6 +146,7 @@ function ManageRoomsContent() {
   const watchedRoomType = watch("roomType");
   const watchedBuildingId = watch("buildingId");
   const watchedFloor = watch("floor");
+  const watchedBasePrice = watch("basePrice");
   const computedMaxOccupants = CAPACITY_BY_TYPE[watchedRoomType] ?? 1;
 
   const loadBuildings = React.useCallback(async () => {
@@ -829,11 +831,18 @@ function ManageRoomsContent() {
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-foreground">Giá thuê tháng</label>
                   <Input
-                    type="number"
-                    step="50000"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="2.500.000"
                     className="h-11 tabular-nums"
-                    {...register("basePrice", { valueAsNumber: true })}
+                    value={formatVNDInput(watchedBasePrice)}
+                    onChange={(e) => {
+                      const parsed = parseVNDInput(e.target.value);
+                      setValue("basePrice", Number.isFinite(parsed) ? parsed : 0, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                    }}
                   />
                   {errors.basePrice && (
                     <p className="text-xs text-destructive">{errors.basePrice.message}</p>

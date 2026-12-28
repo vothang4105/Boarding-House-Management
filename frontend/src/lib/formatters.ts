@@ -1,21 +1,58 @@
 import { RoomStatus, InvoiceStatus } from "@/types/domain";
 
 /**
- * NFR-12: Định dạng tiền VNĐ có ký hiệu ₫ chuẩn Việt Nam
+ * Định dạng số nguyên có dấu "." ngăn cách hàng nghìn theo chuẩn Việt Nam (không phụ thuộc locale trình duyệt)
+ * Ví dụ: 2500000 -> "2.500.000"
+ */
+export function formatNumberDot(value: number): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "0";
+  }
+  const isNegative = value < 0;
+  const digits = String(Math.round(Math.abs(value)));
+  const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return isNegative ? `-${formatted}` : formatted;
+}
+
+/**
+ * NFR-12: Định dạng tiền VNĐ có dấu "." ngăn cách 3 chữ số và ký hiệu ₫ chuẩn Việt Nam
  * Ví dụ: 2500000 -> "2.500.000₫"
  */
 export function formatVND(amount: number): string {
-  if (isNaN(amount) || amount === null || amount === undefined) {
+  if (amount === null || amount === undefined || !Number.isFinite(amount)) {
     return "0₫";
   }
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  })
-    .format(amount)
-    .replace(/\s?₫|VND/, "")
-    .trim() + "₫";
+  return `${formatNumberDot(amount)}₫`;
+}
+
+/**
+ * Định dạng giá trị đang nhập trong ô tiền tệ với dấu "." ngăn cách mỗi 3 chữ số
+ * Ví dụ: "2500000" -> "2.500.000"
+ */
+export function formatVNDInput(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return "";
+  const raw =
+    typeof value === "number"
+      ? Number.isFinite(value)
+        ? String(Math.round(Math.abs(value)))
+        : ""
+      : String(value);
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  const normalized = digits.replace(/^0+(?=\d)/, "");
+  return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/**
+ * Chuyển chuỗi tiền có dấu "." ngăn cách thành số nguyên VNĐ
+ * Ví dụ: "2.500.000" -> 2500000
+ */
+export function parseVNDInput(value: string | number | null | undefined): number {
+  if (value === null || value === undefined) return Number.NaN;
+  if (typeof value === "number") return value;
+  const digits = value.replace(/\D/g, "");
+  if (!digits) return Number.NaN;
+  return Number(digits);
 }
 
 /**

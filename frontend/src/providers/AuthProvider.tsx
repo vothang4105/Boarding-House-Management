@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           router.replace("/login");
         } else {
           toast.success("Bạn đã đăng xuất khỏi hệ thống.");
-          router.replace("/login");
+          router.replace("/login?reason=logged_out");
         }
       }
     },
