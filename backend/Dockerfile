@@ -31,13 +31,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 ENV TZ=Asia/Ho_Chi_Minh
-ENV ASPNETCORE_URLS=http://+:8080
 ENV DOTNET_RUNNING_IN_CONTAINER=true
 
 # Sao chép binary artifacts từ Build Stage
 COPY --from=build /app/publish .
 
-# Mở cổng dịch vụ API
+# Program.cs tự động đọc biến PORT động trên Render/Railway hoặc mặc định cổng 8080 cho Docker cục bộ
 EXPOSE 8080
 
 ENTRYPOINT ["dotnet", "MBHMS.WebApi.dll"]

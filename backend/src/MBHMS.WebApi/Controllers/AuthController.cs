@@ -14,11 +14,16 @@ public class AuthController : BaseApiController
 
     private readonly IAuthService _authService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IConfiguration? _configuration;
 
-    public AuthController(IAuthService authService, ICurrentUserService currentUserService)
+    public AuthController(
+        IAuthService authService,
+        ICurrentUserService currentUserService,
+        IConfiguration? configuration = null)
     {
         _authService = authService;
         _currentUserService = currentUserService;
+        _configuration = configuration;
     }
 
     /// <summary>
@@ -145,32 +150,39 @@ public class AuthController : BaseApiController
 
     private void SetRefreshTokenCookie(AuthSessionResult session)
     {
-        var cookieOptions = new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Lax,
-            Path = "/api/auth",
-            IsEssential = true
-        };
-
         // NOTE-01: RememberMe = true -> persistent cookie (14 ngày); false -> Session Cookie (hết hạn khi đóng trình duyệt)
-        if (session.IsPersistent)
-        {
-            cookieOptions.Expires = session.RefreshTokenExpiresAt;
-        }
+        var expiresAt = session.IsPersistent ? session.RefreshTokenExpiresAt : (DateTimeOffset?)null;
+        var cookieOptions = BuildRefreshTokenCookieOptions(expiresAt);
 
         Response.Cookies.Append(RefreshTokenCookieName, session.RawRefreshToken, cookieOptions);
     }
 
     private void ClearRefreshTokenCookie()
     {
-        Response.Cookies.Delete(RefreshTokenCookieName, new CookieOptions
+        Response.Cookies.Delete(RefreshTokenCookieName, BuildRefreshTokenCookieOptions());
+    }
+
+    private CookieOptions BuildRefreshTokenCookieOptions(DateTimeOffset? expiresAt = null)
+    {
+        // Cross-site Cloud HTTPS (Vercel <-> Render/Railway) yêu cầu SameSite=None + Secure=true;
+        // HTTP localhost giữ SameSite=Lax + Secure=false để trình duyệt lưu cookie bình thường.
+        var useCrossSiteCookie = Request.IsHttps
+            || (_configuration?.GetValue<bool>("Auth:CrossSiteCookie") ?? false);
+
+        var cookieOptions = new CookieOptions
         {
             HttpOnly = true,
-            Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Lax,
-            Path = "/api/auth"
-        });
+            Secure = useCrossSiteCookie,
+            SameSite = useCrossSiteCookie ? SameSiteMode.None : SameSiteMode.Lax,
+            Path = "/api/auth",
+            IsEssential = true
+        };
+
+        if (expiresAt.HasValue)
+        {
+            cookieOptions.Expires = expiresAt.Value;
+        }
+
+        return cookieOptions;
     }
 }

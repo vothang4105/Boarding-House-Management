@@ -2895,3 +2895,49 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-061.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
 - **Next Steps / Carry-over:**
   - Sẵn sàng commit **Ngày 61** và chuyển sang **Ngày 62**: Chuẩn bị cấu hình & thực hiện **Deploy Cloud** (Backend lên Render/Railway + Frontend lên Vercel + Supabase PostgreSQL/Storage, kiểm chứng Public URL & `/api/health`).
+
+
+
+---
+
+## [DAY-062] - 2027-01-20
+- **Plan Reference:** `docs/planning/daily-plans/DAY-062.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Chuẩn hóa toàn diện hạ tầng **Deploy Cloud Free Tier** (Backend `.NET 10 Docker` trên **Render/Railway**, Frontend `Next.js 16` trên **Vercel**, Database & Storage trên **Supabase Cloud**):
+    - **`backend/src/MBHMS.WebApi/Program.cs`:** Bổ sung tự động đọc cổng động `PORT` (tương thích Render `10000` & Railway, vẫn giữ mặc định `8080` trong container Docker local), cấu hình `ForwardedHeadersOptions` (`XForwardedFor | XForwardedProto`, xóa `KnownIPNetworks`/`KnownProxies`) + `app.UseForwardedHeaders()` đầu pipeline để nhận đúng HTTPS & IP thật sau Reverse Proxy, hỗ trợ `Database:AutoMigrate=true` (tự chạy EF Core migrations trên PostgreSQL) và `Swagger:Enabled=true` cho môi trường Demo Public.
+    - **`backend/src/MBHMS.WebApi/Controllers/AuthController.cs`:** Bổ sung `BuildRefreshTokenCookieOptions` tự động dùng `SameSite=None; Secure=true; HttpOnly` cho Refresh Token Cookie khi chạy trên Cloud HTTPS cross-site (`Vercel` <-> `Render/Railway`) hoặc bật `Auth:CrossSiteCookie=true`, đồng thời giữ `SameSite=Lax; Secure=false` cho HTTP local (áp dụng đồng bộ cho cả `SetRefreshTokenCookie` và `ClearRefreshTokenCookie`).
+    - **`backend/Dockerfile`:** Gỡ khóa cứng `ENV ASPNETCORE_URLS=http://+:8080` để ưu tiên biến `PORT` động của Render/Railway (còn `docker-compose.yml` giữ tường minh `8080`).
+  - Ban hành đầy đủ bộ Manifest, Template, Script Smoke-Test và Tài liệu Triển khai:
+    - `render.yaml` (Render Blueprint Docker chuẩn, `healthCheckPath: /api/health`, `region: singapore`, `sync: false` cho toàn bộ khóa bí mật).
+    - `frontend/.env.example` và đồng bộ `.env.example` gốc khớp 100% các khóa cấu hình thực tế của Backend/Frontend.
+    - `scripts/smoke-test-cloud.ps1` (kiểm tra tự động 6 hạng mục Public URL: `/api/health` UTC+7, CORS Preflight, Auth Login + Cross-Site Cookie, Dashboard 64 phòng, SePay Webhook 401 guard, Frontend routes `/`, `/login`).
+    - `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md` hướng dẫn từng bước Supabase -> Render/Railway -> Vercel -> SePay/Resend kèm bảng biến môi trường & bảng kiểm nghiệm Public URL.
+  - Viết bộ kiểm thử tự động `CloudDeploymentReadinessTests.cs` (`6/6` PASS), nâng tổng kiểm thử lên **`407/407` xUnit Tests PASS** (`41` tệp).
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-062.md`
+    - `render.yaml`
+    - `frontend/.env.example`
+    - `scripts/smoke-test-cloud.ps1`
+    - `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md`
+    - `backend/tests/MBHMS.UnitTests/Infrastructure/CloudDeploymentReadinessTests.cs`
+  - **Modified:**
+    - `backend/src/MBHMS.WebApi/Program.cs`
+    - `backend/src/MBHMS.WebApi/Controllers/AuthController.cs`
+    - `backend/Dockerfile`
+    - `.env.example`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`407/407 Passed, 0 Failed, 0 Skipped, Duration: 32s`)**.
+  - `npm --prefix frontend run build`: **PASS (`✓ Compiled successfully in 15.7s`, `25/25` static pages, `0 Errors`)**.
+  - PowerShell AST Parse (`scripts/smoke-test-cloud.ps1`): **PASS (`0 syntax errors`)**.
+  - Static Secret Leak Scan (`render.yaml`, `.env.example`, `frontend/.env.example`, `backend/Dockerfile`, `scripts/smoke-test-cloud.ps1`, `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md`, `backend/src`, `frontend/src`): **PASS (`Real secret leak hits: 0`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-062.md`: xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps / Carry-over:**
+  - Người dùng thực hiện deploy lên Render/Railway + Vercel + Supabase theo `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md` và chạy `scripts/smoke-test-cloud.ps1` kiểm chứng Public URL thực tế.
+  - Sẵn sàng commit **Ngày 62** và chuyển sang **Ngày 63**: Tổ chức phiên **UAT giả lập vai chị Lan** thao tác toàn bộ hệ thống.
