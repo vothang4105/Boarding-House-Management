@@ -5,7 +5,7 @@
 > **Giai đoạn áp dụng:** Giai đoạn 6 — Tích hợp Toàn diện, Kiểm thử E2E, Bảo mật `BR-14` & Nghiệm thu UAT (Ngày 56 – Ngày 65)  
 > **Baseline mã nguồn:** `v0.5-phase5` (Feature Freeze — `48/48` FRs 100% MVP Complete | `370/370` xUnit Tests PASS | `25/25` Next.js Routes)  
 > **Tài liệu nguồn đối chiếu:** `docs/MBHMS_SRS_v1.0.md` (Mục 3, 4, 5, 7, 9), `docs/requirements/RTM.md`, `docs/requirements/IMPLEMENTATION_NOTES.md`, `docs/04_api_contract.md`, `docs/CR-01_Change_Payment_Gateway_To_SePay.md`  
-> **Phiên bản:** 1.8 (Ngày 64 — `2027-01-22`: Hoàn tất Tinh chỉnh Giao diện/Văn bản theo UAT (`UAT-01`..`UAT-06` `VERIFIED`) | `104/104` TC (`100%`) PASS | `0` Open Defects)
+> **Phiên bản:** 2.0 — Final Phase 6 Sign-Off (Ngày 65 — `2027-01-23`: Nghiệm thu Toàn bộ Giai đoạn 6 `v0.6-phase6` | `8/8` AC PASS | `104/104` TC PASS | `407/407` xUnit PASS | `13/13` Live Cloud UAT PASS)
 
 ---
 
@@ -60,11 +60,11 @@ flowchart TD
 ### 1.4. Tiêu chí Đầu vào (Entry Criteria) & Đầu ra (Exit Criteria)
 | Tiêu chí Đầu vào (Entry — Đạt tại `v0.5-phase5`) | Tiêu chí Đầu ra (Exit — Bắt buộc cho `v0.6-phase6`) |
 | :--- | :--- |
-| ✅ Feature Freeze hoàn tất (`48/48` FRs MVP). | ⬜ `100%` kịch bản nhóm `AC-01`..`AC-08` & toàn bộ `40/40` Must-have **PASS**. |
-| ✅ `dotnet build` (`0 Warnings, 0 Errors`). | ⬜ `100%` kiểm thử tự động xUnit (Baseline + E2E/Security bổ sung) **PASS**. |
-| ✅ `dotnet test` (`370/370` PASS). | ⬜ **`0` lỗi Blocker**, **`0` lỗi Critical**, `0` lỗi rò rỉ dữ liệu `BR-14`. |
-| ✅ `npm --prefix frontend run build` (`0 Errors`). | ⬜ Seed Data quy mô thực tế (1 Owner, 2 Manager, 10 Tenant, 64 phòng, 3 dãy) vận hành ổn định trên Cloud Public URL. |
-| ✅ Môi trường kiểm thử cục bộ & tài khoản tích hợp (Supabase, Resend, SePay Test) sẵn sàng. | ⬜ Hoàn tất phiên UAT giả lập vai chị Lan & ký biên bản nghiệm thu MVP (Ngày 65). |
+| ✅ Feature Freeze hoàn tất (`48/48` FRs MVP). | ✅ `100%` kịch bản nhóm `AC-01`..`AC-08` & toàn bộ `40/40` Must-have **PASS**. |
+| ✅ `dotnet build` (`0 Warnings, 0 Errors`). | ✅ `100%` kiểm thử tự động xUnit (`407/407` Tests) **PASS**. |
+| ✅ `dotnet test` (`370/370` PASS). | ✅ **`0` lỗi Blocker**, **`0` lỗi Critical**, `0` lỗi rò rỉ dữ liệu `BR-14`. |
+| ✅ `npm --prefix frontend run build` (`0 Errors`). | ✅ Seed Data quy mô thực tế (1 Owner, 2 Manager, 10 Tenant, 64 phòng, 3 dãy) vận hành ổn định trên Cloud Public URL (`13/13` PASS). |
+| ✅ Môi trường kiểm thử cục bộ & tài khoản tích hợp (Supabase, Resend, SePay Test) sẵn sàng. | ✅ Hoàn tất phiên UAT giả lập vai chị Lan & ban hành Biên bản Nghiệm thu MVP (`MVP_ACCEPTANCE_REPORT_PHASE6.md` — Ngày 65). |
 
 ### 1.5. Phân loại Mức độ Lỗi (Defect Severity & Priority)
 | Mức độ (`Severity`) | Định nghĩa | Quy tắc Xử lý (`SLA`) |
@@ -101,7 +101,7 @@ flowchart TD
 | **`AC-05`** | **Dashboard Thời gian thực (`< 3s`):** Dashboard của `Owner` hiển thị chính xác cả 4 KPI ở `FR-39` bằng dữ liệu thật với thời gian tải `< 3 giây` trên quy mô 64 phòng. | `FR-39`, `FR-40`, `NFR-01`, `NOTE-05` | **`TC-RPT-01`**, **`TC-RPT-02`**, **`TC-NFR-01`**, **`TC-E2E-04`** | **`ScalePerformanceBenchmarkTests`** + Live Cloud `539ms < 3000ms` (64 phòng / 3 dãy) | Ngày 57, 59 & **Ngày 63** | ✅ **PASS (Live Cloud `539ms < 3s` — Ngày 63)** |
 | **`AC-06`** | **Độ tin cậy Offline-First (`NFR-09`):** Nhập chỉ số điện hoạt động khi tắt mạng, tự đồng bộ chính xác và không nhân bản bản ghi khi bật mạng trở lại (`ClientSyncId`). | `FR-18`, `NFR-09`, `NOTE-05`, `BR-01`, `BR-14` | **`TC-ELEC-04`..`TC-ELEC-07`**, **`TC-E2E-05`**, **`TC-NFR-07`** | **`CrossBuildingSecurityAndOfflineAuditTests` (`4/4` Offline PASS)**, `FullSystemEndToEndTests`, Frontend `Dexie.js` Audit | **Ngày 58** & **Ngày 63** | ✅ **PASS (Auto + Frontend Audit + Cloud `/electricity`)** |
 | **`AC-07`** | **Chất lượng Phần mềm:** Vận hành ổn định trên Cloud Public URL với **`0` lỗi `Blocker` hoặc `Critical`**. | `NFR-03`, `NFR-08`, `NFR-10`, `NFR-12`, `NFR-13` | `TC-NFR-02`..`TC-NFR-10` + Defect Log Chương 5 | Build `0/0`, `smoke-test-cloud.ps1` (`6/6`), `uat-cloud-walkthrough.ps1` (`13/13`), `UAT-01..06` `VERIFIED` | Ngày 59–60 & **Ngày 62–64** | ✅ **PASS (`0` Blocker, `0` Critical, `0` Open Defects — Ngày 64)** |
-| **`AC-08`** | **Hoàn chỉnh Hồ sơ Bàn giao:** Đầy đủ tài liệu BA, kiến trúc, mã nguồn, hướng dẫn cài đặt, Seed Data 64 phòng, Test Plan + Biên bản UAT (Mục 7 SRS). | SRS Mục 7.1, 7.2, 7.3 | `TEST_PLAN_AND_CASES.md`, `DEMO_SEED_CREDENTIALS.md`, `UAT_SESSION_REPORT_DAY63.md`, Biên bản MVP (Ngày 65) | `DemoSeedDataTests` (`6/6`), `CloudDeploymentReadinessTests` (`6/6`), `verify-scope.ps1` | Ngày 56, 61, 63–64, **65** | 🟡 Sẵn sàng 100% lập Biên bản Nghiệm thu MVP & Merge `v0.6-phase6` (Ngày 65) |
+| **`AC-08`** | **Hoàn chỉnh Hồ sơ Bàn giao:** Đầy đủ tài liệu BA, kiến trúc, mã nguồn, hướng dẫn cài đặt, Seed Data 64 phòng, Test Plan + Biên bản UAT (Mục 7 SRS). | SRS Mục 7.1, 7.2, 7.3 | `TEST_PLAN_AND_CASES.md`, `DEMO_SEED_CREDENTIALS.md`, `UAT_SESSION_REPORT_DAY63.md`, `MVP_ACCEPTANCE_REPORT_PHASE6.md` | `DemoSeedDataTests` (`6/6`), `CloudDeploymentReadinessTests` (`6/6`), `verify-scope.ps1` | Ngày 56, 61, 63–64, **65** | ✅ **PASS (Biên bản Nghiệm thu MVP `v0.6-phase6` hoàn tất — Ngày 65)** |
 
 ---
 

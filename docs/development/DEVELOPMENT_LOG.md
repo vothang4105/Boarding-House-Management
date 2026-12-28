@@ -3018,3 +3018,52 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-064.md`: xác nhận ngay sau bước ghi nhật ký.
 - **Next Steps / Carry-over:**
   - Sẵn sàng commit & push **Ngày 64** (để Vercel tự cập nhật bản polish lên Public URL) và chuyển sang **Ngày 65**: Hoàn tất **Biên bản Nghiệm thu Sản phẩm MVP**, tổng duyệt 4 trụ cột Giai đoạn 6 và release **`v0.6-phase6`** lên nhánh `main`.
+
+
+
+---
+
+## [DAY-065] - 2027-01-23: Hoàn tất Biên bản Nghiệm thu Sản phẩm MVP & Tổng duyệt Kết thúc Giai đoạn 6 (`v0.6-phase6`)
+- **Plan Reference:** `docs/planning/daily-plans/DAY-065.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat` *(sẵn sàng duyệt merge `develop -> main` & gắn tag `v0.6-phase6`)*
+- **Summary:**
+  - Hoàn tất **Tổng duyệt 4 Trụ cột Cuối Giai đoạn 6 (`AGENTS.md` Quy tắc #6)** và ban hành **Biên bản Nghiệm thu Sản phẩm MVP (`docs/testing/MVP_ACCEPTANCE_REPORT_PHASE6.md`)** xác nhận **`8/8` Tiêu chí Nghiệm thu (`AC-01`–`AC-08`)** & **`104/104` Kịch bản Kiểm thử (`100%` PASS)** với **`0` Blocker, `0` Critical**.
+  - Kiểm chứng trực tiếp lại toàn bộ 4 vai trò trên Cloud Public URL (`https://boarding-house-management-xi.vercel.app` & `https://mbhms-api.onrender.com`) sau bản polish Ngày 64 (`2158ec5`): `uat-cloud-walkthrough.ps1` đạt **`13/13` PASS**; xác minh trực quan trên Vercel `/rooms` (bộ lọc + `A108`/`B201`/`C204`) và `/dashboard` (dropdown `Tháng 12/2026` + Sidebar `Đăng xuất` hiện trọn vẹn trong `800px`) đạt PASS; ghi nhận minh bạch lưu ý `S4 — Minor` (Chrome desktop password manager autofill trên `/login` khi đã lưu mật khẩu) sang đợt Buffer Ngày 71–74.
+  - Đồng bộ hoàn chỉnh `TEST_PLAN_AND_CASES.md` (`v2.0 — Final Phase 6 Sign-Off`), `docs/PROJECT_STATE.md`, `README.md` và Mục 14 `docs/requirements/RTM.md` lên mốc **`v0.6-phase6`**.
+
+### Bảng Tổng Kết Giai Đoạn 6 — Tích hợp, E2E, Bảo mật `BR-14`, Cloud Deploy & UAT (Ngày 56 – Ngày 65 | Tag: `v0.6-phase6`)
+
+| Ngày | Nội dung Hoàn thành | Yêu cầu / Tiêu chí Chính | Số Tests xUnit |
+| :---: | :--- | :--- | :---: |
+| **DAY-056** | Kế hoạch & Bộ 104 Kịch bản Kiểm thử toàn hệ thống (`TEST_PLAN_AND_CASES.md`) | `AC-01`–`AC-08`, `48/48` FRs | `370/370` |
+| **DAY-057** | End-to-End Testing xuyên 3 Sprint & SePay VietQR/Webhook (`FullSystemEndToEndTests`) | `AC-02`, `AC-04`, `AC-05`, `AC-06` | `375/375` |
+| **DAY-058** | Kiểm thử Bảo mật chéo dãy `BR-14` (`10/10`) & Offline-First `NFR-09` (`4/4`) | `AC-03`, `AC-06`, `BR-14`, `NFR-05` | `389/389` |
+| **DAY-059** | Tương thích Trình duyệt, Responsive `360px` & Benchmark 64 phòng / 768 HĐ | `NFR-01` `< 3s`, `NFR-02` `< 30s`, `NFR-08` | `395/395` |
+| **DAY-060** | Xử lý triệt để toàn bộ lỗi tồn đọng (`DEF-001`..`DEF-003`) & Zero-Bug Gate | `0` Blocker, `0` Critical, `0` Open | `395/395` |
+| **DAY-061** | Bộ dữ liệu mẫu Idempotent 64 phòng / 3 dãy (`1` Owner, `2` Manager, `10` Tenant) | SRS Mục 7.2, `AC-08` | `401/401` |
+| **DAY-062** | Chuẩn hóa & Deploy thực tế Render + Vercel + Supabase + Smoke-Test (`6/6`) + Vá `DEF-004`..`DEF-008` | `NFR-03`, `NFR-13`, `AC-07` | `407/407` |
+| **DAY-063** | Phiên UAT giả lập vai chị Lan (4 vai trò trên Cloud thật, `13/13` PASS, Mobile `390×844`) | `AC-01`–`AC-08`, `UAT_SESSION_REPORT_DAY63.md` | `407/407` |
+| **DAY-064** | Tinh chỉnh 6 mục UI/Copy/UX (`UAT-01`..`UAT-06`) & Chốt `104/104` TC (`100%`) | `NFR-08`, `NFR-12`, Clean UI Copy | `407/407` |
+| **DAY-065** | Tổng duyệt 4 trụ cột & Biên bản Nghiệm thu Sản phẩm MVP (`v0.6-phase6`) | `8/8` AC PASS, `MVP_ACCEPTANCE_REPORT_PHASE6.md` | **`407/407`** |
+
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-065.md`
+    - `docs/testing/MVP_ACCEPTANCE_REPORT_PHASE6.md`
+  - **Modified:**
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/PROJECT_STATE.md`
+    - `README.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results (Phase 6 Comprehensive Review):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - Automated xUnit Suite (`dotnet test ... --no-build`): **PASS (`407/407 Passed, 0 Failed, 0 Skipped, Duration: 28s`)**.
+  - Frontend TypeScript (`tsc --noEmit`): **PASS (`0` errors)**.
+  - Frontend Production Build (`npm --prefix frontend run build` — Turbopack): **PASS (`25/25` static pages, `0` Errors)**.
+  - Live Cloud UAT 4 Roles (`scripts/uat-cloud-walkthrough.ps1`): **PASS (`13/13` PASS — Dashboard `1760ms < 3s`, `BR-14` `7/7` `403`, Tenant IDOR `403`, PDF `%PDF-`, 3 Excel `.xlsx` `PK`)**.
+  - Static Secret Leak Scan (full repository excluding build artifacts): **PASS (`Real secret leak hits: 0`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-065.md`: xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 65**, merge `test/phase6-integration-uat -> develop -> main`, gắn tag **`v0.6-phase6`** và push lên `origin/main` theo `AGENTS.md` Quy tắc #6, sau đó bước sang **Giai đoạn 7 (Ngày 66–70: Đóng gói, README có hình minh họa, Swagger/Postman Collection, Video Demo, Slide & Bàn giao `v1.0-release`)**.
