@@ -14,11 +14,11 @@ interface RoleGuardProps {
 
 export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading, isLoggingOut } = useAuth();
   const redirectedRef = React.useRef(false);
 
   React.useEffect(() => {
-    if (isLoading || redirectedRef.current) return;
+    if (isLoading || isLoggingOut || redirectedRef.current) return;
 
     if (!isAuthenticated || !user) {
       redirectedRef.current = true;
@@ -31,7 +31,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
       toast.error("Bạn không có quyền truy cập khu vực này.");
       router.replace(user.role === "TENANT" ? "/portal" : "/dashboard");
     }
-  }, [allowedRoles, isAuthenticated, isLoading, router, user]);
+  }, [allowedRoles, isAuthenticated, isLoading, isLoggingOut, router, user]);
 
   if (isLoading) {
     return (

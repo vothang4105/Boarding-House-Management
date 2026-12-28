@@ -5,7 +5,7 @@
 > **Giai đoạn áp dụng:** Giai đoạn 6 — Tích hợp Toàn diện, Kiểm thử E2E, Bảo mật `BR-14` & Nghiệm thu UAT (Ngày 56 – Ngày 65)  
 > **Baseline mã nguồn:** `v0.5-phase5` (Feature Freeze — `48/48` FRs 100% MVP Complete | `370/370` xUnit Tests PASS | `25/25` Next.js Routes)  
 > **Tài liệu nguồn đối chiếu:** `docs/MBHMS_SRS_v1.0.md` (Mục 3, 4, 5, 7, 9), `docs/requirements/RTM.md`, `docs/requirements/IMPLEMENTATION_NOTES.md`, `docs/04_api_contract.md`, `docs/CR-01_Change_Payment_Gateway_To_SePay.md`  
-> **Phiên bản:** 1.7 (Ngày 63 — `2027-01-21`: Hoàn tất Phiên UAT Giả lập Vai Chị Lan trên Cloud Public URL | `13/13` Cloud UAT PASS | `407/407` xUnit Tests PASS)
+> **Phiên bản:** 1.8 (Ngày 64 — `2027-01-22`: Hoàn tất Tinh chỉnh Giao diện/Văn bản theo UAT (`UAT-01`..`UAT-06` `VERIFIED`) | `104/104` TC (`100%`) PASS | `0` Open Defects)
 
 ---
 
@@ -100,8 +100,8 @@ flowchart TD
 | **`AC-04`** | **Vòng đời Sự cố & Thông báo:** `Tenant` gửi ticket kèm ảnh từ di động và nhận In-app + Email tự động khi `Manager`/`Owner` phản hồi hoặc cập nhật trạng thái. | `FR-30`–`FR-37`, `NOTE-05`, `NOTE-06`, `NFR-06`, `NFR-07` | **`TC-TKT-01`..`TC-TKT-09`**, **`TC-E2E-03`** | **`FullSystemEndToEndTests` (`TC-E2E-03` PASS)**, Live Cloud UAT `/tickets` & `/my-tickets` | **Ngày 57** & **Ngày 63** | ✅ **PASS (E2E Auto + Live Cloud UAT — Ngày 63)** |
 | **`AC-05`** | **Dashboard Thời gian thực (`< 3s`):** Dashboard của `Owner` hiển thị chính xác cả 4 KPI ở `FR-39` bằng dữ liệu thật với thời gian tải `< 3 giây` trên quy mô 64 phòng. | `FR-39`, `FR-40`, `NFR-01`, `NOTE-05` | **`TC-RPT-01`**, **`TC-RPT-02`**, **`TC-NFR-01`**, **`TC-E2E-04`** | **`ScalePerformanceBenchmarkTests`** + Live Cloud `539ms < 3000ms` (64 phòng / 3 dãy) | Ngày 57, 59 & **Ngày 63** | ✅ **PASS (Live Cloud `539ms < 3s` — Ngày 63)** |
 | **`AC-06`** | **Độ tin cậy Offline-First (`NFR-09`):** Nhập chỉ số điện hoạt động khi tắt mạng, tự đồng bộ chính xác và không nhân bản bản ghi khi bật mạng trở lại (`ClientSyncId`). | `FR-18`, `NFR-09`, `NOTE-05`, `BR-01`, `BR-14` | **`TC-ELEC-04`..`TC-ELEC-07`**, **`TC-E2E-05`**, **`TC-NFR-07`** | **`CrossBuildingSecurityAndOfflineAuditTests` (`4/4` Offline PASS)**, `FullSystemEndToEndTests`, Frontend `Dexie.js` Audit | **Ngày 58** & **Ngày 63** | ✅ **PASS (Auto + Frontend Audit + Cloud `/electricity`)** |
-| **`AC-07`** | **Chất lượng Phần mềm:** Vận hành ổn định trên Cloud Public URL với **`0` lỗi `Blocker` hoặc `Critical`**. | `NFR-03`, `NFR-08`, `NFR-10`, `NFR-12`, `NFR-13` | `TC-NFR-02`..`TC-NFR-10` + Defect Log Chương 5 | Build `0/0`, `smoke-test-cloud.ps1` (`6/6`), `uat-cloud-walkthrough.ps1` (`13/13`), `0` Console/5xx errors | Ngày 59–60 & **Ngày 62–63** | ✅ **PASS (`0` Blocker/Critical trên Cloud — Polish `UAT-01..06` Ngày 64)** |
-| **`AC-08`** | **Hoàn chỉnh Hồ sơ Bàn giao:** Đầy đủ tài liệu BA, kiến trúc, mã nguồn, hướng dẫn cài đặt, Seed Data 64 phòng, Test Plan + Biên bản UAT (Mục 7 SRS). | SRS Mục 7.1, 7.2, 7.3 | `TEST_PLAN_AND_CASES.md`, `DEMO_SEED_CREDENTIALS.md`, `UAT_SESSION_REPORT_DAY63.md`, Biên bản MVP (Ngày 65) | `DemoSeedDataTests` (`6/6`), `CloudDeploymentReadinessTests` (`6/6`), `verify-scope.ps1` | Ngày 56, 61, **63**, 65 | 🟡 UAT Report Ngày 63 xong — Chờ Polish Ngày 64 & Biên bản Ngày 65 |
+| **`AC-07`** | **Chất lượng Phần mềm:** Vận hành ổn định trên Cloud Public URL với **`0` lỗi `Blocker` hoặc `Critical`**. | `NFR-03`, `NFR-08`, `NFR-10`, `NFR-12`, `NFR-13` | `TC-NFR-02`..`TC-NFR-10` + Defect Log Chương 5 | Build `0/0`, `smoke-test-cloud.ps1` (`6/6`), `uat-cloud-walkthrough.ps1` (`13/13`), `UAT-01..06` `VERIFIED` | Ngày 59–60 & **Ngày 62–64** | ✅ **PASS (`0` Blocker, `0` Critical, `0` Open Defects — Ngày 64)** |
+| **`AC-08`** | **Hoàn chỉnh Hồ sơ Bàn giao:** Đầy đủ tài liệu BA, kiến trúc, mã nguồn, hướng dẫn cài đặt, Seed Data 64 phòng, Test Plan + Biên bản UAT (Mục 7 SRS). | SRS Mục 7.1, 7.2, 7.3 | `TEST_PLAN_AND_CASES.md`, `DEMO_SEED_CREDENTIALS.md`, `UAT_SESSION_REPORT_DAY63.md`, Biên bản MVP (Ngày 65) | `DemoSeedDataTests` (`6/6`), `CloudDeploymentReadinessTests` (`6/6`), `verify-scope.ps1` | Ngày 56, 61, 63–64, **65** | 🟡 Sẵn sàng 100% lập Biên bản Nghiệm thu MVP & Merge `v0.6-phase6` (Ngày 65) |
 
 ---
 
@@ -353,24 +353,25 @@ Tại thời điểm mở màn Giai đoạn 6 (Ngày 56), toàn bộ **370 kiể
 | **`DEF-006`** | Ngày 62 *(Mobile UAT)* | `TC-NFR-08` | **`S4 — Minor`** | Các ô nhập giá tiền hiển thị số liền không có dấu `.` ngăn cách mỗi 3 chữ số (`2500000` thay vì `2.500.000`). | Dùng `<Input type="number">` thô và `Intl.NumberFormat` phụ thuộc locale máy. | ✅ **`VERIFIED`** *(Ngày 62)* | Commit `639dbcb` (`formatNumberDot` / `formatVNDInput`) |
 | **`DEF-007`** | Ngày 62 *(Mobile UAT)* | `TC-CON-05`, `TC-INV-16` | **`S3 — Major`** | Không xem được tệp Hợp đồng PDF khi kiểm thử trên điện thoại (Android Chrome / iOS Safari). | Trình duyệt di động không hỗ trợ hiển thị PDF inline bên trong thẻ `<iframe>` thô. | ✅ **`VERIFIED`** *(Ngày 62)* | Commit `639dbcb` (`PdfInlineViewer.tsx` + Google Docs Viewer trên mobile) |
 | **`DEF-008`** | Ngày 62 *(Mobile UAT)* | `TC-AUTH-03` | **`S3 — Major`** | Sau khi đăng xuất trên điện thoại, khung đăng nhập tự động có sẵn mật khẩu từ trình quản lý mật khẩu trình duyệt. | `autoComplete="current-password"` kết hợp email khôi phục kích hoạt autofill trên mobile. | ✅ **`VERIFIED`** *(Ngày 62)* | Commit `639dbcb` (`autoComplete="new-password"` + `readOnly` khóa tới khi chạm) |
-| **`UAT-01`** | Ngày 63 *(Cloud UAT)* | `TC-AUTH-03` | **`S3 — Major`** | Khi bấm **Đăng xuất** trên trình duyệt desktop, `ProtectedRoute` redirect `/login` song song làm mất `?reason=logged_out` nên form vẫn giữ email/password autofill. | Race condition giữa `AuthProvider.logout` và `ProtectedRoute` khi `user` chuyển về `null`. | 🟡 **`OPEN`** *(Lên lịch Ngày 64)* | Chờ xử lý Ngày 64 |
-| **`UAT-02`..`UAT-06`** | Ngày 63 *(Cloud UAT)* | `TC-NFR-05`, `TC-NFR-08` | **`S4 — Minor`** | 5 điểm tinh chỉnh nhỏ UI/copy phát hiện trong phiên UAT: cắt số KPI `/my-invoices` ở `1280px`, đồng bộ thẻ `/` vs `/rooms`, bộ chọn tháng tiếng Việt `/dashboard` + chiều cao Sidebar, nút `6/12 tháng` Dialog Gia hạn, wrap nhãn VietQR & badge mobile `/portal`. | Tinh chỉnh CSS/layout chi tiết (`whitespace-nowrap`, font size, dropdown tháng tiếng Việt). | 🟡 **`OPEN`** *(Lên lịch Ngày 64)* | Chi tiết tại `UAT_SESSION_REPORT_DAY63.md` Mục 4 |
+| **`UAT-01`** | Ngày 63 *(Cloud UAT)* | `TC-AUTH-03` | **`S3 — Major`** | Khi bấm **Đăng xuất** trên trình duyệt desktop, `ProtectedRoute` redirect `/login` song song làm mất `?reason=logged_out` nên form vẫn giữ email/password autofill. | Race condition giữa `AuthProvider.logout` và `RoleGuard` khi `user` chuyển về `null`. | ✅ **`VERIFIED`** *(Ngày 64)* | `AuthProvider.tsx` (`isLoggingOut` + `sessionStorage`) + `RoleGuard.tsx` + `login/page.tsx` |
+| **`UAT-02`..`UAT-06`** | Ngày 63 *(Cloud UAT)* | `TC-NFR-05`, `TC-NFR-08` | **`S4 — Minor`** | 5 điểm tinh chỉnh nhỏ UI/copy phát hiện trong phiên UAT: cắt số KPI `/my-invoices` ở `1280px`, đồng bộ thẻ `/` vs `/rooms`, bộ chọn tháng tiếng Việt `/dashboard` + chiều cao Sidebar, nút `6/12 tháng` Dialog Gia hạn, wrap nhãn VietQR & badge mobile `/portal`. | Tinh chỉnh CSS/layout chi tiết (`whitespace-nowrap`, font size, dropdown tháng tiếng Việt). | ✅ **`VERIFIED`** *(Ngày 64)* | `my-invoices`, `page.tsx`, `rooms`, `dashboard`, `Sidebar`, `contracts`, `InvoiceQrPaymentModal`, `portal` |
+| *—* | *Ngày 64* | *UAT Polish Gate* | *—* | **Tổng kết Defect Gate Ngày 64:** **`0` Blocker (`S1`), `0` Critical (`S2`), `0` Major Open (`S3`), `0` Minor Open (`S4`)** — sẵn sàng lập Biên bản Nghiệm thu MVP (`v0.6-phase6`, Ngày 65). | *—* | ✅ **`PASSED`** | `407/407` xUnit + `13/13` Cloud UAT + `25/25` Next.js Build |
 
 ### 5.2. Bảng Tổng hợp Tiến độ Thực thi 104 Kịch bản Kiểm thử
 
 | Nhóm Kịch bản | Tổng số TC | Đã PASS | Đang FAIL | Chưa chạy | Tỷ lệ PASS | Mốc Hoàn thành Dự kiến |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **A. Auth & Users (`TC-AUTH-*`)** | 12 | **11** | 0 | 1 | **91.7%** | Cloud UAT PASS Ngày 63 (`UAT-01` Logout polish Ngày 64) |
-| **B. Nhà, Phòng & Grid (`TC-ROOM-*`)** | 10 | **10** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63** |
-| **C. Khách thuê & Hợp đồng (`TC-CON-*`)** | 14 | **14** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63** |
+| **A. Auth & Users (`TC-AUTH-*`)** | 12 | **12** | 0 | 0 | **100%** | ✅ **Hoàn tất Ngày 63–64 (`UAT-01` VERIFIED)** |
+| **B. Nhà, Phòng & Grid (`TC-ROOM-*`)** | 10 | **10** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63–64 (`UAT-03` VERIFIED)** |
+| **C. Khách thuê & Hợp đồng (`TC-CON-*`)** | 14 | **14** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63–64 (`UAT-05` VERIFIED)** |
 | **D. Điện Nước & Offline (`TC-ELEC-*`)** | 10 | **10** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63** |
-| **E. Hóa đơn & SePay (`TC-INV-*`)** | 16 | **16** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63** |
+| **E. Hóa đơn & SePay (`TC-INV-*`)** | 16 | **16** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63–64 (`UAT-02`/`06` VERIFIED)** |
 | **F. Sự cố & Thông báo (`TC-TKT-*`)** | 10 | **10** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63** |
-| **G. Dashboard & Báo cáo (`TC-RPT-*`)** | 7 | **7** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63** |
+| **G. Dashboard & Báo cáo (`TC-RPT-*`)** | 7 | **7** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63–64 (`UAT-04` VERIFIED)** |
 | **H. Xuyên chuỗi E2E (`TC-E2E-*`)** | 5 | **5** | 0 | 0 | **100%** | ✅ **Hoàn tất Ngày 57** |
 | **I. Bảo mật `BR-14` (`TC-SEC-*`)** | 10 | **10** | 0 | 0 | **100%** | ✅ **Hoàn tất Ngày 58 & Xác minh Cloud Ngày 63** |
-| **J. Phi chức năng & UI (`TC-NFR-*`)** | 10 | **10** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63** |
-| **TỔNG CỘNG TOÀN HỆ THỐNG** | **104** | **103** | **0** | **1** | **99.0%** | **Đóng `UAT-01..06` Ngày 64 & Nghiệm thu Ngày 65 (`v0.6-phase6`)** |
+| **J. Phi chức năng & UI (`TC-NFR-*`)** | 10 | **10** | 0 | 0 | **100%** | ✅ **Hoàn tất Cloud UAT Ngày 63–64** |
+| **TỔNG CỘNG TOÀN HỆ THỐNG** | **104** | **104** | **0** | **0** | **100%** | ✅ **Sẵn sàng Nghiệm thu MVP Ngày 65 (`v0.6-phase6`)** |
 
 ---
 *MBHMS Master Test Plan & Test Cases v1.0 — Lập ngày 2027-01-14 (Ngày 56 — Mở màn Giai đoạn 6).*

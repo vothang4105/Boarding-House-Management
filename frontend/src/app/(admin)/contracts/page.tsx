@@ -2006,9 +2006,11 @@ function ContractsContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <label htmlFor="renew-start" className="text-sm font-medium text-foreground">
-                    Ngày bắt đầu kỳ mới *
-                  </label>
+                  <div className="flex items-center min-h-[24px]">
+                    <label htmlFor="renew-start" className="text-sm font-medium text-foreground whitespace-nowrap">
+                      Ngày bắt đầu kỳ mới *
+                    </label>
+                  </div>
                   <Input
                     id="renew-start"
                     type="date"
@@ -2019,28 +2021,28 @@ function ContractsContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="renew-end" className="text-sm font-medium text-foreground">
-                      Ngày kết thúc kỳ mới *
+                  <div className="flex items-center justify-between gap-2 min-h-[24px]">
+                    <label htmlFor="renew-end" className="text-sm font-medium text-foreground whitespace-nowrap">
+                      Ngày kết thúc *
                     </label>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() =>
                           renewStartDate && setRenewEndDate(addMonthsToIsoDate(renewStartDate, 6))
                         }
-                        className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground"
+                        className="rounded px-2 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground whitespace-nowrap shrink-0"
                       >
-                        6 tháng
+                        +6 tháng
                       </button>
                       <button
                         type="button"
                         onClick={() =>
                           renewStartDate && setRenewEndDate(addMonthsToIsoDate(renewStartDate, 12))
                         }
-                        className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground"
+                        className="rounded px-2 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground whitespace-nowrap shrink-0"
                       >
-                        12 tháng
+                        +12 tháng
                       </button>
                     </div>
                   </div>

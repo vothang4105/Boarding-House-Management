@@ -22,11 +22,15 @@ function getIdleTimeoutMs(): number {
   return safeMinutes * 60 * 1000;
 }
 
+const JUST_LOGGED_OUT_KEY = "mbhms_just_logged_out";
+const REMEMBERED_EMAIL_KEY = "mbhms_remembered_email";
+
 interface AuthContextValue {
   user: AuthUser | null;
   accessToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isLoggingOut: boolean;
   login: (payload: LoginRequest) => Promise<LoginResponse>;
   logout: (reason?: "manual" | "idle_timeout" | "session_expired") => Promise<void>;
   refreshSession: () => Promise<AuthUser | null>;
@@ -40,6 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<AuthUser | null>(null);
   const [accessToken, setTokenState] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
 
   // NOTE-03: Trạng thái cảnh báo đếm ngược Idle Session Timeout
   const [showIdleWarning, setShowIdleWarning] = React.useState(false);
@@ -61,6 +66,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (reason: "manual" | "idle_timeout" | "session_expired" = "manual") => {
       if (loggingOutRef.current) return;
       loggingOutRef.current = true;
+      setIsLoggingOut(true);
+
+      if (typeof window !== "undefined" && reason === "manual") {
+        window.sessionStorage.setItem(JUST_LOGGED_OUT_KEY, "1");
+        window.localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+      }
 
       try {
         await authApi.logout();
@@ -78,6 +89,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } else {
           toast.success("Bạn đã đăng xuất khỏi hệ thống.");
           router.replace("/login?reason=logged_out");
+        }
+
+        if (typeof window !== "undefined") {
+          window.setTimeout(() => setIsLoggingOut(false), 400);
+        } else {
+          setIsLoggingOut(false);
         }
       }
     },
@@ -195,6 +212,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAccessToken(response.data.accessToken);
     setTokenState(response.data.accessToken);
     setUser(response.data.user);
+    setIsLoggingOut(false);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(JUST_LOGGED_OUT_KEY);
+    }
     lastActivityRef.current = Date.now();
     warningOpenRef.current = false;
     setShowIdleWarning(false);
@@ -215,12 +236,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       accessToken,
       isAuthenticated: Boolean(user && accessToken),
       isLoading,
+      isLoggingOut,
       login,
       logout,
       refreshSession,
       updateLocalUser,
     }),
-    [user, accessToken, isLoading, login, logout, refreshSession, updateLocalUser]
+    [user, accessToken, isLoading, isLoggingOut, login, logout, refreshSession, updateLocalUser]
   );
 
   return (

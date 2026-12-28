@@ -67,6 +67,27 @@ function getCurrentVietnamMonth(): string {
   return `${year}-${month}`;
 }
 
+function buildRecentMonthOptions(
+  anchorMonth: string,
+  count = 12
+): Array<{ value: string; label: string }> {
+  const parts = anchorMonth.split("-").map(Number);
+  const startYear = parts.length === 2 && Number.isFinite(parts[0]) ? parts[0] : 2027;
+  const startMonth = parts.length === 2 && Number.isFinite(parts[1]) ? parts[1] : 1;
+
+  const list: Array<{ value: string; label: string }> = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(startYear, startMonth - 1 - i, 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    list.push({
+      value: `${y}-${m}`,
+      label: `Tháng ${m}/${y}`,
+    });
+  }
+  return list;
+}
+
 export default function AdminDashboardPage() {
   const { user } = useAuth();
   const isOwner = user?.role === "OWNER";
@@ -203,13 +224,18 @@ export default function AdminDashboardPage() {
                     ))}
                   </select>
 
-                  <input
-                    type="month"
+                  <select
                     aria-label="Chọn kỳ doanh thu"
                     value={billingMonth}
                     onChange={(e) => setBillingMonth(e.target.value)}
                     className="h-10 rounded-lg border border-input bg-card px-3 text-sm text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  />
+                  >
+                    {buildRecentMonthOptions(getCurrentVietnamMonth(), 12).map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </>
               )}
 

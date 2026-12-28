@@ -2973,3 +2973,48 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-063.md`: xác nhận ngay sau bước ghi nhật ký.
 - **Next Steps / Carry-over:**
   - Sẵn sàng commit **Ngày 63** và bước sang **Ngày 64**: Tinh chỉnh dứt điểm `6` điểm UI/UX ghi nhận từ phiên UAT (`UAT-01`..`UAT-06`: khắc phục race condition `ProtectedRoute` khi đăng xuất `?reason=logged_out`, tối ưu bảng/KPI `/my-invoices`, đồng bộ `/` & `/rooms`, bộ chọn tháng tiếng Việt `/dashboard` + chiều cao Sidebar, căn chỉnh nút `6/12 tháng` & nhãn VietQR/mobile badge).
+
+
+
+---
+
+## [DAY-064] - 2027-01-22
+- **Plan Reference:** `docs/planning/daily-plans/DAY-064.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Khắc phục triệt để toàn bộ **6 mục tinh chỉnh giao diện, văn bản và trải nghiệm từ phiên UAT Ngày 63 (`UAT-01`..`UAT-06`)**:
+    - **`UAT-01` (Logout Redirect & Chống Autofill Mật khẩu):** Bổ sung `isLoggingOut` và cờ `sessionStorage` (`mbhms_just_logged_out`) trong `AuthProvider.tsx`, cập nhật `RoleGuard.tsx` không ghi đè redirect `/login` trong lúc đang đăng xuất, và cập nhật `login/page.tsx` xóa sạch cả `email`, `password` & `REMEMBERED_EMAIL_KEY` khi đăng xuất thủ công (bảo toàn `?reason=logged_out`, giữ `autoComplete="new-password"` + `readOnly` tới khi chạm).
+    - **`UAT-02` (`/my-invoices`):** Tinh chỉnh cỡ chữ KPI `whitespace-nowrap` chống cắt dấu `...` ở `1280px`, thêm `whitespace-nowrap` cho badge trạng thái & thu gọn padding cột bảng / nút `VietQR` không tràn ngang.
+    - **`UAT-03` (`/` & `/rooms`):** Đồng bộ mã/trạng thái phòng mẫu giữa `/` (`A108` trống, `A101` đang thuê, `A105` đặt cọc, `A107` bảo trì) và `/rooms` (chỉ hiển thị các phòng trống `A108`, `B201`, `C204`), đồng thời bổ sung bộ lọc nhanh loại phòng & mức giá trên `/rooms`.
+    - **`UAT-04` (`/dashboard` & `Sidebar`):** Thay `<input type="month">` (hiện tiếng Anh `December 2026` trên locale en-US) thành `<select>` tiếng Việt 100% (`Tháng MM/YYYY` — `NFR-12`) và tối ưu padding dọc `Sidebar.tsx` để nút **Đăng xuất** hiện trọn vẹn trong chiều cao `800px`.
+    - **`UAT-05` (`/contracts` Dialog Gia hạn):** Thêm `whitespace-nowrap shrink-0` cho nút `+6 tháng` / `+12 tháng` và căn thẳng hàng label 2 ô ngày.
+    - **`UAT-06` (`InvoiceQrPaymentModal` & `/portal`):** Thêm `whitespace-nowrap shrink-0` chống gãy dòng nhãn `Ngân hàng` & badge `Chờ thanh toán` trên mobile `390×844`, thu gọn chiều cao modal VietQR vừa khít `800px`.
+  - Đóng sạch `UAT-01`..`UAT-06` (`VERIFIED`) trên `TEST_PLAN_AND_CASES.md` (`v1.8` — chốt **`104/104` TC (`100%`) PASS**, **`0` Open Defects**) và cập nhật Mục 14 `RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-064.md`
+  - **Modified:**
+    - `frontend/src/components/auth/RoleGuard.tsx`
+    - `frontend/src/providers/AuthProvider.tsx`
+    - `frontend/src/app/(auth)/login/page.tsx`
+    - `frontend/src/app/(tenant)/my-invoices/page.tsx`
+    - `frontend/src/app/page.tsx`
+    - `frontend/src/app/(public)/rooms/page.tsx`
+    - `frontend/src/app/(admin)/dashboard/page.tsx`
+    - `frontend/src/components/layout/Sidebar.tsx`
+    - `frontend/src/app/(admin)/contracts/page.tsx`
+    - `frontend/src/components/invoices/InvoiceQrPaymentModal.tsx`
+    - `frontend/src/app/(tenant)/portal/page.tsx`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`: **PASS (`0` errors)**.
+  - `npm --prefix frontend run build` (Next.js 16.4.6 Turbopack): **PASS (`25/25` static pages, `0` Errors)**.
+  - Compiled Tailwind CSS check: xác nhận `hasRawTheme=False`, `hasFlex=True`.
+  - Targeted ESLint (`RoleGuard.tsx`, `login/page.tsx`, `rooms/page.tsx`, `Sidebar.tsx`): **PASS (`0` errors, `0` warnings)**.
+  - Clean UI Copy & `dark:*` check: **PASS (`dark:* hits: 0`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-064.md`: xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit & push **Ngày 64** (để Vercel tự cập nhật bản polish lên Public URL) và chuyển sang **Ngày 65**: Hoàn tất **Biên bản Nghiệm thu Sản phẩm MVP**, tổng duyệt 4 trụ cột Giai đoạn 6 và release **`v0.6-phase6`** lên nhánh `main`.

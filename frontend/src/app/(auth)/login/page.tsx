@@ -25,6 +25,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import type { ApiResponse } from "@/types/api";
 
 const REMEMBERED_EMAIL_KEY = "mbhms_remembered_email";
+const JUST_LOGGED_OUT_KEY = "mbhms_just_logged_out";
 
 const loginSchema = z.object({
   email: z
@@ -46,6 +47,7 @@ function LoginPageContent() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [passwordUnlocked, setPasswordUnlocked] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const emailInputElRef = React.useRef<HTMLInputElement | null>(null);
   const passwordInputElRef = React.useRef<HTMLInputElement | null>(null);
 
   const reason = searchParams.get("reason");
@@ -66,6 +68,7 @@ function LoginPageContent() {
     },
   });
 
+  const emailField = register("email");
   const passwordField = register("password");
 
   // NOTE-01: Khôi phục email đã ghi nhớ (tuyệt đối không lưu/điền sẵn mật khẩu sau khi đăng xuất)
@@ -76,9 +79,14 @@ function LoginPageContent() {
       passwordInputElRef.current.value = "";
     }
 
-    if (isLoggedOut) {
+    const justLoggedOutFlag = window.sessionStorage.getItem(JUST_LOGGED_OUT_KEY) === "1";
+    if (isLoggedOut || justLoggedOutFlag) {
+      window.sessionStorage.removeItem(JUST_LOGGED_OUT_KEY);
       setValue("email", "");
       setValue("rememberMe", false);
+      if (emailInputElRef.current) {
+        emailInputElRef.current.value = "";
+      }
       return;
     }
 
@@ -248,7 +256,11 @@ function LoginPageContent() {
                     placeholder="lan.owner@mbhms.vn"
                     aria-invalid={Boolean(errors.email)}
                     className="pl-10 h-11 text-sm"
-                    {...register("email")}
+                    {...emailField}
+                    ref={(el) => {
+                      emailField.ref(el);
+                      emailInputElRef.current = el;
+                    }}
                   />
                 </div>
                 {errors.email && (
