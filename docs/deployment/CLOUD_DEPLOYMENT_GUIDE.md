@@ -118,14 +118,18 @@ powershell -ExecutionPolicy Bypass -File scripts/smoke-test-cloud.ps1 `
   -OwnerPassword "<owner_password>"
 ```
 
-### Bảng Ghi Nhận Kết Quả Kiểm Nghiệm Public URL
+### Bảng Ghi Nhận Kết Quả Kiểm Nghiệm Public URL *(Đã xác minh thực tế Ngày 62–63)*
 
-| Hạng mục | URL / Endpoint | Kết quả kỳ vọng | Trạng thái (Điền sau khi deploy) |
+- **Public Frontend URL (Vercel):** `https://boarding-house-management-xi.vercel.app`
+- **Public Backend URL (Render):** `https://mbhms-api.onrender.com`
+- **Supabase Cloud (`ap-southeast-1`):** `mbhms-db` (`room-images` Public + `private-documents` Private)
+
+| Hạng mục | URL / Endpoint | Kết quả kỳ vọng | Trạng thái |
 | :--- | :--- | :--- | :---: |
-| Backend Health | `GET /api/health` | `200 OK`, `Healthy`, `Connected`, `Asia/Ho_Chi_Minh (UTC+7)` | `[ ]` |
-| Swagger Docs | `GET /swagger` | Hiển thị OpenAPI v1 kèm nút `Authorize` Bearer | `[ ]` |
-| CORS Preflight | `OPTIONS /api/auth/login` | `Access-Control-Allow-Origin` khớp Vercel + `Allow-Credentials: true` | `[ ]` |
-| Auth + Cookie | `POST /api/auth/login` | `200 OK`, JWT hợp lệ + Cookie `HttpOnly; Secure; SameSite=None` | `[ ]` |
-| Dashboard 64 phòng | `GET /api/dashboard/summary` | `200 OK`, `totalRooms = 64` | `[ ]` |
-| SePay Webhook Guard | `POST /api/webhooks/sepay` | Chặn `401 Unauthorized` khi không có API Key | `[ ]` |
-| Frontend Routes | `/`, `/login`, `/dashboard` | `200 OK`, đăng nhập mượt & giữ phiên sau `F5` trên Desktop & Mobile | `[ ]` |
+| Backend Health | `GET https://mbhms-api.onrender.com/api/health` | `200 OK`, `Healthy`, `Connected`, `Asia/Ho_Chi_Minh (UTC+7)` (`396ms`) | `[x] PASS` |
+| Swagger Docs | `GET https://mbhms-api.onrender.com/swagger` | Hiển thị OpenAPI v1 kèm nút `Authorize` Bearer | `[x] PASS` |
+| CORS Preflight | `OPTIONS /api/auth/login` | `Access-Control-Allow-Origin` khớp Vercel + `Allow-Credentials: true` | `[x] PASS` |
+| Auth + Cookie | `POST /api/auth/login` | `200 OK`, JWT hợp lệ + Cookie `HttpOnly; Secure; SameSite=None` | `[x] PASS` |
+| Dashboard 64 phòng | `GET /api/dashboard/summary` | `200 OK`, `totalRooms = 64`, `3` dãy (`539ms < 3000ms`) | `[x] PASS` |
+| SePay Webhook Guard | `POST /api/webhooks/sepay` | Chặn `401 Unauthorized` khi không có API Key | `[x] PASS` |
+| Frontend Routes | `/`, `/rooms`, `/login`, `/dashboard`, `/portal` | `200 OK`, Tailwind v4 chuẩn Trust Teal, `0` Console/5xx errors trên Desktop & Mobile `390×844` | `[x] PASS` |

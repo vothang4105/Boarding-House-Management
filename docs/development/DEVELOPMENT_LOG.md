@@ -2941,3 +2941,35 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 - **Next Steps / Carry-over:**
   - Người dùng thực hiện deploy lên Render/Railway + Vercel + Supabase theo `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md` và chạy `scripts/smoke-test-cloud.ps1` kiểm chứng Public URL thực tế.
   - Sẵn sàng commit **Ngày 62** và chuyển sang **Ngày 63**: Tổ chức phiên **UAT giả lập vai chị Lan** thao tác toàn bộ hệ thống.
+
+
+
+---
+
+## [DAY-063] - 2027-01-21
+- **Plan Reference:** `docs/planning/daily-plans/DAY-063.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Tổ chức hoàn chỉnh **Phiên UAT Giả lập Vai Chị Lan & 3 Vai trò (`Guest`, `Owner`, `Manager`, `Tenant`)** trực tiếp trên hệ thống Cloud Public URL thực tế (**Vercel:** `https://boarding-house-management-xi.vercel.app`, **Render:** `https://mbhms-api.onrender.com`, **Supabase:** `mbhms-db` 64 phòng / 3 dãy):
+    - **Kiểm chứng UAT tự động 4 vai trò (`scripts/uat-cloud-walkthrough.ps1`):** Đạt **`13/13` PASS** không phá hủy dữ liệu — Health `UTC+7` (`396ms`), Frontend `/`, `/rooms`, `/login` (`200`), CORS Preflight, SePay Webhook `401` guard, Owner Login HTTPS Cookie `SameSite=None`, Dashboard `64` phòng / `3` dãy (`539ms < 3s`), hóa đơn PDF (`57.8KB` & `60.1KB`, `%PDF-`), 3 báo cáo Excel `.xlsx` (`PK` OpenXML), Manager Dãy A cô lập `1` dãy / `22` phòng & chặn `7/7` API chéo dãy / `OwnerOnly` (`403`), Tenant ẩn `DRAFT` + SePay VietQR (`VCB 1037854755 VO LE HUU THANG`) + chặn IDOR (`403`).
+    - **Duyệt trực quan trình duyệt thật (Desktop `1280×800` & Mobile `390×844`):** Hoàn tất 5 chặng người dùng cuối với `0` Console errors, `0` HTTP 5xx, `0` CORS errors, `0px` tràn ngang trên mobile (`375.2px <= 390px`), xác minh thực địa 5 bản vá Cloud/Mobile (`DEF-004`..`DEF-008`, commits `ed47a18` & `639dbcb`) và ghi nhận trung thực `6` điểm tinh chỉnh UI/UX nhỏ (`UAT-01`..`UAT-06`, `0` Blocker/Critical) để xử lý dứt điểm ở **Ngày 64**.
+  - Ban hành biên bản UAT chi tiết `docs/testing/UAT_SESSION_REPORT_DAY63.md`, đồng bộ `TEST_PLAN_AND_CASES.md` (`v1.7`, `103/104` TC PASS, Defect Log `DEF-001`..`DEF-008` `VERIFIED`), cập nhật Public URL thực tế trong `CLOUD_DEPLOYMENT_GUIDE.md` và tiến độ Mục 14 `RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-063.md`
+    - `scripts/uat-cloud-walkthrough.ps1`
+    - `docs/testing/UAT_SESSION_REPORT_DAY63.md`
+  - **Modified:**
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - PowerShell AST Parse (`scripts/uat-cloud-walkthrough.ps1`): **PASS (`0 syntax errors`)**.
+  - Live Cloud UAT 4 Roles (`scripts/uat-cloud-walkthrough.ps1` on Render + Vercel): **PASS (`13/13` checks PASS, Dashboard `539ms < 3000ms`)**.
+  - Live Browser End-User Walkthrough (`Guest`, `Owner`, `Manager`, `Tenant`, Mobile `390×844`): **PASS (`0` Console errors, `0` HTTP 5xx, `0` CORS errors, `0px` mobile horizontal overflow, `0` Blocker/Critical)**.
+  - Static Secret Scan (`scripts/uat-cloud-walkthrough.ps1`, `docs/testing/UAT_SESSION_REPORT_DAY63.md`, `docs/testing/TEST_PLAN_AND_CASES.md`, `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md`): xác nhận ngay sau bước ghi nhật ký.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-063.md`: xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 63** và bước sang **Ngày 64**: Tinh chỉnh dứt điểm `6` điểm UI/UX ghi nhận từ phiên UAT (`UAT-01`..`UAT-06`: khắc phục race condition `ProtectedRoute` khi đăng xuất `?reason=logged_out`, tối ưu bảng/KPI `/my-invoices`, đồng bộ `/` & `/rooms`, bộ chọn tháng tiếng Việt `/dashboard` + chiều cao Sidebar, căn chỉnh nút `6/12 tháng` & nhãn VietQR/mobile badge).
