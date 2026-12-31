@@ -3067,3 +3067,37 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-065.md`: xác nhận ngay sau bước ghi nhật ký.
 - **Next Steps / Carry-over:**
   - Sẵn sàng commit **Ngày 65**, merge `test/phase6-integration-uat -> develop -> main`, gắn tag **`v0.6-phase6`** và push lên `origin/main` theo `AGENTS.md` Quy tắc #6, sau đó bước sang **Giai đoạn 7 (Ngày 66–70: Đóng gói, README có hình minh họa, Swagger/Postman Collection, Video Demo, Slide & Bàn giao `v1.0-release`)**.
+
+
+---
+
+## [DAY-066] - 2027-01-24: Hoàn thiện `README.md` Chuẩn GitHub Portfolio & Bộ 8 Ảnh Chụp Thực tế Sản phẩm (Khởi động Giai đoạn 7)
+- **Plan Reference:** `docs/planning/daily-plans/DAY-066.md`
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover` (tách từ `develop` sau mốc release `v0.6-phase6`)
+- **Summary:**
+  - Chụp trực tiếp bộ **8 ảnh màn hình thực tế chất lượng cao (`docs/screenshots/01..08`)** từ ứng dụng đang vận hành trên Cloud (`https://boarding-house-management-xi.vercel.app` kết nối `https://mbhms-api.onrender.com` + Supabase 64 phòng / 3 dãy), bao gồm 7 màn hình Desktop (`1280×800`) và 1 màn hình Mobile-First (`390×844` — `07_tenant_portal_mobile.png`), đã kiểm tra trực quan từng tệp PNG sạch lỗi layout.
+  - Tái cấu trúc hoàn chỉnh **`README.md`** theo tiêu chuẩn GitHub Portfolio (skill `documentation`): bổ sung Badges cập nhật (`v0.6-phase6`, `407/407 xUnit | 104/104 UAT`), hộp Live Public Demo, Mục lục (TOC), Gallery 8 ảnh chụp thực tế 2 cột, **Sơ đồ Kiến trúc Hệ thống 3 tầng (Mermaid)**, sửa sạch các thông số cũ (`370` -> `407` tests, `BCrypt cost >= 11`, danh sách đầy đủ `scripts/*.ps1` & `.github/workflows/*.yml`), chuẩn hóa hướng dẫn cài đặt Local (`.env.example`, Docker Compose, chạy thủ công, nạp Seed 64 phòng `-- --seed-demo` / `Seed__EnableDemoData=true`, bảng 4 tài khoản demo), lệnh kiểm thử tự động, bảng Troubleshooting và thu gọn lịch sử Giai đoạn 1–6 vào khối `<details>`.
+  - Đồng bộ `docs/PROJECT_STATE.md` sang tiến độ Giai đoạn 7 (Ngày 66/70).
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-066.md`
+    - `docs/screenshots/01_guest_public_rooms.png`
+    - `docs/screenshots/02_login_screen.png`
+    - `docs/screenshots/03_owner_dashboard.png`
+    - `docs/screenshots/04_room_grid.png`
+    - `docs/screenshots/05_electricity_offline.png`
+    - `docs/screenshots/06_invoices_sepay_vietqr.png`
+    - `docs/screenshots/07_tenant_portal_mobile.png`
+    - `docs/screenshots/08_reports_analytics.png`
+  - **Modified:**
+    - `README.md`
+    - `docs/PROJECT_STATE.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Visual Screenshot Inspection (`8/8` PNGs): **PASS** (`70.9 KB` – `220.2 KB`, đầy đủ dữ liệu 64 phòng / 3 dãy, VietQR hiển thị thật, Mobile `390×844` không tràn ngang).
+  - Automated README Relative Link Check: **PASS (`34/34` local links valid, `0` broken links)**.
+  - Static Secret Leak Scan (`README.md`, `DAY-066.md`): **PASS (`Secret leak hits: 0`)**.
+  - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-066.md`): xác nhận ngay sau bước ghi log.
+- **Next Steps:**
+  - Commit **Ngày 66** trên nhánh `release/phase7-packaging-handover` và chuyển sang **Ngày 67**: Xuất tài liệu OpenAPI Swagger JSON và tạo bộ **Postman Collection** đầy đủ vào thư mục gốc dự án.

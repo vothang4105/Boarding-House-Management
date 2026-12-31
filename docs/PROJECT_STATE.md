@@ -1,9 +1,9 @@
 # MBHMS — Hồ Sơ Trạng Thái Dự Án (PROJECT_STATE.md)
 
 > **Dự án:** Mini Boarding House Management System (MBHMS) — Quy mô 3 dãy / 64 phòng (Làng Đại học Thủ Đức, TP.HCM)  
-> **Trạng thái hiện tại:** ✅ **HOÀN TẤT GIAI ĐOẠN 6 — E2E, BẢO MẬT `BR-14`, CLOUD DEPLOY & NGHIỆM THU UAT (`v0.6-phase6` | `8/8` AC PASS | `104/104` TC PASS | `407/407` xUnit PASS | `13/13` Live Cloud UAT PASS — SẴN SÀNG GIAI ĐOẠN 7 BÀN GIAO NGÀY 66)**  
+> **Trạng thái hiện tại:** 🔄 **ĐANG TRIỂN KHAI GIAI ĐOẠN 7 — ĐÓNG GÓI & BÀN GIAO SẢN PHẨM (Hoàn tất Ngày 66/70 — `README.md` chuẩn GitHub Portfolio + 8 Ảnh chụp thực tế Cloud Live | Cơ sở: `v0.6-phase6`, `407/407` xUnit PASS, `104/104` TC PASS)**  
 > **Public Demo URLs:** Frontend `https://boarding-house-management-xi.vercel.app` · Backend `https://mbhms-api.onrender.com`  
-> **Cập nhật lần cuối:** 2027-01-23 (Nghiệm thu Sản phẩm MVP Cuối Giai đoạn 6 — Ngày 65)
+> **Cập nhật lần cuối:** 2027-01-24 (Hoàn tất Ngày 66 — Mở đầu Giai đoạn 7 trên nhánh `release/phase7-packaging-handover`)
 
 ---
 
@@ -49,10 +49,10 @@
 
 ---
 
-## 4. Lộ Trình Bước Sang Giai Đoạn 7 — Đóng gói & Bàn giao Sản phẩm (Ngày 66 – Ngày 70)
+## 4. Lộ Trình Giai Đoạn 7 — Đóng gói & Bàn giao Sản phẩm (Ngày 66 – Ngày 70)
 
-Sản phẩm **MBHMS v1.0** đã hoàn tất **Nghiệm thu MVP Giai đoạn 6 (`v0.6-phase6`)** với `8/8` AC PASS, `104/104` Test Cases PASS, `407/407` xUnit Tests PASS và vận hành ổn định trên Cloud Public URL. Dự án sẵn sàng bước sang **Giai đoạn 7 (Ngày 66 – Ngày 70)**:
-1. **Ngày 66:** Hoàn thiện `README.md` chỉn chu trên GitHub kèm ảnh chụp màn hình thực tế & hướng dẫn cài đặt chi tiết.
-2. **Ngày 67:** Xuất tài liệu OpenAPI Swagger JSON và tạo bộ **Postman Collection** đầy đủ vào thư mục gốc dự án.
-3. **Ngày 68–69:** Quay dựng **Video Demo $\le 5$ phút** và thiết kế **Slide thuyết trình bảo vệ** theo Deliverables.
-4. **Ngày 70:** Bàn giao toàn bộ sản phẩm (GitHub, Cloud Demo, Video, Slide, Tài liệu — tag **`v1.0-release`**), sau đó bước vào Buffer Ngày 71–80.
+Sản phẩm **MBHMS v1.0** đã hoàn tất **Nghiệm thu MVP Giai đoạn 6 (`v0.6-phase6`)** (đã merge vào `main` và gắn tag `v0.6-phase6`) và đang tiến hành **Giai đoạn 7 (Ngày 66 – Ngày 70)** trên nhánh `release/phase7-packaging-handover`:
+1. **Ngày 66:** ✅ Hoàn thiện `README.md` chuẩn GitHub Portfolio kèm 8 ảnh chụp màn hình thực tế từ Live Vercel App (`docs/screenshots/`), sơ đồ kiến trúc Mermaid, hướng dẫn Local/Docker/Seed/Testing/Troubleshooting (`34/34` links valid, `0` secret leaks).
+2. **Ngày 67:** ⏳ Xuất tài liệu OpenAPI Swagger JSON và tạo bộ **Postman Collection** đầy đủ vào thư mục gốc dự án.
+3. **Ngày 68–69:** ⏳ Quay dựng **Video Demo $\le 5$ phút** và thiết kế **Slide thuyết trình bảo vệ** theo Deliverables.
+4. **Ngày 70:** ⏳ Bàn giao toàn bộ sản phẩm (GitHub, Cloud Demo, Video, Slide, Tài liệu — tag **`v1.0-release`**), sau đó bước vào Buffer Ngày 71–80.
