@@ -41,6 +41,7 @@ import {
   FilePreviewModal,
   type PreviewFileItem,
 } from "@/components/common/FilePreviewModal";
+import { PdfInlineViewer } from "@/components/common/PdfInlineViewer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -59,7 +60,7 @@ import {
   roomsApi,
   tenantsApi,
 } from "@/lib/api-client";
-import { formatVND } from "@/lib/formatters";
+import { formatVND, formatVNDInput, parseVNDInput } from "@/lib/formatters";
 import type {
   ApiResponse,
   BuildingItem,
@@ -355,8 +356,8 @@ function ContractsContent() {
     setRoomId(newRoomId);
     const found = availableRooms.find((r) => r.id === newRoomId);
     if (found) {
-      setMonthlyRent(String(found.basePrice));
-      setDepositAmount(String(found.basePrice));
+      setMonthlyRent(formatVNDInput(found.basePrice));
+      setDepositAmount(formatVNDInput(found.basePrice));
       // Tự cắt bớt thành viên thừa nếu chuyển sang phòng có sức chứa nhỏ hơn
       const maxExtra = Math.max(0, found.maxOccupants - 1);
       setMemberRows((prev) => prev.slice(0, maxExtra));
@@ -412,8 +413,8 @@ function ContractsContent() {
       return;
     }
 
-    const parsedRent = Number(monthlyRent);
-    const parsedDeposit = Number(depositAmount);
+    const parsedRent = parseVNDInput(monthlyRent);
+    const parsedDeposit = parseVNDInput(depositAmount);
     const parsedVehicles = Number(vehicleCount);
 
     if (!Number.isFinite(parsedRent) || parsedRent <= 0) {
@@ -549,8 +550,8 @@ function ContractsContent() {
     setRenewTarget(contract);
     setRenewStartDate(nextStart);
     setRenewEndDate(addMonthsToIsoDate(nextStart, 12));
-    setRenewMonthlyRent(String(contract.monthlyRent));
-    setRenewDepositAmount(String(contract.depositAmount));
+    setRenewMonthlyRent(formatVNDInput(contract.monthlyRent));
+    setRenewDepositAmount(formatVNDInput(contract.depositAmount));
     setRenewVehicleCount(String(contract.vehicleCount));
     setRenewCopyMembers(true);
     setRenewOpen(true);
@@ -569,8 +570,8 @@ function ContractsContent() {
       return;
     }
 
-    const parsedRent = Number(renewMonthlyRent);
-    const parsedDeposit = Number(renewDepositAmount);
+    const parsedRent = parseVNDInput(renewMonthlyRent);
+    const parsedDeposit = parseVNDInput(renewDepositAmount);
     const parsedVehicles = Number(renewVehicleCount);
 
     if (!Number.isFinite(parsedRent) || parsedRent <= 0) {
@@ -1479,13 +1480,12 @@ function ContractsContent() {
                   </label>
                   <Input
                     id="contract-rent"
-                    type="number"
-                    min={1}
-                    step={50000}
+                    type="text"
+                    inputMode="numeric"
                     required
                     value={monthlyRent}
-                    onChange={(e) => setMonthlyRent(e.target.value)}
-                    placeholder="2500000"
+                    onChange={(e) => setMonthlyRent(formatVNDInput(e.target.value))}
+                    placeholder="2.500.000"
                     className="tabular-nums"
                   />
                 </div>
@@ -1496,13 +1496,12 @@ function ContractsContent() {
                   </label>
                   <Input
                     id="contract-deposit"
-                    type="number"
-                    min={0}
-                    step={50000}
+                    type="text"
+                    inputMode="numeric"
                     required
                     value={depositAmount}
-                    onChange={(e) => setDepositAmount(e.target.value)}
-                    placeholder="2500000"
+                    onChange={(e) => setDepositAmount(formatVNDInput(e.target.value))}
+                    placeholder="2.500.000"
                     className="tabular-nums"
                   />
                 </div>
@@ -1866,6 +1865,8 @@ function ContractsContent() {
                         <a
                           href={detailInlinePdfUrl}
                           download={`${selectedDetail.contractCode}.pdf`}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-background px-2.5 text-xs font-medium hover:bg-accent"
                         >
                           <Download className="h-3.5 w-3.5" />
@@ -1907,9 +1908,10 @@ function ContractsContent() {
                       Đang tải bản PDF hợp đồng...
                     </div>
                   ) : detailInlinePdfUrl ? (
-                    <iframe
-                      src={detailInlinePdfUrl}
+                    <PdfInlineViewer
+                      url={detailInlinePdfUrl}
                       title={`Hợp đồng PDF ${selectedDetail.contractCode}`}
+                      fileName={`${selectedDetail.contractCode}.pdf`}
                       className="w-full h-[460px] border-0 bg-white"
                     />
                   ) : (
@@ -2004,9 +2006,11 @@ function ContractsContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <label htmlFor="renew-start" className="text-sm font-medium text-foreground">
-                    Ngày bắt đầu kỳ mới *
-                  </label>
+                  <div className="flex items-center min-h-[24px]">
+                    <label htmlFor="renew-start" className="text-sm font-medium text-foreground whitespace-nowrap">
+                      Ngày bắt đầu kỳ mới *
+                    </label>
+                  </div>
                   <Input
                     id="renew-start"
                     type="date"
@@ -2017,28 +2021,28 @@ function ContractsContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="renew-end" className="text-sm font-medium text-foreground">
-                      Ngày kết thúc kỳ mới *
+                  <div className="flex items-center justify-between gap-2 min-h-[24px]">
+                    <label htmlFor="renew-end" className="text-sm font-medium text-foreground whitespace-nowrap">
+                      Ngày kết thúc *
                     </label>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() =>
                           renewStartDate && setRenewEndDate(addMonthsToIsoDate(renewStartDate, 6))
                         }
-                        className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground"
+                        className="rounded px-2 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground whitespace-nowrap shrink-0"
                       >
-                        6 tháng
+                        +6 tháng
                       </button>
                       <button
                         type="button"
                         onClick={() =>
                           renewStartDate && setRenewEndDate(addMonthsToIsoDate(renewStartDate, 12))
                         }
-                        className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground"
+                        className="rounded px-2 py-0.5 text-[11px] font-medium bg-muted hover:bg-primary/15 text-foreground whitespace-nowrap shrink-0"
                       >
-                        12 tháng
+                        +12 tháng
                       </button>
                     </div>
                   </div>
@@ -2057,12 +2061,12 @@ function ContractsContent() {
                   </label>
                   <Input
                     id="renew-rent"
-                    type="number"
-                    min={1}
-                    step={50000}
+                    type="text"
+                    inputMode="numeric"
                     required
                     value={renewMonthlyRent}
-                    onChange={(e) => setRenewMonthlyRent(e.target.value)}
+                    onChange={(e) => setRenewMonthlyRent(formatVNDInput(e.target.value))}
+                    placeholder="2.500.000"
                     className="tabular-nums"
                   />
                 </div>
@@ -2073,12 +2077,12 @@ function ContractsContent() {
                   </label>
                   <Input
                     id="renew-deposit"
-                    type="number"
-                    min={0}
-                    step={50000}
+                    type="text"
+                    inputMode="numeric"
                     required
                     value={renewDepositAmount}
-                    onChange={(e) => setRenewDepositAmount(e.target.value)}
+                    onChange={(e) => setRenewDepositAmount(formatVNDInput(e.target.value))}
+                    placeholder="2.500.000"
                     className="tabular-nums"
                   />
                 </div>

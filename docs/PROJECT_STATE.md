@@ -1,8 +1,9 @@
 # MBHMS — Hồ Sơ Trạng Thái Dự Án (PROJECT_STATE.md)
 
 > **Dự án:** Mini Boarding House Management System (MBHMS) — Quy mô 3 dãy / 64 phòng (Làng Đại học Thủ Đức, TP.HCM)  
-> **Trạng thái hiện tại:** ✅ **HOÀN TẤT GIAI ĐOẠN 5 — SPRINT 3 (`v0.5-phase5` | `48/48` FRs 100% MVP COMPLETE | `370/370` Tests PASS — SẴN SÀNG GIAI ĐOẠN 6 / E2E & UAT NGÀY 56)**  
-> **Cập nhật lần cuối:** 2027-01-13 (Đóng băng Tính năng & Nghiệm thu Cuối Giai đoạn 5 — Ngày 55)
+> **Trạng thái hiện tại:** ✅ **HOÀN TẤT GIAI ĐOẠN 6 — E2E, BẢO MẬT `BR-14`, CLOUD DEPLOY & NGHIỆM THU UAT (`v0.6-phase6` | `8/8` AC PASS | `104/104` TC PASS | `407/407` xUnit PASS | `13/13` Live Cloud UAT PASS — SẴN SÀNG GIAI ĐOẠN 7 BÀN GIAO NGÀY 66)**  
+> **Public Demo URLs:** Frontend `https://boarding-house-management-xi.vercel.app` · Backend `https://mbhms-api.onrender.com`  
+> **Cập nhật lần cuối:** 2027-01-23 (Nghiệm thu Sản phẩm MVP Cuối Giai đoạn 6 — Ngày 65)
 
 ---
 
@@ -18,20 +19,21 @@
 | **Checkpoint 4 – Gate 2 (Ngày 21–25)** | `cp-04-analysis-baseline` / `v0.2-phase2` | `docs/04_api_contract.md` (8 nhóm API), 16 EF Core Entities + 16 Configurations + Migration `AddFullDomainSchema`, Global Query Filters (`BR-14`), `AuditLogSaveChangesInterceptor` (`NFR-11`), gói SQL Supabase Cloud | ✅ APPROVED |
 | **Giai đoạn 3 — Sprint 1 (Ngày 26–35)** | `v0.3-phase3` | **100% Module 8 (Auth/Users), Module 1 (Dãy/Phòng/Grid/5 ảnh), Module 2 (Khách thuê CCCD 12 số, Hợp đồng, PDF Inline, Gia hạn nối tiếp, Chấm dứt phạt cọc 50%, Background Job nhắc 30 ngày & Nhắc trực tiếp trên màn hình)** — `19/19` FRs Sprint 1 | ✅ APPROVED |
 | **Giai đoạn 4 — Sprint 2 (Ngày 36–45)** | `v0.4-phase4` | **100% Module 3 (Điện hàng tháng, Cảnh báo >200%, Offline-First Dexie.js + Sync Idempotent `ClientSyncId`, Đơn giá tùy chỉnh `NOTE-07`, Biểu đồ Recharts 12 tháng) & 100% Module 4 (Cronjob sinh hóa đơn ngày 28 64 phòng <30s, 17 cột Snapshot, Phụ thu/Giảm trừ nháp, Phát hành Email/In-app, SePay VietQR động & Thu tiền mặt, SePay Webhook `Apikey` hằng thời gian, Cronjob Quá hạn sau 23:59 ngày 05 + Nhắc nợ 3 ngày, Xuất & Xem trực tiếp PDF Hóa đơn `QuestPDF`)** — `15/15` FRs Sprint 2 (`34/48` FRs) | ✅ APPROVED |
-| **Giai đoạn 5 — Sprint 3 (Ngày 46–55)** | **`v0.5-phase5`** | **100% Module 5 (Tickets 3 ảnh Signed URL, 4 trạng thái + quy tắc chờ 3 ngày đóng, bình luận 2 chiều, đánh giá 1–5 sao), 100% Module 6 (Chuông In-app `NotificationBell`, `OnScreenRemindersBanner`, 4 mẫu Email HTML Trust Teal, Owner Broadcast toàn dãy), 100% Module 7 (Dashboard 4 KPI thật `< 3s`, Báo cáo Doanh thu 12 tháng Recharts, Công nợ quá hạn `BR-14`, Tỷ lệ lấp đầy, Xuất OpenXML Excel `.xlsx`), Backup tự động 30 ngày & UTC+7 (`NFR-10`, `NFR-13`), Responsive `360px+` & Mobile Drawer theo vai trò (`NFR-07`, `NFR-08`), Tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`)** — `14/14` FRs Sprint 3 (**`48/48` FRs MVP 100%**) | ✅ APPROVED |
+| **Giai đoạn 5 — Sprint 3 (Ngày 46–55)** | `v0.5-phase5` | **100% Module 5 (Tickets 3 ảnh Signed URL, 4 trạng thái + quy tắc chờ 3 ngày đóng, bình luận 2 chiều, đánh giá 1–5 sao), 100% Module 6 (Chuông In-app `NotificationBell`, `OnScreenRemindersBanner`, 4 mẫu Email HTML Trust Teal, Owner Broadcast toàn dãy), 100% Module 7 (Dashboard 4 KPI thật `< 3s`, Báo cáo Doanh thu 12 tháng Recharts, Công nợ quá hạn `BR-14`, Tỷ lệ lấp đầy, Xuất OpenXML Excel `.xlsx`), Backup tự động 30 ngày & UTC+7 (`NFR-10`, `NFR-13`), Responsive `360px+` & Mobile Drawer theo vai trò (`NFR-07`, `NFR-08`), Tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`)** — `14/14` FRs Sprint 3 (**`48/48` FRs MVP 100%**) | ✅ APPROVED |
+| **Giai đoạn 6 — Integration, Cloud & UAT (Ngày 56–65)** | **`v0.6-phase6`** | **104 Kịch bản Kiểm thử (`TEST_PLAN_AND_CASES.md v2.0`), 5 kịch bản E2E toàn hệ thống (`FullSystemEndToEndTests`), 14 kiểm thử Bảo mật `BR-14` & Offline (`CrossBuildingSecurityAndOfflineAuditTests`), 6 Benchmark 64 phòng/768 HĐ (`ScalePerformanceBenchmarkTests`) + Brotli/Gzip, Bộ Seed Data Idempotent 64 phòng / 3 dãy (`DemoSeedDataTests`), Deploy thực tế lên Render (`https://mbhms-api.onrender.com`) + Vercel (`https://boarding-house-management-xi.vercel.app`) + Supabase (`mbhms-db`), Phiên UAT 4 vai trò (`13/13` Live Cloud UAT PASS), Tinh chỉnh `UAT-01..06` & Biên bản Nghiệm thu MVP (`MVP_ACCEPTANCE_REPORT_PHASE6.md`)** — **`8/8` AC PASS · `407/407` xUnit PASS** | ✅ APPROVED |
 
 ---
 
-## 2. Kết Quả Kiểm Duyệt Kỹ Thuật Cuối Giai Đoạn 5 — Sprint 3 (Ngày 55)
+## 2. Kết Quả Kiểm Duyệt Kỹ Thuật Cuối Giai Đoạn 6 — Nghiệm Thu MVP (Ngày 65)
 
 | Trục Nghiệm Thu (`AGENTS.md` Quy tắc #6) | Tiêu Chí Bắt Buộc | Kết Quả Xác Minh Thực Tế |
 | :--- | :--- | :--- |
 | **Build Quality — Backend (.NET 10)** | `dotnet build backend/MBHMS.sln --no-restore -m:1` đạt `0 Warning(s), 0 Error(s)` | ✅ **PASS (`0 Warning(s), 0 Error(s)`)** |
-| **Build Quality — Frontend (Next.js 16)** | `npm --prefix frontend run build` sạch `0 Errors`, build đủ toàn bộ routes Sprint 1–3 | ✅ **PASS (`25/25` static pages, `0 Errors`)** |
-| **Test Quality — Unit & E2E Integration (xUnit)** | 100% PASS toàn bộ test của Giai đoạn 1–5, bao gồm 5 kịch bản E2E `Sprint3EndToEndLifecycleTests` | ✅ **PASS (`370/370 Passed, 0 Failed, 0 Skipped`)** |
-| **Security & RBAC Audit (`BR-14`, `NFR-04..06`, `CR-01`)** | Cô lập dãy `Manager` `403`, khóa `OwnerOnly` & `TenantOnly`, `Apikey` hằng thời gian, Signed URL `900s`, `0` credentials thật lộ | ✅ **PASS (`0` real secret leaks)** |
-| **Clean UI Copy, Theme & Responsive Audit (`NFR-07`, `NFR-08`)** | Tuân thủ `.agent/rules/clean-ui-copy.md` & Trust Teal Mẫu 3: `0` `dark:*`, `0` `/admin/dashboard`, `0` mã nội bộ trên UI, `360px+` Mobile Drawer & role-aware `BottomNav`, PDF nhúng trực tiếp `<iframe>` | ✅ **PASS (`0` vi phạm trên giao diện)** |
-| **Documentation & RTM Sync** | `48/48` FRs (`40` Must + `8` Should), `14/14` BRs, `13/13` NFRs, `7/7` NOTEs, `10/10` Daily Plans Sprint 3 (`DAY-046`–`DAY-055`), `DEVELOPMENT_LOG.md`, `verify-scope.ps1` | ✅ **PASS (`100%` đồng bộ)** |
+| **Build Quality — Frontend (Next.js 16 Turbopack)** | `tsc --noEmit` & `npm --prefix frontend run build` sạch `0 Errors`, Tailwind CSS v4 biên dịch đủ | ✅ **PASS (`0` TS errors · `25/25` static pages · `81.8 KB` CSS)** |
+| **Test Quality — Unit, Security, Scale & Seed (xUnit)** | 100% PASS toàn bộ kiểm thử tự động Giai đoạn 1–6 (`41` tệp) | ✅ **PASS (`407/407 Passed, 0 Failed, 0 Skipped`, `28s`)** |
+| **Live Cloud UAT — 4 Vai trò (Render + Vercel + Supabase)** | `scripts/uat-cloud-walkthrough.ps1` đạt `100%` trên Public URL thật | ✅ **PASS (`13/13` PASS — Dashboard `< 3s`, `BR-14` `7/7` `403`, VietQR `VCB`, PDF & 3 Excel `.xlsx`)** |
+| **Security & Clean UI Audit** | `0` credentials thật lộ, `0` `dark:*`, `0` mã nội bộ UI, `verify-scope.ps1` PASS | ✅ **PASS (`0` secret leaks · `0` `dark:*` · `[SCOPE AUDIT PASSED]`)** |
+| **Acceptance & Documentation Sync** | `8/8` AC (`AC-01`–`AC-08`), `104/104` TC, `MVP_ACCEPTANCE_REPORT_PHASE6.md`, `RTM.md`, `DEVELOPMENT_LOG.md` | ✅ **PASS (`100%` đồng bộ)** |
 
 ---
 
@@ -47,9 +49,10 @@
 
 ---
 
-## 4. Lộ Trình Bước Sang Giai Đoạn 6 — Tích hợp, Kiểm thử E2E & UAT (Ngày 56 – Ngày 65)
+## 4. Lộ Trình Bước Sang Giai Đoạn 7 — Đóng gói & Bàn giao Sản phẩm (Ngày 66 – Ngày 70)
 
-Hệ thống đã **Đóng băng tính năng (Feature Freeze)** với **100% yêu cầu MVP (`48/48` FRs)** hoàn chỉnh và được bảo vệ bởi **`370` kiểm thử tự động**. Dự án sẵn sàng bước sang **Giai đoạn 6: Tích hợp toàn diện, E2E Testing, Bảo mật `BR-14` & UAT**:
-1. **Ngày 56–57:** Xây dựng kịch bản kiểm thử toàn diện theo Acceptance Criteria và chạy kiểm thử E2E toàn chuỗi (Tạo phòng $\rightarrow$ Hợp đồng $\rightarrow$ Nhập điện $\rightarrow$ Hóa đơn $\rightarrow$ Thanh toán SePay VietQR $\rightarrow$ Ticket & Dashboard).
-2. **Ngày 58–60:** Kiểm thử bảo mật phân quyền chéo `BR-14`, kiểm thử Offline-First & tương thích trình duyệt (Chrome, Safari, Edge), xử lý sạch 100% lỗi Blocker/Critical.
-3. **Ngày 61–65:** Chuẩn bị bộ dữ liệu Seed quy mô thực tế (1 Owner, 2 Manager, 10 Tenant, 64 phòng, 3 dãy), chạy UAT cùng khách hàng, đo hiệu năng thực tế (`< 3s` Dashboard, `< 30s` sinh 64 hóa đơn) và nghiệm thu Giai đoạn 6 (`v0.6-phase6`).
+Sản phẩm **MBHMS v1.0** đã hoàn tất **Nghiệm thu MVP Giai đoạn 6 (`v0.6-phase6`)** với `8/8` AC PASS, `104/104` Test Cases PASS, `407/407` xUnit Tests PASS và vận hành ổn định trên Cloud Public URL. Dự án sẵn sàng bước sang **Giai đoạn 7 (Ngày 66 – Ngày 70)**:
+1. **Ngày 66:** Hoàn thiện `README.md` chỉn chu trên GitHub kèm ảnh chụp màn hình thực tế & hướng dẫn cài đặt chi tiết.
+2. **Ngày 67:** Xuất tài liệu OpenAPI Swagger JSON và tạo bộ **Postman Collection** đầy đủ vào thư mục gốc dự án.
+3. **Ngày 68–69:** Quay dựng **Video Demo $\le 5$ phút** và thiết kế **Slide thuyết trình bảo vệ** theo Deliverables.
+4. **Ngày 70:** Bàn giao toàn bộ sản phẩm (GitHub, Cloud Demo, Video, Slide, Tài liệu — tag **`v1.0-release`**), sau đó bước vào Buffer Ngày 71–80.

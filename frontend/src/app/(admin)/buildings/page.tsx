@@ -260,7 +260,6 @@ function BuildingsContent() {
     }
   };
 
-  const totalPlannedRooms = buildings.reduce((acc, b) => acc + b.totalRooms, 0);
   const totalOccupiedRooms = buildings.reduce((acc, b) => acc + b.occupiedRoomsCount, 0);
   const totalEmptyRooms = buildings.reduce((acc, b) => acc + b.emptyRoomsCount, 0);
 

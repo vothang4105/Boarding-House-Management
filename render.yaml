@@ -1,0 +1,76 @@
+# ==============================================================================
+# Render Infrastructure-as-Code Blueprint — MBHMS Backend (.NET 10 Web API)
+# Tài liệu hướng dẫn chi tiết: docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md
+# QUAN TRỌNG: Tuyệt đối KHÔNG ghi chuỗi kết nối / API Key thật vào tệp này.
+# Các biến đặt "sync: false" sẽ được nhập trực tiếp trên Render Dashboard.
+# ==============================================================================
+services:
+  - type: web
+    name: mbhms-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: TZ
+        value: Asia/Ho_Chi_Minh
+      - key: Database__AutoMigrate
+        value: "true"
+      - key: Seed__EnableDemoData
+        value: "false"
+      - key: Swagger__Enabled
+        value: "true"
+      - key: Auth__CrossSiteCookie
+        value: "true"
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Jwt__Secret
+        sync: false
+      - key: Jwt__Issuer
+        value: MBHMS.WebApi
+      - key: Jwt__Audience
+        value: MBHMS.Client
+      - key: Jwt__ExpiryMinutes
+        value: "1440"
+      - key: Cors__AllowedOrigins__0
+        sync: false
+      - key: App__FrontendUrl
+        sync: false
+      - key: Supabase__Url
+        sync: false
+      - key: Supabase__AnonKey
+        sync: false
+      - key: Supabase__ServiceRoleKey
+        sync: false
+      - key: Supabase__Storage__PublicRoomsBucket
+        value: public-rooms
+      - key: Supabase__Storage__PrivateDocumentsBucket
+        value: private-documents
+      - key: Supabase__Storage__SignedUrlExpirySeconds
+        value: "900"
+      - key: SePay__WebhookSecret
+        sync: false
+      - key: SePay__AccountNumber
+        sync: false
+      - key: SePay__AccountHolder
+        sync: false
+      - key: SePay__BankCode
+        value: MBBank
+      - key: SePay__BankName
+        value: Ngân hàng TMCP Quân Đội (MB Bank)
+      - key: SePay__QrBaseUrl
+        value: https://qr.sepay.vn/img
+      - key: SePay__QrTemplate
+        value: compact
+      - key: Email__Resend__ApiKey
+        sync: false
+      - key: Email__FromEmail
+        value: onboarding@resend.dev
+      - key: Email__FromName
+        value: MBHMS Nhà Trọ Chị Lan

@@ -2682,3 +2682,388 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
 | **DAY-053** | `NFR-10`, `NFR-13` | Backup DB tự động 30 ngày (`db-backup.yml` + `backup-db.ps1`) & khóa cứng múi giờ `Asia/Ho_Chi_Minh` |
 | **DAY-054** | `NFR-07`, `NFR-08` (+ UAT Room Code) | Responsive `360px+`, Mobile Drawer & `BottomNav` theo vai trò, cuộn `Dialog` & tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`) |
 | **DAY-055** | **Feature Freeze (`v0.5-phase5`)** | 5 kịch bản E2E Sprint 3 (`370/370` Tests PASS), Tổng duyệt 4 trụ cột (`0/0` Backend, `25/25` Frontend, `0` secret leaks) & đồng bộ hồ sơ chốt Phase 5 |
+
+
+---
+
+## [DAY-056] - 2027-01-14
+- **Plan Reference:** `docs/planning/daily-plans/DAY-056.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Chính thức mở màn **Giai đoạn 6 — Tích hợp Toàn diện, Kiểm thử E2E, Bảo mật `BR-14` & Nghiệm thu UAT (Ngày 56 – Ngày 65)** trên nhánh `test/phase6-integration-uat` tách sạch từ `develop` sau mốc `v0.5-phase5`.
+  - Áp dụng kỹ năng `documentation` & `docs-architect` xây dựng hoàn chỉnh **Kế hoạch & Bộ Kịch bản Kiểm thử Toàn diện (`docs/testing/TEST_PLAN_AND_CASES.md`)** gồm 5 chương, đối chiếu thực tế toàn bộ `16` API Controllers (`74` Endpoints), `22` trang Frontend (`25` routes) và `3` Background Workers:
+    - **Chương 1:** Chiến lược kiểm thử 4 tầng (Unit/Service $\rightarrow$ E2E $\rightarrow$ Security/Offline $\rightarrow$ Browser/UAT), tiêu chí Entry/Exit (`0` Blocker, `0` Critical), phân loại lỗi `S1`–`S4` & lịch trình thực thi Ngày 56–65.
+    - **Chương 2:** Ma trận truy vết hai chiều 8 Tiêu chí Nghiệm thu MVP (`AC-01`–`AC-08` trong `docs/MBHMS_SRS_v1.0.md` Mục 9).
+    - **Chương 3:** **`104` Kịch bản Kiểm thử chi tiết** chia 10 nhóm (`TC-AUTH-01..12`, `TC-ROOM-01..10`, `TC-CON-01..14`, `TC-ELEC-01..10`, `TC-INV-01..16`, `TC-TKT-01..10`, `TC-RPT-01..07`, `TC-E2E-01..05`, `TC-SEC-01..10`, `TC-NFR-01..10`) bao phủ **100%** `48/48` FRs, `14/14` BRs, `13/13` NFRs, `7/7` `NOTE-01..07`, `8/8` `AC-01..08` và `CR-01`.
+    - **Chương 4:** Kiểm kê chính xác `36` tệp kiểm thử tự động xUnit Baseline (`370` tests).
+    - **Chương 5:** Nhật ký quản lý lỗi (`Defect Tracking Log`) & Bảng tổng hợp tiến độ thực thi cho Ngày 57–65.
+  - Đồng bộ **Mục 14 (Giai đoạn 6)** vào `docs/requirements/RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-056.md`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+  - **Modified:**
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Requirement Coverage Audit (`docs/testing/TEST_PLAN_AND_CASES.md`): **PASS (`104` Unique Test Cases | `48/48` FR, `14/14` BR, `13/13` NFR, `7/7` NOTE, `8/8` AC, `CR-01` = 100% explicitly covered)**.
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`370/370 Passed, 0 Failed, 0 Skipped, Duration: 9s`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-056.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng bước sang **Ngày 57:** Thực hiện **End-to-End (E2E) Testing** toàn chuỗi (`TC-E2E-01`..`TC-E2E-05`, đặc biệt Golden Path `AC-02`: Dãy $\rightarrow$ Phòng $\rightarrow$ Hợp đồng $\rightarrow$ Chỉ số điện $\rightarrow$ Hóa đơn $\rightarrow$ Thanh toán SePay VietQR & Webhook đối soát `PAID`) và cập nhật kết quả thực tế vào `docs/testing/TEST_PLAN_AND_CASES.md`.
+
+
+---
+
+## [DAY-057] - 2027-01-15
+- **Plan Reference:** `docs/planning/daily-plans/DAY-057.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Hoàn thiện và thực thi **Bộ Kiểm thử End-to-End (E2E) Xuyên Chuỗi Toàn Hệ thống (`FullSystemEndToEndTests.cs`)** kết nối đồng bộ toàn bộ `17` dịch vụ xuyên 3 Sprint (`Auth`, `Users`, `Buildings`, `Rooms`, `Tenants`, `Contracts`, `ExpiryReminders`, `UtilityPrices`, `Electricity`, `Invoices`, `SePayWebhook`, `Overdue`, `InvoicePdf`, `Tickets`, `Notifications`, `Dashboard`, `Reports`) cùng `AppDbContext`, Global Query Filters (`BR-14`) và `AuditLogSaveChangesInterceptor` (`NFR-11`):
+    1. **`TC-E2E-01` (`AC-02` Golden Path + `CR-01`):** Owner đăng nhập (`BCrypt`/`JWT`) $\rightarrow$ tạo `Dãy A` & `Manager` $\rightarrow$ tạo phòng tự sinh mã `A101` (`2.500.000₫`) $\rightarrow$ tạo Khách thuê CCCD 12 số & kích hoạt tài khoản (`FR-44`) $\rightarrow$ lập Hợp đồng `ACTIVE` (`OCCUPIED` + PDF Signed URL `900s`) $\rightarrow$ Manager nhập chỉ số điện (`100 kWh`) $\rightarrow$ Owner sinh hóa đơn tháng (`3.120.000₫`), thêm phụ thu `+50.000₫` (`3.170.000₫`), phát hành (`SENT`) $\rightarrow$ Tenant tạo mã SePay VietQR động $\rightarrow$ SePay Webhook (`Apikey` hằng thời gian + Idempotent chống trùng `DUPLICATE_TRANSACTION`) tự động gạch nợ **`PAID`**, ghi đủ `PaymentTransactions`, `AuditLogs`, `Notifications`, Email biên lai và đồng bộ Dashboard `100%` lấp đầy / `3.170.000₫` thực thu.
+    2. **`TC-E2E-02`:** Nhắc HĐ sắp hết hạn $\le 30$ ngày (Idempotent) $\rightarrow$ Gia hạn nối tiếp (`PreviousContractId`, HĐ cũ `EXPIRED`) $\rightarrow$ Mốc `23:59` ngày `05` vs `00:05` ngày `06` chuyển `OVERDUE` không cộng lãi phạt (`BR-09`) + nhắc nợ 3 ngày Idempotent $\rightarrow$ Thu tiền mặt (`CASH`) $\rightarrow$ Chấm dứt HĐ mới báo `< 30` ngày khấu trừ `50%` cọc (`BR-11`), trả phòng `EMPTY` & ghi đủ `AuditLogs`.
+    3. **`TC-E2E-03` (`AC-04`):** Tenant tạo Ticket kèm `3` ảnh Signed URL `900s` $\rightarrow$ Manager nhận thông báo In-app, chuyển `NEW -> IN_PROGRESS -> RESOLVED` + bình luận 2 chiều + chặn đóng sớm trước `3` ngày $\rightarrow$ Tenant nhận Email + In-app, đóng `CLOSED` & chấm `5 sao` $\rightarrow$ Owner Broadcast toàn `Dãy A` đúng cư dân `ACTIVE` và cô lập hoàn toàn `Dãy B`.
+    4. **`TC-E2E-04` (`AC-05`, `NOTE-07`):** Sinh hóa đơn kỳ `12/2026` giá mặc định (`3.370.000₫`) $\rightarrow$ Owner cập nhật đơn giá mới $\rightarrow$ Kỳ `01/2027` áp giá mới (`3.460.000₫`) trong khi 17 cột Snapshot kỳ `12/2026` bất biến $\rightarrow$ Xác minh nhất quán 100% trên Dashboard 4 KPI (`< 3s`) & 3 Báo cáo (Doanh thu 12 tháng, Công nợ quá hạn, Lấp đầy) + xuất 3 tệp Excel OpenXML `.xlsx` hợp lệ (`ZipArchive`).
+    5. **`TC-E2E-05` (`AC-06`, `FR-29`):** Đồng bộ lô điện Offline (`ClientSyncId` Idempotent, cảnh báo `> 200%` `FR-17`) $\rightarrow$ Sinh hóa đơn tháng từ chỉ số vừa sync (`2.955.000₫`) $\rightarrow$ Xuất PDF Hóa đơn A4 VNĐ (`QuestPDF`, `%PDF-`) hợp lệ cho `Owner`, `Manager` đúng dãy và `Tenant` chính chủ.
+  - Cập nhật kết quả thực nghiệm (`5/5` E2E PASS, `0` lỗi hệ thống Blocker/Critical) vào `docs/testing/TEST_PLAN_AND_CASES.md` và đồng bộ Mục 14 trên `docs/requirements/RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-057.md`
+    - `backend/tests/MBHMS.UnitTests/Integration/FullSystemEndToEndTests.cs`
+  - **Modified:**
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`375/375 Passed, 0 Failed, 0 Skipped, Duration: 11s`)**.
+  - `npm --prefix frontend run build`: **PASS (`0 Errors, 25/25 static pages generated`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-057.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng bước sang **Ngày 58:** Kiểm thử bảo mật phân quyền chéo toàn diện **`BR-14` (`TC-SEC-01`..`TC-SEC-10`, `AC-03`)** và kiểm thử chuyên sâu tính năng **Offline-First (`Dexie.js` / `NFR-09`, `AC-06`)**.
+
+
+---
+
+## [DAY-058] - 2027-01-16
+- **Plan Reference:** `docs/planning/daily-plans/DAY-058.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Hoàn thiện và thực thi **Bộ Kiểm thử Ma trận Bảo mật Phân quyền Chéo Dãy `BR-14` & Kiểm thử Chuyên sâu Offline-First (`CrossBuildingSecurityAndOfflineAuditTests.cs` — `14` `[Fact]` tests)** nhằm xác minh trực tiếp Tiêu chí Nghiệm thu MVP **`AC-03`** và **`AC-06`**:
+    - **10 Vector Bảo mật (`TC-SEC-01`..`TC-SEC-10` — `10/10` PASS):**
+      - `TC-SEC-01`..`TC-SEC-06`: Xác minh `Manager` phụ trách Dãy A bị cô lập hoàn toàn khỏi Dãy B trên cả 6 nhóm tài nguyên (`Buildings`/`Rooms`, `Tenants`/ảnh CCCD, `Contracts`/PDF/gia hạn/chấm dứt, `ElectricityReadings`/lịch sử 12T/lô `SyncBatch` trộn lẫn Dãy A+B chặn `403` nguyên tử, `Invoices`/phụ thu/phát hành/QR/tiền mặt/PDF, `Tickets` & `OverdueDebts`).
+      - `TC-SEC-07`: Kiểm chứng Reflection khẳng định toàn bộ `16` endpoint `OwnerOnly` & `2` endpoint `TenantOnly` trên WebApi Controllers gắn đúng `[Authorize(Policy = "...")]`, đồng thời chặn `403` tại Service Layer cho cả `Manager` lẫn `Tenant`.
+      - `TC-SEC-08`: Xác minh chống IDOR chéo giữa `Tenant A` và `Tenant B` trên toàn bộ phân hệ, đồng thời ẩn tuyệt đối hóa đơn `DRAFT` của chính `Tenant A`.
+      - `TC-SEC-09`: Xác minh 4 loại tài liệu nhạy cảm (CCCD, PDF HĐ, ảnh công tơ, ảnh Ticket) đều đi qua `private-documents` với Signed URL TTL `900s`, và `SePayWebhookService.VerifyWebhookApiKey` chặn `401` với header rỗng/sai tiền tố/sai khóa/placeholder `YOUR_SEPAY_WEBHOOK_SECRET`.
+      - `TC-SEC-10`: Xác minh `EmailTemplateBuilder` thoát HTML chống `<script>` XSS trên Ticket/Broadcast, `BCrypt` đạt `WorkFactor >= 11` muối ngẫu nhiên, và quét tĩnh toàn bộ `backend/src`, `frontend/src` đạt **`0` real secret leaks**.
+    - **4 Kịch bản Biên Offline-First (`TC-ELEC-06`, `TC-ELEC-07`, `NFR-09` — `4/4` PASS) & Kiểm toán Frontend `Dexie.js` (`TC-ELEC-04`, `TC-ELEC-05`):**
+      - Kiểm chứng đồng bộ nhiều tháng nối tiếp (`2027-01` $\rightarrow$ `2027-02`) tự kế thừa `OldIndex` + retry `ClientSyncId` Idempotent, cô lập lỗi từng dòng (`Partial Failure`) kèm `AbnormalAlerts`, chặn lô vượt `100` bản ghi và khóa kỳ đã phát hành hóa đơn (`SENT`).
+      - Kiểm toán mã nguồn Frontend (`frontend/src/lib/offline-db.ts`, `frontend/src/app/(admin)/electricity/page.tsx`, `frontend/src/app/(admin)/dashboard/page.tsx`): xác nhận đủ lưu trữ `IndexedDB` v2 (`pendingElectricityReadings`, `cachedElectricitySheets`), lắng nghe `window.addEventListener("online")` tự động đồng bộ không trùng và banner nhắc nhở trên `/dashboard`.
+  - Ghi nhận minh bạch 1 điểm đồng nhất mức nhẹ **`DEF-001` (`S4 — Minor`, `0` rò rỉ dữ liệu)** vào Defect Log Chương 5.1 (`GET /api/invoices?buildingId=<other>` trả `200 []` nhờ Global Query Filter thay vì ném `403` như các endpoint khác — lên lịch đồng nhất ở Ngày 60).
+  - Cập nhật kết quả thực thi vào `docs/testing/TEST_PLAN_AND_CASES.md` (`19/104` TC đã PASS, `38` tệp / `389` tests) và Mục 14 trên `docs/requirements/RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-058.md`
+    - `backend/tests/MBHMS.UnitTests/Security/CrossBuildingSecurityAndOfflineAuditTests.cs`
+  - **Modified:**
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`389/389 Passed, 0 Failed, 0 Skipped, Duration: 5s`)**.
+  - Static Secret Scan (`backend/src`, `frontend/src`): **PASS (`Real secret leak hits: 0`)**.
+  - `frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`: **PASS (`0` errors)**.
+  - `npm --prefix frontend run build`: **PASS (`0 Errors, 25/25 static pages generated`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-058.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 58** và chuyển sang **Ngày 59**: Kiểm thử tương thích trình duyệt (Chrome, Safari, Edge), Responsive `360px` (`NFR-08`) và đo tối ưu tốc độ tải trang / hiệu năng (`NFR-01` Dashboard `< 3s`, `NFR-02` 64 hóa đơn `< 30s`).
+
+
+---
+
+## [DAY-059] - 2027-01-17
+- **Plan Reference:** `docs/planning/daily-plans/DAY-059.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Hoàn thiện tối ưu tốc độ tải trang, băng thông API và tương thích đa trình duyệt (Chrome, Safari/WebKit, Edge — `NFR-01`, `NFR-02`, `NFR-07`, `NFR-08`, `NFR-12`, `NFR-13`) mà **không cài thêm bất kỳ thư viện ngoài nào**:
+    - **Backend (`backend/src/MBHMS.WebApi/Program.cs`):** Bật nén phản hồi HTTP tích hợp `AddResponseCompression` (**Brotli + Gzip**, `EnableForHttps = true`, `CompressionLevel.Fastest`) và `app.UseResponseCompression()` ngay sau `UseExceptionHandler()`.
+    - **Frontend (`frontend/next.config.ts`, `layout.tsx`, `globals.css`):** Bật `compress: true`, `poweredByHeader: false`, `experimental.optimizePackageImports: ["lucide-react", "recharts"]`; cập nhật `Viewport` hỗ trợ iOS Safari `viewportFit: "cover"` (kích hoạt đúng `env(safe-area-inset-bottom)` trên `BottomNav`) & gỡ bỏ khóa zoom (`maximumScale: 1`, `userScalable: false`), loại bỏ font weight `"300"` không sử dụng trên `Be_Vietnam_Pro`, bổ sung `-webkit-text-size-adjust: 100%` và `min-height: 100dvh` trên `globals.css`.
+  - Xây dựng và thực thi bộ kiểm thử benchmark quy mô thực tế **`ScalePerformanceBenchmarkTests.cs`** (`6` `[Fact]` tests trên dữ liệu thật **3 Dãy / 64 Phòng / 64 Hợp đồng `ACTIVE` / 768 Hóa đơn 12 tháng / 18 Tickets**):
+    - `DashboardSummary` (`NFR-01`): `< 3s` (tổng thời gian test gồm seed 768 hóa đơn `~1s`).
+    - `RoomGrid` (`NFR-01`): `< 3s` (tổng thời gian test gồm seed 64 phòng `828ms`).
+    - `MonthlyInvoiceGeneration` 64 phòng (`NFR-02`): `< 30s` (tổng thời gian test `695ms`).
+    - 3 Báo cáo + Xuất 3 tệp Excel OpenXML `.xlsx` trên 64 phòng / 768 hóa đơn: `< 3s`.
+    - Kiểm chứng cấu hình `ResponseCompression` (Brotli/Gzip), `next.config.ts`, `layout.tsx`, `globals.css` và hợp đồng `vi-VN` / `Asia/Ho_Chi_Minh UTC+7`.
+  - Kiểm toán tĩnh tương thích Safari/Chrome/Edge, Responsive `360px` & Clean UI Copy: `dark_class_hits=0`, `admin_dash_404_hits=0`, `safari_non_iso_date_hits=0`, `unprefixed_fixed_width_over_350px=0` (4 lớp `max-w-[440px]` hoàn toàn responsive), `internal_code_ui_hits=0`.
+  - Cập nhật `docs/testing/TEST_PLAN_AND_CASES.md` (`27/104` TC PASS, `39` tệp / `395` tests) và Mục 14 trên `docs/requirements/RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-059.md`
+    - `backend/tests/MBHMS.UnitTests/Performance/ScalePerformanceBenchmarkTests.cs`
+  - **Modified:**
+    - `backend/src/MBHMS.WebApi/Program.cs`
+    - `frontend/next.config.ts`
+    - `frontend/src/app/layout.tsx`
+    - `frontend/src/app/globals.css`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`395/395 Passed, 0 Failed, 0 Skipped, Duration: 12s`)**.
+  - `ScalePerformanceBenchmarkTests` (`6/6` PASS): Dashboard `~1s < 3s`, Room Grid `828ms < 3s`, 64 Invoices `695ms < 30s`, 3 Reports + 3 `.xlsx` `< 3s`.
+  - `frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`: **PASS (`0` errors)**.
+  - `npm --prefix frontend run build`: **PASS (`0 Errors, 25/25 static pages`, `55` JS chunks = `2248.8 KB`, font `Be Vietnam Pro` tinh gọn còn 4 weights)**.
+  - Cross-Browser / Responsive `360px` / Clean UI Static Audit: **PASS (`0` lỗi Safari date, `0` `dark:*`, `0` fixed-width tràn `360px`, `0` mã nội bộ UI)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-059.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 59** và chuyển sang **Ngày 60**: Xử lý triệt để toàn bộ lỗi tồn đọng (bao gồm đóng `DEF-001` đồng nhất trả `403` trên `GET /api/invoices?buildingId=<other>`), rà soát toàn repo và xác nhận **`0` lỗi Blocker hoặc Critical**.
+
+
+---
+
+## [DAY-060] - 2027-01-18
+- **Plan Reference:** `docs/planning/daily-plans/DAY-060.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Xử lý triệt để toàn bộ 3 nhóm lỗi tồn đọng (`DEF-001`, `DEF-002`, `DEF-003`) phát hiện qua kiểm thử Giai đoạn 6 và chốt hệ thống đạt **`0` Blocker, `0` Critical, `0` Open Defects** trước khi sang Seed Data 64 phòng (Ngày 61) & Deploy Cloud (Ngày 62):
+    - **`DEF-001` (`S4 — Minor` → `VERIFIED`):** Bổ sung kiểm tra sớm `BR-14` trong `InvoiceService.GetInvoicesAsync` ném tường minh `403 ForbiddenAccessException` khi `Manager` truyền `filter.BuildingId` ngoài `AssignedBuildingIds` (đồng nhất 100% với `Rooms`, `Tickets`, `ElectricityReadings`, `OverdueDebts`), cập nhật Regression Test `TC_SEC_05` trong `CrossBuildingSecurityAndOfflineAuditTests.cs`.
+    - **`DEF-002` (`S3 — Major` → `VERIFIED`):** Khắc phục sạch lỗi React 19 Compiler trên `my-tickets/page.tsx` (`react-hooks/refs` chuyển gán `localImagesRef.current` vào `useEffect` + memoize `items`), `tickets/page.tsx` (`react-hooks/purity` tách `Date.now()` vào `detailLoadedAtMs` cập nhật trong `useEffect` + memoize `items`), và `reports/page.tsx` (`react-hooks/preserve-manual-memoization` dùng `[revenueReport]` trong `useMemo`).
+    - **`DEF-003` (`S4 — Minor` → `VERIFIED`):** Dọn sạch toàn bộ biến & import thừa (`@typescript-eslint/no-unused-vars`) tại `buildings/page.tsx`, `managers/page.tsx` và `ProfileSettingsView.tsx`.
+  - Cập nhật Defect Log Chương 5.1 trên `docs/testing/TEST_PLAN_AND_CASES.md` và Mục 14 trên `docs/requirements/RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-060.md`
+  - **Modified:**
+    - `backend/src/MBHMS.Infrastructure/Services/InvoiceService.cs`
+    - `backend/tests/MBHMS.UnitTests/Security/CrossBuildingSecurityAndOfflineAuditTests.cs`
+    - `frontend/src/app/(tenant)/my-tickets/page.tsx`
+    - `frontend/src/app/(admin)/tickets/page.tsx`
+    - `frontend/src/app/(admin)/reports/page.tsx`
+    - `frontend/src/app/(admin)/buildings/page.tsx`
+    - `frontend/src/app/(admin)/managers/page.tsx`
+    - `frontend/src/components/profile/ProfileSettingsView.tsx`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`395/395 Passed, 0 Failed, 0 Skipped, Duration: 17s`)**.
+  - Targeted ESLint (6 tệp Frontend vừa sửa): **PASS (`0 errors, 0 warnings`)**.
+  - `frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`: **PASS (`0` errors)**.
+  - `npm --prefix frontend run build`: **PASS (`0 Errors, 25/25 static pages generated`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-060.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 60** và bước sang **Ngày 61**: Chuẩn bị bộ dữ liệu mẫu quy mô thực tế (**Seed Data**: `1 Owner`, `2 Manager`, `10 Tenant`, `64 phòng`, `3 dãy trọ`, kèm hợp đồng, chỉ số điện, hóa đơn & ticket mẫu phục vụ Deploy Cloud Ngày 62 & UAT vai chị Lan Ngày 63).
+
+
+---
+
+## [DAY-061] - 2027-01-19
+- **Plan Reference:** `docs/planning/daily-plans/DAY-061.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Xây dựng hoàn chỉnh **Bộ Dữ liệu Mẫu Quy mô Thực tế (Seed Data)** theo đúng Deliverable SRS Mục 7.2 & `MASTER_PLAN.md` Ngày 61 (`DbInitializer.SeedDemoDatasetAsync`):
+    - **13 Tài khoản (`BCrypt WorkFactor = 11`):** `1 Owner` (`lan.owner@mbhms.vn`), `2 Managers` (`bao.manager@mbhms.vn` phụ trách `Dãy A` 22 phòng; `nam.manager@mbhms.vn` phụ trách `Dãy B` 22 phòng & `Dãy C` 20 phòng theo `BR-14`), `10 Tenants` (`IsActive = true`, CCCD 12 số duy nhất `BR-13`).
+    - **3 Dãy trọ / 64 Phòng:** Phân bố đầy đủ `3` loại phòng (`SINGLE`/`DOUBLE`/`FAMILY` — `BR-10`) và `4` trạng thái (`10 OCCUPIED` khớp 1-1 với `10` Hợp đồng `ACTIVE`, `46 EMPTY`, `5 DEPOSITED`, `3 MAINTENANCE`).
+    - **Dữ liệu Vận hành Liền mạch phục vụ Demo & UAT:** `UtilityPriceSettings`, `10` Hợp đồng `ACTIVE` (2 HĐ sắp hết hạn `18`/`24` ngày kích hoạt `ExpiringContractsBanner`), `60` Chỉ số điện 6 tháng (gồm phòng `A102` tăng `195 kWh > 200%`), `60` Hóa đơn đủ 17 cột Snapshot & `PaymentTransactions` (kỳ gần nhất đủ `4 PAID`, `2 SENT`, `2 OVERDUE` trễ 4 ngày, `2 DRAFT`), `4` Tickets đủ 4 trạng thái (`NEW` `URGENT`, `IN_PROGRESS`, `RESOLVED`, `CLOSED` đánh giá `5 sao`) + `4` bình luận + `6` thông báo In-app chưa đọc.
+  - Kết nối kích hoạt an toàn & linh hoạt trên `Program.cs` qua biến môi trường `Seed:EnableDemoData=true` hoặc tham số CLI `--seed-demo` (100% Idempotent — bỏ qua an toàn nếu đã tồn tại dữ liệu dãy trọ).
+  - Ban hành hướng dẫn tài khoản & phân bố dữ liệu tại `docs/database/DEMO_SEED_CREDENTIALS.md` và bộ `6` kiểm thử tự động `DemoSeedDataTests.cs` (vượt mốc `401/401` xUnit Tests PASS).
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-061.md`
+    - `docs/database/DEMO_SEED_CREDENTIALS.md`
+    - `backend/tests/MBHMS.UnitTests/Infrastructure/DemoSeedDataTests.cs`
+  - **Modified:**
+    - `backend/src/MBHMS.Infrastructure/Persistence/Seed/DbInitializer.cs`
+    - `backend/src/MBHMS.WebApi/Program.cs`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`401/401 Passed, 0 Failed, 0 Skipped, Duration: 35s`)**.
+  - Static Secret Scan (`backend/src`, `frontend/src`, `docs/database`): **PASS (`Real secret leak hits: 0`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-061.md`: **PASS (`[SCOPE AUDIT PASSED]`)**.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 61** và chuyển sang **Ngày 62**: Chuẩn bị cấu hình & thực hiện **Deploy Cloud** (Backend lên Render/Railway + Frontend lên Vercel + Supabase PostgreSQL/Storage, kiểm chứng Public URL & `/api/health`).
+
+
+
+---
+
+## [DAY-062] - 2027-01-20
+- **Plan Reference:** `docs/planning/daily-plans/DAY-062.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Chuẩn hóa toàn diện hạ tầng **Deploy Cloud Free Tier** (Backend `.NET 10 Docker` trên **Render/Railway**, Frontend `Next.js 16` trên **Vercel**, Database & Storage trên **Supabase Cloud**):
+    - **`backend/src/MBHMS.WebApi/Program.cs`:** Bổ sung tự động đọc cổng động `PORT` (tương thích Render `10000` & Railway, vẫn giữ mặc định `8080` trong container Docker local), cấu hình `ForwardedHeadersOptions` (`XForwardedFor | XForwardedProto`, xóa `KnownIPNetworks`/`KnownProxies`) + `app.UseForwardedHeaders()` đầu pipeline để nhận đúng HTTPS & IP thật sau Reverse Proxy, hỗ trợ `Database:AutoMigrate=true` (tự chạy EF Core migrations trên PostgreSQL) và `Swagger:Enabled=true` cho môi trường Demo Public.
+    - **`backend/src/MBHMS.WebApi/Controllers/AuthController.cs`:** Bổ sung `BuildRefreshTokenCookieOptions` tự động dùng `SameSite=None; Secure=true; HttpOnly` cho Refresh Token Cookie khi chạy trên Cloud HTTPS cross-site (`Vercel` <-> `Render/Railway`) hoặc bật `Auth:CrossSiteCookie=true`, đồng thời giữ `SameSite=Lax; Secure=false` cho HTTP local (áp dụng đồng bộ cho cả `SetRefreshTokenCookie` và `ClearRefreshTokenCookie`).
+    - **`backend/Dockerfile`:** Gỡ khóa cứng `ENV ASPNETCORE_URLS=http://+:8080` để ưu tiên biến `PORT` động của Render/Railway (còn `docker-compose.yml` giữ tường minh `8080`).
+  - Ban hành đầy đủ bộ Manifest, Template, Script Smoke-Test và Tài liệu Triển khai:
+    - `render.yaml` (Render Blueprint Docker chuẩn, `healthCheckPath: /api/health`, `region: singapore`, `sync: false` cho toàn bộ khóa bí mật).
+    - `frontend/.env.example` và đồng bộ `.env.example` gốc khớp 100% các khóa cấu hình thực tế của Backend/Frontend.
+    - `scripts/smoke-test-cloud.ps1` (kiểm tra tự động 6 hạng mục Public URL: `/api/health` UTC+7, CORS Preflight, Auth Login + Cross-Site Cookie, Dashboard 64 phòng, SePay Webhook 401 guard, Frontend routes `/`, `/login`).
+    - `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md` hướng dẫn từng bước Supabase -> Render/Railway -> Vercel -> SePay/Resend kèm bảng biến môi trường & bảng kiểm nghiệm Public URL.
+  - Viết bộ kiểm thử tự động `CloudDeploymentReadinessTests.cs` (`6/6` PASS), nâng tổng kiểm thử lên **`407/407` xUnit Tests PASS** (`41` tệp).
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-062.md`
+    - `render.yaml`
+    - `frontend/.env.example`
+    - `scripts/smoke-test-cloud.ps1`
+    - `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md`
+    - `backend/tests/MBHMS.UnitTests/Infrastructure/CloudDeploymentReadinessTests.cs`
+  - **Modified:**
+    - `backend/src/MBHMS.WebApi/Program.cs`
+    - `backend/src/MBHMS.WebApi/Controllers/AuthController.cs`
+    - `backend/Dockerfile`
+    - `.env.example`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `dotnet build backend/MBHMS.sln --no-restore -m:1`: **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - `dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal`: **PASS (`407/407 Passed, 0 Failed, 0 Skipped, Duration: 32s`)**.
+  - `npm --prefix frontend run build`: **PASS (`✓ Compiled successfully in 15.7s`, `25/25` static pages, `0 Errors`)**.
+  - PowerShell AST Parse (`scripts/smoke-test-cloud.ps1`): **PASS (`0 syntax errors`)**.
+  - Static Secret Leak Scan (`render.yaml`, `.env.example`, `frontend/.env.example`, `backend/Dockerfile`, `scripts/smoke-test-cloud.ps1`, `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md`, `backend/src`, `frontend/src`): **PASS (`Real secret leak hits: 0`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-062.md`: xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps / Carry-over:**
+  - Người dùng thực hiện deploy lên Render/Railway + Vercel + Supabase theo `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md` và chạy `scripts/smoke-test-cloud.ps1` kiểm chứng Public URL thực tế.
+  - Sẵn sàng commit **Ngày 62** và chuyển sang **Ngày 63**: Tổ chức phiên **UAT giả lập vai chị Lan** thao tác toàn bộ hệ thống.
+
+
+
+---
+
+## [DAY-063] - 2027-01-21
+- **Plan Reference:** `docs/planning/daily-plans/DAY-063.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Tổ chức hoàn chỉnh **Phiên UAT Giả lập Vai Chị Lan & 3 Vai trò (`Guest`, `Owner`, `Manager`, `Tenant`)** trực tiếp trên hệ thống Cloud Public URL thực tế (**Vercel:** `https://boarding-house-management-xi.vercel.app`, **Render:** `https://mbhms-api.onrender.com`, **Supabase:** `mbhms-db` 64 phòng / 3 dãy):
+    - **Kiểm chứng UAT tự động 4 vai trò (`scripts/uat-cloud-walkthrough.ps1`):** Đạt **`13/13` PASS** không phá hủy dữ liệu — Health `UTC+7` (`396ms`), Frontend `/`, `/rooms`, `/login` (`200`), CORS Preflight, SePay Webhook `401` guard, Owner Login HTTPS Cookie `SameSite=None`, Dashboard `64` phòng / `3` dãy (`539ms < 3s`), hóa đơn PDF (`57.8KB` & `60.1KB`, `%PDF-`), 3 báo cáo Excel `.xlsx` (`PK` OpenXML), Manager Dãy A cô lập `1` dãy / `22` phòng & chặn `7/7` API chéo dãy / `OwnerOnly` (`403`), Tenant ẩn `DRAFT` + SePay VietQR (`VCB 1037854755 VO LE HUU THANG`) + chặn IDOR (`403`).
+    - **Duyệt trực quan trình duyệt thật (Desktop `1280×800` & Mobile `390×844`):** Hoàn tất 5 chặng người dùng cuối với `0` Console errors, `0` HTTP 5xx, `0` CORS errors, `0px` tràn ngang trên mobile (`375.2px <= 390px`), xác minh thực địa 5 bản vá Cloud/Mobile (`DEF-004`..`DEF-008`, commits `ed47a18` & `639dbcb`) và ghi nhận trung thực `6` điểm tinh chỉnh UI/UX nhỏ (`UAT-01`..`UAT-06`, `0` Blocker/Critical) để xử lý dứt điểm ở **Ngày 64**.
+  - Ban hành biên bản UAT chi tiết `docs/testing/UAT_SESSION_REPORT_DAY63.md`, đồng bộ `TEST_PLAN_AND_CASES.md` (`v1.7`, `103/104` TC PASS, Defect Log `DEF-001`..`DEF-008` `VERIFIED`), cập nhật Public URL thực tế trong `CLOUD_DEPLOYMENT_GUIDE.md` và tiến độ Mục 14 `RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-063.md`
+    - `scripts/uat-cloud-walkthrough.ps1`
+    - `docs/testing/UAT_SESSION_REPORT_DAY63.md`
+  - **Modified:**
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - PowerShell AST Parse (`scripts/uat-cloud-walkthrough.ps1`): **PASS (`0 syntax errors`)**.
+  - Live Cloud UAT 4 Roles (`scripts/uat-cloud-walkthrough.ps1` on Render + Vercel): **PASS (`13/13` checks PASS, Dashboard `539ms < 3000ms`)**.
+  - Live Browser End-User Walkthrough (`Guest`, `Owner`, `Manager`, `Tenant`, Mobile `390×844`): **PASS (`0` Console errors, `0` HTTP 5xx, `0` CORS errors, `0px` mobile horizontal overflow, `0` Blocker/Critical)**.
+  - Static Secret Scan (`scripts/uat-cloud-walkthrough.ps1`, `docs/testing/UAT_SESSION_REPORT_DAY63.md`, `docs/testing/TEST_PLAN_AND_CASES.md`, `docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md`): xác nhận ngay sau bước ghi nhật ký.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-063.md`: xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 63** và bước sang **Ngày 64**: Tinh chỉnh dứt điểm `6` điểm UI/UX ghi nhận từ phiên UAT (`UAT-01`..`UAT-06`: khắc phục race condition `ProtectedRoute` khi đăng xuất `?reason=logged_out`, tối ưu bảng/KPI `/my-invoices`, đồng bộ `/` & `/rooms`, bộ chọn tháng tiếng Việt `/dashboard` + chiều cao Sidebar, căn chỉnh nút `6/12 tháng` & nhãn VietQR/mobile badge).
+
+
+
+---
+
+## [DAY-064] - 2027-01-22
+- **Plan Reference:** `docs/planning/daily-plans/DAY-064.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat`
+- **Summary:**
+  - Khắc phục triệt để toàn bộ **6 mục tinh chỉnh giao diện, văn bản và trải nghiệm từ phiên UAT Ngày 63 (`UAT-01`..`UAT-06`)**:
+    - **`UAT-01` (Logout Redirect & Chống Autofill Mật khẩu):** Bổ sung `isLoggingOut` và cờ `sessionStorage` (`mbhms_just_logged_out`) trong `AuthProvider.tsx`, cập nhật `RoleGuard.tsx` không ghi đè redirect `/login` trong lúc đang đăng xuất, và cập nhật `login/page.tsx` xóa sạch cả `email`, `password` & `REMEMBERED_EMAIL_KEY` khi đăng xuất thủ công (bảo toàn `?reason=logged_out`, giữ `autoComplete="new-password"` + `readOnly` tới khi chạm).
+    - **`UAT-02` (`/my-invoices`):** Tinh chỉnh cỡ chữ KPI `whitespace-nowrap` chống cắt dấu `...` ở `1280px`, thêm `whitespace-nowrap` cho badge trạng thái & thu gọn padding cột bảng / nút `VietQR` không tràn ngang.
+    - **`UAT-03` (`/` & `/rooms`):** Đồng bộ mã/trạng thái phòng mẫu giữa `/` (`A108` trống, `A101` đang thuê, `A105` đặt cọc, `A107` bảo trì) và `/rooms` (chỉ hiển thị các phòng trống `A108`, `B201`, `C204`), đồng thời bổ sung bộ lọc nhanh loại phòng & mức giá trên `/rooms`.
+    - **`UAT-04` (`/dashboard` & `Sidebar`):** Thay `<input type="month">` (hiện tiếng Anh `December 2026` trên locale en-US) thành `<select>` tiếng Việt 100% (`Tháng MM/YYYY` — `NFR-12`) và tối ưu padding dọc `Sidebar.tsx` để nút **Đăng xuất** hiện trọn vẹn trong chiều cao `800px`.
+    - **`UAT-05` (`/contracts` Dialog Gia hạn):** Thêm `whitespace-nowrap shrink-0` cho nút `+6 tháng` / `+12 tháng` và căn thẳng hàng label 2 ô ngày.
+    - **`UAT-06` (`InvoiceQrPaymentModal` & `/portal`):** Thêm `whitespace-nowrap shrink-0` chống gãy dòng nhãn `Ngân hàng` & badge `Chờ thanh toán` trên mobile `390×844`, thu gọn chiều cao modal VietQR vừa khít `800px`.
+  - Đóng sạch `UAT-01`..`UAT-06` (`VERIFIED`) trên `TEST_PLAN_AND_CASES.md` (`v1.8` — chốt **`104/104` TC (`100%`) PASS**, **`0` Open Defects**) và cập nhật Mục 14 `RTM.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-064.md`
+  - **Modified:**
+    - `frontend/src/components/auth/RoleGuard.tsx`
+    - `frontend/src/providers/AuthProvider.tsx`
+    - `frontend/src/app/(auth)/login/page.tsx`
+    - `frontend/src/app/(tenant)/my-invoices/page.tsx`
+    - `frontend/src/app/page.tsx`
+    - `frontend/src/app/(public)/rooms/page.tsx`
+    - `frontend/src/app/(admin)/dashboard/page.tsx`
+    - `frontend/src/components/layout/Sidebar.tsx`
+    - `frontend/src/app/(admin)/contracts/page.tsx`
+    - `frontend/src/components/invoices/InvoiceQrPaymentModal.tsx`
+    - `frontend/src/app/(tenant)/portal/page.tsx`
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - `frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`: **PASS (`0` errors)**.
+  - `npm --prefix frontend run build` (Next.js 16.4.6 Turbopack): **PASS (`25/25` static pages, `0` Errors)**.
+  - Compiled Tailwind CSS check: xác nhận `hasRawTheme=False`, `hasFlex=True`.
+  - Targeted ESLint (`RoleGuard.tsx`, `login/page.tsx`, `rooms/page.tsx`, `Sidebar.tsx`): **PASS (`0` errors, `0` warnings)**.
+  - Clean UI Copy & `dark:*` check: **PASS (`dark:* hits: 0`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-064.md`: xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit & push **Ngày 64** (để Vercel tự cập nhật bản polish lên Public URL) và chuyển sang **Ngày 65**: Hoàn tất **Biên bản Nghiệm thu Sản phẩm MVP**, tổng duyệt 4 trụ cột Giai đoạn 6 và release **`v0.6-phase6`** lên nhánh `main`.
+
+
+
+---
+
+## [DAY-065] - 2027-01-23: Hoàn tất Biên bản Nghiệm thu Sản phẩm MVP & Tổng duyệt Kết thúc Giai đoạn 6 (`v0.6-phase6`)
+- **Plan Reference:** `docs/planning/daily-plans/DAY-065.md`
+- **Status:** `COMPLETED`
+- **Branch:** `test/phase6-integration-uat` *(sẵn sàng duyệt merge `develop -> main` & gắn tag `v0.6-phase6`)*
+- **Summary:**
+  - Hoàn tất **Tổng duyệt 4 Trụ cột Cuối Giai đoạn 6 (`AGENTS.md` Quy tắc #6)** và ban hành **Biên bản Nghiệm thu Sản phẩm MVP (`docs/testing/MVP_ACCEPTANCE_REPORT_PHASE6.md`)** xác nhận **`8/8` Tiêu chí Nghiệm thu (`AC-01`–`AC-08`)** & **`104/104` Kịch bản Kiểm thử (`100%` PASS)** với **`0` Blocker, `0` Critical**.
+  - Kiểm chứng trực tiếp lại toàn bộ 4 vai trò trên Cloud Public URL (`https://boarding-house-management-xi.vercel.app` & `https://mbhms-api.onrender.com`) sau bản polish Ngày 64 (`2158ec5`): `uat-cloud-walkthrough.ps1` đạt **`13/13` PASS**; xác minh trực quan trên Vercel `/rooms` (bộ lọc + `A108`/`B201`/`C204`) và `/dashboard` (dropdown `Tháng 12/2026` + Sidebar `Đăng xuất` hiện trọn vẹn trong `800px`) đạt PASS; ghi nhận minh bạch lưu ý `S4 — Minor` (Chrome desktop password manager autofill trên `/login` khi đã lưu mật khẩu) sang đợt Buffer Ngày 71–74.
+  - Đồng bộ hoàn chỉnh `TEST_PLAN_AND_CASES.md` (`v2.0 — Final Phase 6 Sign-Off`), `docs/PROJECT_STATE.md`, `README.md` và Mục 14 `docs/requirements/RTM.md` lên mốc **`v0.6-phase6`**.
+
+### Bảng Tổng Kết Giai Đoạn 6 — Tích hợp, E2E, Bảo mật `BR-14`, Cloud Deploy & UAT (Ngày 56 – Ngày 65 | Tag: `v0.6-phase6`)
+
+| Ngày | Nội dung Hoàn thành | Yêu cầu / Tiêu chí Chính | Số Tests xUnit |
+| :---: | :--- | :--- | :---: |
+| **DAY-056** | Kế hoạch & Bộ 104 Kịch bản Kiểm thử toàn hệ thống (`TEST_PLAN_AND_CASES.md`) | `AC-01`–`AC-08`, `48/48` FRs | `370/370` |
+| **DAY-057** | End-to-End Testing xuyên 3 Sprint & SePay VietQR/Webhook (`FullSystemEndToEndTests`) | `AC-02`, `AC-04`, `AC-05`, `AC-06` | `375/375` |
+| **DAY-058** | Kiểm thử Bảo mật chéo dãy `BR-14` (`10/10`) & Offline-First `NFR-09` (`4/4`) | `AC-03`, `AC-06`, `BR-14`, `NFR-05` | `389/389` |
+| **DAY-059** | Tương thích Trình duyệt, Responsive `360px` & Benchmark 64 phòng / 768 HĐ | `NFR-01` `< 3s`, `NFR-02` `< 30s`, `NFR-08` | `395/395` |
+| **DAY-060** | Xử lý triệt để toàn bộ lỗi tồn đọng (`DEF-001`..`DEF-003`) & Zero-Bug Gate | `0` Blocker, `0` Critical, `0` Open | `395/395` |
+| **DAY-061** | Bộ dữ liệu mẫu Idempotent 64 phòng / 3 dãy (`1` Owner, `2` Manager, `10` Tenant) | SRS Mục 7.2, `AC-08` | `401/401` |
+| **DAY-062** | Chuẩn hóa & Deploy thực tế Render + Vercel + Supabase + Smoke-Test (`6/6`) + Vá `DEF-004`..`DEF-008` | `NFR-03`, `NFR-13`, `AC-07` | `407/407` |
+| **DAY-063** | Phiên UAT giả lập vai chị Lan (4 vai trò trên Cloud thật, `13/13` PASS, Mobile `390×844`) | `AC-01`–`AC-08`, `UAT_SESSION_REPORT_DAY63.md` | `407/407` |
+| **DAY-064** | Tinh chỉnh 6 mục UI/Copy/UX (`UAT-01`..`UAT-06`) & Chốt `104/104` TC (`100%`) | `NFR-08`, `NFR-12`, Clean UI Copy | `407/407` |
+| **DAY-065** | Tổng duyệt 4 trụ cột & Biên bản Nghiệm thu Sản phẩm MVP (`v0.6-phase6`) | `8/8` AC PASS, `MVP_ACCEPTANCE_REPORT_PHASE6.md` | **`407/407`** |
+
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-065.md`
+    - `docs/testing/MVP_ACCEPTANCE_REPORT_PHASE6.md`
+  - **Modified:**
+    - `docs/testing/TEST_PLAN_AND_CASES.md`
+    - `docs/PROJECT_STATE.md`
+    - `README.md`
+    - `docs/requirements/RTM.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results (Phase 6 Comprehensive Review):**
+  - Backend `.NET 10` (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - Automated xUnit Suite (`dotnet test ... --no-build`): **PASS (`407/407 Passed, 0 Failed, 0 Skipped, Duration: 28s`)**.
+  - Frontend TypeScript (`tsc --noEmit`): **PASS (`0` errors)**.
+  - Frontend Production Build (`npm --prefix frontend run build` — Turbopack): **PASS (`25/25` static pages, `0` Errors)**.
+  - Live Cloud UAT 4 Roles (`scripts/uat-cloud-walkthrough.ps1`): **PASS (`13/13` PASS — Dashboard `1760ms < 3s`, `BR-14` `7/7` `403`, Tenant IDOR `403`, PDF `%PDF-`, 3 Excel `.xlsx` `PK`)**.
+  - Static Secret Leak Scan (full repository excluding build artifacts): **PASS (`Real secret leak hits: 0`)**.
+  - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-065.md`: xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps / Carry-over:**
+  - Sẵn sàng commit **Ngày 65**, merge `test/phase6-integration-uat -> develop -> main`, gắn tag **`v0.6-phase6`** và push lên `origin/main` theo `AGENTS.md` Quy tắc #6, sau đó bước sang **Giai đoạn 7 (Ngày 66–70: Đóng gói, README có hình minh họa, Swagger/Postman Collection, Video Demo, Slide & Bàn giao `v1.0-release`)**.

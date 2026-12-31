@@ -57,7 +57,7 @@ import {
   upsertPendingElectricityReading,
   type PendingElectricityReading,
 } from "@/lib/offline-db";
-import { formatVND } from "@/lib/formatters";
+import { formatVND, formatVNDInput, parseVNDInput } from "@/lib/formatters";
 import type {
   ApiResponse,
   BuildingItem,
@@ -241,22 +241,22 @@ function ElectricityContent() {
   }, [loadUtilityPrices]);
 
   const openPriceDialog = () => {
-    setPriceElectricity(String(utilityPrices?.electricityUnitPrice ?? sheet?.unitPricePerKwh ?? 3500));
-    setPriceWater(String(utilityPrices?.waterUnitPricePerPerson ?? 100000));
-    setPriceInternet(String(utilityPrices?.internetUnitPricePerPerson ?? 50000));
-    setPriceWaste(String(utilityPrices?.wasteUnitPricePerRoom ?? 20000));
-    setPriceParking(String(utilityPrices?.parkingUnitPricePerVehicle ?? 100000));
+    setPriceElectricity(formatVNDInput(utilityPrices?.electricityUnitPrice ?? sheet?.unitPricePerKwh ?? 3500));
+    setPriceWater(formatVNDInput(utilityPrices?.waterUnitPricePerPerson ?? 100000));
+    setPriceInternet(formatVNDInput(utilityPrices?.internetUnitPricePerPerson ?? 50000));
+    setPriceWaste(formatVNDInput(utilityPrices?.wasteUnitPricePerRoom ?? 20000));
+    setPriceParking(formatVNDInput(utilityPrices?.parkingUnitPricePerVehicle ?? 100000));
     setPriceDialogOpen(true);
   };
 
   const handleSaveUtilityPrices = async (event: React.FormEvent) => {
     event.preventDefault();
     const values = {
-      electricityUnitPrice: Number(priceElectricity),
-      waterUnitPricePerPerson: Number(priceWater),
-      internetUnitPricePerPerson: Number(priceInternet),
-      wasteUnitPricePerRoom: Number(priceWaste),
-      parkingUnitPricePerVehicle: Number(priceParking),
+      electricityUnitPrice: parseVNDInput(priceElectricity),
+      waterUnitPricePerPerson: parseVNDInput(priceWater),
+      internetUnitPricePerPerson: parseVNDInput(priceInternet),
+      wasteUnitPricePerRoom: parseVNDInput(priceWaste),
+      parkingUnitPricePerVehicle: parseVNDInput(priceParking),
     };
 
     if (
@@ -1489,12 +1489,12 @@ function ElectricityContent() {
                 </label>
                 <Input
                   id="price-elec"
-                  type="number"
-                  min={0}
-                  step={100}
+                  type="text"
+                  inputMode="numeric"
                   required
                   value={priceElectricity}
-                  onChange={(e) => setPriceElectricity(e.target.value)}
+                  onChange={(e) => setPriceElectricity(formatVNDInput(e.target.value))}
+                  placeholder="3.500"
                   className="tabular-nums font-mono"
                 />
               </div>
@@ -1505,12 +1505,12 @@ function ElectricityContent() {
                 </label>
                 <Input
                   id="price-water"
-                  type="number"
-                  min={0}
-                  step={5000}
+                  type="text"
+                  inputMode="numeric"
                   required
                   value={priceWater}
-                  onChange={(e) => setPriceWater(e.target.value)}
+                  onChange={(e) => setPriceWater(formatVNDInput(e.target.value))}
+                  placeholder="100.000"
                   className="tabular-nums font-mono"
                 />
               </div>
@@ -1521,12 +1521,12 @@ function ElectricityContent() {
                 </label>
                 <Input
                   id="price-internet"
-                  type="number"
-                  min={0}
-                  step={5000}
+                  type="text"
+                  inputMode="numeric"
                   required
                   value={priceInternet}
-                  onChange={(e) => setPriceInternet(e.target.value)}
+                  onChange={(e) => setPriceInternet(formatVNDInput(e.target.value))}
+                  placeholder="50.000"
                   className="tabular-nums font-mono"
                 />
               </div>
@@ -1537,12 +1537,12 @@ function ElectricityContent() {
                 </label>
                 <Input
                   id="price-waste"
-                  type="number"
-                  min={0}
-                  step={5000}
+                  type="text"
+                  inputMode="numeric"
                   required
                   value={priceWaste}
-                  onChange={(e) => setPriceWaste(e.target.value)}
+                  onChange={(e) => setPriceWaste(formatVNDInput(e.target.value))}
+                  placeholder="20.000"
                   className="tabular-nums font-mono"
                 />
               </div>
@@ -1553,12 +1553,12 @@ function ElectricityContent() {
                 </label>
                 <Input
                   id="price-parking"
-                  type="number"
-                  min={0}
-                  step={10000}
+                  type="text"
+                  inputMode="numeric"
                   required
                   value={priceParking}
-                  onChange={(e) => setPriceParking(e.target.value)}
+                  onChange={(e) => setPriceParking(formatVNDInput(e.target.value))}
+                  placeholder="100.000"
                   className="tabular-nums font-mono"
                 />
               </div>
@@ -1570,11 +1570,11 @@ function ElectricityContent() {
                 <span>Tổng dịch vụ dự kiến</span>
                 <strong className="text-sm text-primary">
                   {formatVND(
-                    Math.max(0, Number(priceElectricity) || 0) * 100 +
-                      Math.max(0, Number(priceWater) || 0) * 2 +
-                      Math.max(0, Number(priceInternet) || 0) * 2 +
-                      Math.max(0, Number(priceWaste) || 0) +
-                      Math.max(0, Number(priceParking) || 0) * 2
+                    Math.max(0, parseVNDInput(priceElectricity) || 0) * 100 +
+                      Math.max(0, parseVNDInput(priceWater) || 0) * 2 +
+                      Math.max(0, parseVNDInput(priceInternet) || 0) * 2 +
+                      Math.max(0, parseVNDInput(priceWaste) || 0) +
+                      Math.max(0, parseVNDInput(priceParking) || 0) * 2
                   )}
                 </strong>
               </div>

@@ -102,8 +102,8 @@ export function Sidebar() {
       style={{ backgroundColor: "var(--sidebar)" }}
     >
       {/* Brand Header */}
-      <div className="flex items-center h-16 px-6 border-b border-white/10 gap-3">
-        <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary text-primary-foreground font-bold text-sm shadow-sm">
+      <div className="flex items-center h-14 px-5 border-b border-white/10 gap-3 shrink-0">
+        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary text-primary-foreground font-bold text-xs shadow-sm">
           MB
         </div>
         <div className="flex flex-col">
@@ -117,9 +117,9 @@ export function Sidebar() {
       </div>
 
       {/* Nav Menu */}
-      <div className="flex-1 flex flex-col justify-between overflow-y-auto px-3 py-4">
-        <nav className="space-y-1">
-          <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-teal-200/60">
+      <div className="flex-1 flex flex-col justify-between overflow-y-auto px-3 py-3">
+        <nav className="space-y-0.5">
+          <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-teal-200/60">
             {user?.role === "TENANT" ? "Cổng Cư Dân" : "Menu Vận Hành"}
           </div>
           {navItems.map((item) => {
@@ -131,7 +131,7 @@ export function Sidebar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group",
+                  "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all group",
                   isActive
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-teal-100/80 hover:bg-white/10 hover:text-white"
@@ -139,25 +139,25 @@ export function Sidebar() {
               >
                 <Icon
                   className={cn(
-                    "w-4 h-4 transition-colors",
+                    "w-4 h-4 shrink-0 transition-colors",
                     isActive
                       ? "text-primary-foreground"
                       : "text-teal-300/75 group-hover:text-white"
                   )}
                 />
-                <span>{item.label}</span>
+                <span className="truncate">{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
         {/* Footer Profile / Logout */}
-        <div className="pt-4 border-t border-white/10 mt-4">
+        <div className="pt-3 border-t border-white/10 mt-3 shrink-0">
           <Link
             href={isAuthenticated ? "/profile" : "/login"}
-            className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] transition-colors mb-2"
+            className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] transition-colors mb-1.5"
           >
-            <div className="w-8 h-8 rounded-full bg-primary/30 text-teal-100 flex items-center justify-center font-semibold text-xs">
+            <div className="w-8 h-8 rounded-full bg-primary/30 text-teal-100 flex items-center justify-center font-semibold text-xs shrink-0">
               {getInitials(user?.fullName)}
             </div>
             <div className="flex-1 min-w-0">
@@ -174,9 +174,9 @@ export function Sidebar() {
             <button
               type="button"
               onClick={() => void logout("manual")}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-teal-100/80 hover:text-rose-200 hover:bg-rose-500/20 transition-colors min-h-[40px]"
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-teal-100/80 hover:text-rose-200 hover:bg-rose-500/20 transition-colors min-h-[38px]"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4 shrink-0" />
               <span>Đăng xuất</span>
             </button>
           ) : (

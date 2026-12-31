@@ -25,6 +25,7 @@ import {
   FilePreviewModal,
   type PreviewFileItem,
 } from "@/components/common/FilePreviewModal";
+import { PdfInlineViewer } from "@/components/common/PdfInlineViewer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { contractsApi, resolveMediaUrl } from "@/lib/api-client";
@@ -302,6 +303,8 @@ function TenantContractsContent() {
                             <a
                               href={inlinePdfUrl}
                               download={`${selectedDetail.contractCode}.pdf`}
+                              target="_blank"
+                              rel="noopener noreferrer"
                               className="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-background px-2.5 text-xs font-medium hover:bg-accent"
                             >
                               <Download className="h-3.5 w-3.5" />
@@ -326,9 +329,10 @@ function TenantContractsContent() {
                           Đang tải PDF...
                         </div>
                       ) : inlinePdfUrl ? (
-                        <iframe
-                          src={inlinePdfUrl}
-                          title={selectedDetail.contractCode}
+                        <PdfInlineViewer
+                          url={inlinePdfUrl}
+                          title={`Hợp đồng ${selectedDetail.contractCode}`}
+                          fileName={`${selectedDetail.contractCode}.pdf`}
                           className="w-full h-[540px] sm:h-[640px] border-0 bg-white"
                         />
                       ) : (

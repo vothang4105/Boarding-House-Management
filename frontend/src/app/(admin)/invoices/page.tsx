@@ -44,7 +44,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { buildingsApi, invoicesApi } from "@/lib/api-client";
-import { formatDateTimeVN, formatDateVN, formatVND } from "@/lib/formatters";
+import {
+  formatDateTimeVN,
+  formatDateVN,
+  formatVND,
+  formatVNDInput,
+  parseVNDInput,
+} from "@/lib/formatters";
 import type {
   ApiResponse,
   BuildingItem,
@@ -366,7 +372,7 @@ function InvoicesContent() {
     setEditingFeeId(fee.id);
     setFeeMode(fee.amount < 0 ? "DISCOUNT" : "CHARGE");
     setFeeName(fee.feeName);
-    setFeeAmountInput(String(Math.abs(fee.amount)));
+    setFeeAmountInput(formatVNDInput(Math.abs(fee.amount)));
     setFeeDescription(fee.description ?? "");
   };
 
@@ -375,7 +381,7 @@ function InvoicesContent() {
     if (!selectedDetail || selectedDetail.status !== "DRAFT") return;
 
     const trimmedName = feeName.trim();
-    const rawAmount = Number(feeAmountInput);
+    const rawAmount = parseVNDInput(feeAmountInput);
     if (!trimmedName) {
       toast.error("Vui lòng nhập tên khoản phụ thu hoặc giảm trừ.");
       return;
@@ -1475,13 +1481,12 @@ function InvoicesContent() {
                         </label>
                         <Input
                           id="fee-amount"
-                          type="number"
-                          min={1}
-                          step={1000}
+                          type="text"
+                          inputMode="numeric"
                           required
                           value={feeAmountInput}
-                          onChange={(e) => setFeeAmountInput(e.target.value)}
-                          placeholder="50000"
+                          onChange={(e) => setFeeAmountInput(formatVNDInput(e.target.value))}
+                          placeholder="50.000"
                           className="h-9 text-xs font-mono tabular-nums"
                         />
                       </div>
