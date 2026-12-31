@@ -127,7 +127,7 @@ export function InvoiceQrPaymentModal({
             Đang tải mã thanh toán VietQR...
           </div>
         ) : qrData ? (
-          <div className="space-y-4 tabular-nums">
+          <div className="space-y-3 tabular-nums">
             {qrData.status === "PAID" ? (
               <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-5 text-center space-y-2">
                 <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto" />
@@ -145,32 +145,32 @@ export function InvoiceQrPaymentModal({
               </div>
             ) : (
               <>
-                <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-white p-4">
+                <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-white p-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={qrData.qrImageUrl}
                     alt={`Mã VietQR ${qrData.invoiceCode}`}
-                    className="w-56 h-56 sm:w-64 sm:h-64 object-contain"
+                    className="w-48 h-48 sm:w-52 sm:h-52 object-contain"
                   />
                 </div>
 
-                <div className="rounded-xl border border-border bg-muted/25 p-3.5 space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground">Số tiền</span>
-                    <span className="text-base font-bold text-primary">
+                <div className="rounded-xl border border-border bg-muted/25 p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-muted-foreground whitespace-nowrap shrink-0">Số tiền</span>
+                    <span className="text-base font-bold text-primary whitespace-nowrap">
                       {formatVND(qrData.totalAmount)}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
-                    <span className="text-muted-foreground">Ngân hàng</span>
-                    <span className="font-semibold text-foreground text-right">
+                  <div className="flex items-start justify-between gap-3 pt-2 border-t border-border">
+                    <span className="text-muted-foreground whitespace-nowrap shrink-0">Ngân hàng</span>
+                    <span className="font-semibold text-foreground text-right leading-snug">
                       {qrData.bankName}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground">Chủ tài khoản</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-muted-foreground whitespace-nowrap shrink-0">Chủ tài khoản</span>
                     <span className="font-semibold text-foreground text-right">
                       {qrData.accountHolder}
                     </span>
@@ -178,7 +178,7 @@ export function InvoiceQrPaymentModal({
 
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
                     <div className="min-w-0">
-                      <div className="text-muted-foreground">Số tài khoản</div>
+                      <div className="text-muted-foreground whitespace-nowrap">Số tài khoản</div>
                       <div className="font-mono font-bold text-sm text-foreground">
                         {qrData.accountNumber}
                       </div>
@@ -188,7 +188,7 @@ export function InvoiceQrPaymentModal({
                       size="sm"
                       variant="outline"
                       onClick={() => void handleCopy(qrData.accountNumber, "account")}
-                      className="h-8 gap-1 text-xs shrink-0"
+                      className="h-8 gap-1 text-xs shrink-0 whitespace-nowrap"
                     >
                       {copiedField === "account" ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -201,7 +201,7 @@ export function InvoiceQrPaymentModal({
 
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
                     <div className="min-w-0">
-                      <div className="text-muted-foreground">Nội dung chuyển khoản</div>
+                      <div className="text-muted-foreground whitespace-nowrap">Nội dung chuyển khoản</div>
                       <div className="font-mono font-bold text-sm text-primary">
                         {qrData.transferContent}
                       </div>
@@ -211,7 +211,7 @@ export function InvoiceQrPaymentModal({
                       size="sm"
                       variant="outline"
                       onClick={() => void handleCopy(qrData.transferContent, "content")}
-                      className="h-8 gap-1 text-xs shrink-0"
+                      className="h-8 gap-1 text-xs shrink-0 whitespace-nowrap"
                     >
                       {copiedField === "content" ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -224,7 +224,10 @@ export function InvoiceQrPaymentModal({
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <Badge variant={qrData.status === "OVERDUE" ? "destructive" : "info"}>
+                  <Badge
+                    variant={qrData.status === "OVERDUE" ? "destructive" : "info"}
+                    className="whitespace-nowrap shrink-0"
+                  >
                     {qrData.status === "OVERDUE" ? "Quá hạn" : "Chờ thanh toán"}
                   </Badge>
                   <Button
@@ -232,7 +235,7 @@ export function InvoiceQrPaymentModal({
                     size="sm"
                     variant="outline"
                     onClick={() => void loadQr(false)}
-                    className="h-9 gap-1.5 text-xs"
+                    className="h-9 gap-1.5 text-xs whitespace-nowrap"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     Kiểm tra trạng thái

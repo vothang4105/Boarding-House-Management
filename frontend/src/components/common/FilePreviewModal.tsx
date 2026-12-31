@@ -13,6 +13,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PdfInlineViewer } from "@/components/common/PdfInlineViewer";
 
 export interface PreviewFileItem {
   id?: string;
@@ -190,11 +191,13 @@ export function FilePreviewModal({
         )}
 
         {fileType === "pdf" ? (
-          <iframe
-            src={currentFile.url}
-            title={fileTitle}
-            className="h-full w-full max-w-5xl min-h-[70vh] rounded-xl border border-white/15 bg-white"
-          />
+          <div className="h-full w-full max-w-5xl min-h-[70vh] rounded-xl border border-white/15 overflow-hidden bg-white">
+            <PdfInlineViewer
+              url={currentFile.url}
+              title={fileTitle}
+              className="h-full w-full min-h-[70vh] border-0 bg-white"
+            />
+          </div>
         ) : (
           <div className="flex items-center justify-center max-w-full max-h-full overflow-auto">
             {/* eslint-disable-next-line @next/next/no-img-element */}

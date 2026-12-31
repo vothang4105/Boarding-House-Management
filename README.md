@@ -5,8 +5,13 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.0-38B2AC?logo=tailwind-css)
-![Milestone](https://img.shields.io/badge/Milestone-v0.5--phase5_(Sprint_3_Feature_Freeze)-0F766E)
-![Phase](https://img.shields.io/badge/Phase_5_Sprint_3-Completed_(48%2F48_FRs_%7C_370%2F370_Tests_PASS)-success)
+![Milestone](https://img.shields.io/badge/Milestone-v0.6--phase6_(Cloud_UAT_%26_MVP_Accepted)-0F766E)
+![Phase](https://img.shields.io/badge/Phase_6_UAT-Completed_(8%2F8_AC_%7C_407%2F407_Tests_PASS)-success)
+
+> **Live Public Demo (Cloud Free Tier):**
+> - **Web App (Vercel):** https://boarding-house-management-xi.vercel.app
+> - **Backend API & Swagger (Render):** https://mbhms-api.onrender.com/swagger · Health: https://mbhms-api.onrender.com/api/health
+> - **Tài khoản Demo (64 phòng / 3 dãy):** Xem [docs/database/DEMO_SEED_CREDENTIALS.md](./docs/database/DEMO_SEED_CREDENTIALS.md)
 
 Hệ thống Quản lý Nhà trọ Mini (MBHMS) được thiết kế và phát triển nhằm tối ưu hóa toàn bộ quy trình vận hành, quản lý doanh thu, nhân sự và tương tác với khách thuê cho mô hình nhà trọ quy mô vừa và nhỏ. Dự án được cấu hình thực tế dựa trên yêu cầu cụ thể của khách hàng (quy mô 3 dãy - 64 phòng tại Làng Đại học Thủ Đức, TP.HCM).
 
@@ -66,7 +71,7 @@ Hệ thống cung cấp giải pháp tập trung trên nền tảng Cloud, đồ
 ### 3.3. Database & DevOps
 * **Cơ sở dữ liệu:** **PostgreSQL 16** (Docker Compose cho Local Dev, **Supabase Cloud** cho môi trường Production).
 * **Đóng gói:** Dockerfile đa tầng (Multi-stage build) và `docker-compose.yml`.
-* **CI/CD:** **GitHub Actions** tự động hóa kiểm tra biên dịch (.NET 10 + Next.js 16), chạy **370 Unit & Integration Tests** song song và sao lưu DB hàng ngày (`db-backup.yml`, lưu 30 ngày theo `NFR-10`).
+* **CI/CD:** **GitHub Actions** tự động hóa kiểm tra biên dịch (.NET 10 + Next.js 16), chạy **407 Unit, E2E, Security & Scale Tests** song song và sao lưu DB hàng ngày (`db-backup.yml`, lưu 30 ngày theo `NFR-10`).
 
 ---
 
@@ -267,6 +272,18 @@ npm run dev
 | **DAY-050 → 052** | `FR-39`–`FR-43`, `NFR-01`, `BR-14` | Dashboard 4 KPI thật `< 3s` (64 phòng / 3 dãy), Báo cáo Doanh thu 12 tháng Recharts, Công nợ quá hạn theo dãy, Tỷ lệ lấp đầy & Xuất Excel OpenXML `.xlsx` (hoàn tất **48/48 FRs MVP 100%**) | ✅ COMPLETED |
 | **DAY-053 → 054** | `NFR-07`, `NFR-08`, `NFR-10`, `NFR-13` | Backup DB tự động hàng ngày 30 ngày (`db-backup.yml` + `backup-db.ps1`), khóa cứng `Asia/Ho_Chi_Minh` (`UTC+7`), Responsive `360px+` + Mobile Drawer & `BottomNav` theo vai trò, Tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`) | ✅ COMPLETED |
 | **DAY-055** | **Feature Freeze (`v0.5-phase5`)** | Bộ 5 kịch bản E2E Sprint 3 (`Sprint3EndToEndLifecycleTests`), Tổng duyệt 4 trụ cột (`0/0` Backend, `25/25` Frontend, **`370/370` Tests PASS**, `0` secret leaks, `0` vi phạm UI) & đồng bộ hồ sơ chốt Phase 5 | ✅ COMPLETED |
+
+---
+
+## 12. Tổng kết Mốc Giai đoạn 6 — Tích hợp, Cloud Deploy & Nghiệm thu UAT (`v0.6-phase6`)
+
+| Cụm Ngày | Trọng Tâm Kiểm Thử & Triển Khai | Nội dung hoàn thành | Trạng thái |
+| :---: | :--- | :--- | :---: |
+| **DAY-056 → 057** | Test Plan `104` TC & Full-System E2E | Ban hành `TEST_PLAN_AND_CASES.md` (5 chương, 104 TC), xây dựng `FullSystemEndToEndTests.cs` (`5/5` kịch bản E2E xuyên 3 Sprint + SePay VietQR & Webhook — `375/375` PASS) | ✅ COMPLETED |
+| **DAY-058 → 060** | Bảo mật `BR-14`, Scale 64 phòng & Zero-Bug Gate | `CrossBuildingSecurityAndOfflineAuditTests.cs` (`14` tests `AC-03`/`AC-06`), `ScalePerformanceBenchmarkTests.cs` (`6` tests 64 phòng / 768 HĐ `< 3s`/`< 30s`), Brotli/Gzip, xử lý sạch `DEF-001`..`DEF-003` (`395/395` PASS) | ✅ COMPLETED |
+| **DAY-061 → 062** | Seed Data 64 Phòng & Deploy Cloud Free Tier | `DbInitializer.SeedDemoDatasetAsync` (`1` Owner, `2` Manager, `10` Tenant, `3` Dãy, `64` Phòng), `render.yaml`, `CLOUD_DEPLOYMENT_GUIDE.md`, deploy thực tế lên Render + Vercel + Supabase (`6/6` Smoke-Test PASS) & vá `DEF-004`..`DEF-008` (`407/407` PASS) | ✅ COMPLETED |
+| **DAY-063 → 064** | Phiên UAT Vai Chị Lan & UI Polish | Chạy `uat-cloud-walkthrough.ps1` (`13/13` Live Cloud UAT PASS), duyệt 4 vai trò Desktop/Mobile (`UAT_SESSION_REPORT_DAY63.md`), khắc phục `UAT-01`..`UAT-06`, chốt **`104/104` TC (`100%`) PASS** | ✅ COMPLETED |
+| **DAY-065** | **Nghiệm thu MVP (`v0.6-phase6`)** | Tổng duyệt 4 trụ cột (`0/0` Backend, **`407/407` xUnit**, `25/25` Frontend, `13/13` Cloud UAT, `0` secret leaks), ban hành `MVP_ACCEPTANCE_REPORT_PHASE6.md` xác nhận **`8/8` AC PASS** | ✅ COMPLETED |
 
 ---
 

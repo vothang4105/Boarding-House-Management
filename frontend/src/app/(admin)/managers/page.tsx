@@ -7,14 +7,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import {
-  Building2,
   Loader2,
   Mail,
   Phone,
   Plus,
   RefreshCw,
   Settings2,
-  UserCheck,
   Users,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";

@@ -262,7 +262,10 @@ export default function TenantPortalPage() {
                     <CardTitle className="text-base">Hợp đồng thuê phòng</CardTitle>
                   </div>
                   {primaryContract && (
-                    <Badge variant={primaryContract.status === "ACTIVE" ? "success" : "outline"}>
+                    <Badge
+                      variant={primaryContract.status === "ACTIVE" ? "success" : "outline"}
+                      className="whitespace-nowrap shrink-0"
+                    >
                       {primaryContract.statusLabel}
                     </Badge>
                   )}
@@ -335,6 +338,7 @@ export default function TenantPortalPage() {
                               ? "destructive"
                               : "info"
                         }
+                        className="whitespace-nowrap shrink-0"
                       >
                         {latestInvoice.status === "PAID"
                           ? "Đã thanh toán"

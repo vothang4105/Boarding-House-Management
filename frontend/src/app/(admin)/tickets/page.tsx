@@ -135,6 +135,7 @@ function AdminTicketsContent() {
   const [detailOpen, setDetailOpen] = React.useState(false);
   const [detailLoading, setDetailLoading] = React.useState(false);
   const [selectedDetail, setSelectedDetail] = React.useState<TicketDetail | null>(null);
+  const [detailLoadedAtMs, setDetailLoadedAtMs] = React.useState<number>(0);
   const [updatingStatus, setUpdatingStatus] = React.useState(false);
 
   const [commentInput, setCommentInput] = React.useState("");
@@ -189,6 +190,11 @@ function AdminTicketsContent() {
   React.useEffect(() => {
     void loadTickets();
   }, [loadTickets]);
+
+  React.useEffect(() => {
+    if (!detailOpen) return;
+    setDetailLoadedAtMs(Date.now());
+  }, [detailOpen, selectedDetail]);
 
   const handleOpenDetail = async (ticketId: string) => {
     setDetailOpen(true);
@@ -289,7 +295,7 @@ function AdminTicketsContent() {
     setAppliedSearch(searchInput.trim());
   };
 
-  const items = paged?.items ?? [];
+  const items = React.useMemo(() => paged?.items ?? [], [paged]);
   const totalCount = paged?.totalCount ?? 0;
   const newCount = React.useMemo(
     () => items.filter((item) => item.status === "NEW").length,
@@ -711,7 +717,7 @@ function AdminTicketsContent() {
                   ? new Date(resolvedTimestamp + 3 * 24 * 60 * 60 * 1000)
                   : null;
                 const canStaffClose = earliestCloseAt
-                  ? Date.now() >= earliestCloseAt.getTime()
+                  ? detailLoadedAtMs >= earliestCloseAt.getTime()
                   : false;
 
                 return (

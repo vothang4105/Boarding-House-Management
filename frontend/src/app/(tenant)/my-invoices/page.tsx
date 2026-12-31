@@ -153,37 +153,39 @@ function TenantInvoicesContent() {
 
         {/* KPI Summary */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
+          <div className="rounded-xl border border-border bg-card p-3.5 sm:p-4 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 shrink-0">
               <Clock className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs text-muted-foreground">Cần thanh toán</div>
-              <div className="text-lg font-bold tabular-nums text-amber-600 truncate">
+              <div className="text-xs text-muted-foreground whitespace-nowrap">Cần thanh toán</div>
+              <div className="text-base lg:text-lg font-bold tabular-nums text-amber-600 whitespace-nowrap">
                 {formatVND(summary?.totalUnpaidAmount ?? 0)}
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
+          <div className="rounded-xl border border-border bg-card p-3.5 sm:p-4 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 shrink-0">
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs text-muted-foreground">Đã thanh toán</div>
-              <div className="text-lg font-bold tabular-nums text-emerald-600 truncate">
+              <div className="text-xs text-muted-foreground whitespace-nowrap">Đã thanh toán</div>
+              <div className="text-base lg:text-lg font-bold tabular-nums text-emerald-600 whitespace-nowrap">
                 {formatVND(summary?.totalPaidAmount ?? 0)}
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
+          <div className="rounded-xl border border-border bg-card p-3.5 sm:p-4 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
               <Receipt className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs text-muted-foreground">Tổng hóa đơn</div>
-              <div className="text-xl font-bold tabular-nums">{summary?.totalInvoices ?? 0}</div>
+              <div className="text-xs text-muted-foreground whitespace-nowrap">Tổng hóa đơn</div>
+              <div className="text-base lg:text-lg font-bold tabular-nums whitespace-nowrap">
+                {summary?.totalInvoices ?? 0}
+              </div>
             </div>
           </div>
         </div>
@@ -232,12 +234,12 @@ function TenantInvoicesContent() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border bg-muted/40 text-left text-xs font-semibold text-muted-foreground">
-                      <th className="px-4 py-3">Mã hóa đơn</th>
-                      <th className="px-4 py-3">Phòng</th>
-                      <th className="px-4 py-3">Hạn thanh toán</th>
-                      <th className="px-4 py-3 text-right">Tổng thanh toán</th>
-                      <th className="px-4 py-3">Trạng thái</th>
-                      <th className="px-4 py-3 text-right">Thao tác</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Mã hóa đơn</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Phòng</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Hạn thanh toán</th>
+                      <th className="px-3 py-3 text-right whitespace-nowrap">Tổng thanh toán</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Trạng thái</th>
+                      <th className="px-3 py-3 text-right whitespace-nowrap">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border tabular-nums">
@@ -245,17 +247,21 @@ function TenantInvoicesContent() {
                       const badgeMeta = getTenantStatusMeta(inv.status);
                       return (
                         <tr key={inv.id} className="hover:bg-muted/25 transition-colors">
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-3 whitespace-nowrap">
                             <div className="font-mono font-bold text-foreground">
                               {inv.invoiceCode}
                             </div>
                             <div className="text-xs text-muted-foreground">Kỳ {inv.billingMonth}</div>
                           </td>
-                          <td className="px-4 py-3">
-                            <div className="font-semibold text-foreground">Phòng {inv.roomNumber}</div>
-                            <div className="text-xs text-muted-foreground">{inv.buildingName}</div>
+                          <td className="px-3 py-3">
+                            <div className="font-semibold text-foreground whitespace-nowrap">
+                              Phòng {inv.roomNumber}
+                            </div>
+                            <div className="text-xs text-muted-foreground truncate max-w-[160px]">
+                              {inv.buildingName}
+                            </div>
                           </td>
-                          <td className="px-4 py-3 text-xs">
+                          <td className="px-3 py-3 text-xs whitespace-nowrap">
                             <div className="font-medium text-foreground">
                               {formatDateVN(inv.dueDate)}
                             </div>
@@ -265,23 +271,25 @@ function TenantInvoicesContent() {
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-right font-bold text-foreground">
+                          <td className="px-3 py-3 text-right font-bold text-foreground whitespace-nowrap">
                             {formatVND(inv.totalAmount)}
                           </td>
-                          <td className="px-4 py-3">
-                            <Badge variant={badgeMeta.variant}>{badgeMeta.label}</Badge>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            <Badge variant={badgeMeta.variant} className="whitespace-nowrap">
+                              {badgeMeta.label}
+                            </Badge>
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-3 py-3 text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1.5">
                               {(inv.status === "SENT" || inv.status === "OVERDUE") && (
                                 <Button
                                   type="button"
                                   size="sm"
                                   onClick={() => handleOpenQr(inv.id)}
-                                  className="h-8 gap-1 text-xs"
+                                  className="h-8 gap-1 px-2.5 text-xs whitespace-nowrap shrink-0"
                                 >
-                                  <QrCode className="h-3.5 w-3.5" />
-                                  Thanh toán VietQR
+                                  <QrCode className="h-3.5 w-3.5 shrink-0" />
+                                  VietQR
                                 </Button>
                               )}
                               <Button
@@ -289,9 +297,9 @@ function TenantInvoicesContent() {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => void handleOpenDetail(inv.id)}
-                                className="h-8 gap-1 text-xs"
+                                className="h-8 gap-1 px-2.5 text-xs whitespace-nowrap shrink-0"
                               >
-                                <Eye className="h-3.5 w-3.5" />
+                                <Eye className="h-3.5 w-3.5 shrink-0" />
                                 Chi tiết
                               </Button>
                             </div>

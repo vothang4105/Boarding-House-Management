@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 using System.Threading.RateLimiting;
 using MBHMS.Application;
@@ -11,12 +12,43 @@ using MBHMS.WebApi.BackgroundServices;
 using MBHMS.WebApi.Middlewares;
 using MBHMS.WebApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// 0. Hỗ trợ cổng động PORT trên nền tảng Cloud (Render/Railway) khi chưa đặt ASPNETCORE_URLS tường minh
+var configuredUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
+var cloudPort = Environment.GetEnvironmentVariable("PORT");
+if (string.IsNullOrWhiteSpace(configuredUrls))
+{
+    var runningInContainer = string.Equals(
+        Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"),
+        "true",
+        StringComparison.OrdinalIgnoreCase);
+
+    if (!string.IsNullOrWhiteSpace(cloudPort))
+    {
+        builder.WebHost.UseUrls($"http://+:{cloudPort.Trim()}");
+    }
+    else if (runningInContainer)
+    {
+        builder.WebHost.UseUrls("http://+:8080");
+    }
+}
+
+// 0.1. Cấu hình ForwardedHeaders cho Reverse Proxy (Render/Railway) để nhận đúng HTTPS & IP thật của khách
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // 1. Đăng ký các tầng kiến trúc Clean Architecture & Ngữ cảnh Người dùng hiện tại (BR-14, NFR-05)
 var localUploadsRoot = Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "uploads");
@@ -35,9 +67,23 @@ builder.Services.AddHostedService<InvoiceOverdueBackgroundService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-// 3. Cấu hình Controllers
+// 3. Cấu hình Controllers & Nén phản hồi HTTP Brotli/Gzip tối ưu tốc độ tải trên di động (NFR-01, NFR-08)
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
+builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
 
 // 4. Cấu hình Swagger với JWT Bearer Authorization (NFR-05)
 builder.Services.AddSwaggerGen(options =>
@@ -164,21 +210,49 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
-// 9. Khởi tạo tài khoản Owner mặc định trong môi trường Development (nếu DB sẵn sàng)
-if (app.Environment.IsDevelopment())
+// 9. Tự động áp dụng Migration (khi bật Database:AutoMigrate=true) & Khởi tạo dữ liệu mẫu 64 phòng (khi bật Seed:EnableDemoData=true hoặc --seed-demo)
+var autoMigrateEnabled = app.Configuration.GetValue<bool>("Database:AutoMigrate");
+var seedDemoFromArgs = args.Any(a => string.Equals(a, "--seed-demo", StringComparison.OrdinalIgnoreCase));
+var seedDemoEnabled = seedDemoFromArgs || app.Configuration.GetValue<bool>("Seed:EnableDemoData");
+
+if (autoMigrateEnabled || app.Environment.IsDevelopment() || seedDemoEnabled)
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-    var dateTimeProvider = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
     var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbInitializer");
-    await DbInitializer.SeedOwnerAsync(dbContext, passwordHasher, dateTimeProvider, app.Configuration, logger);
+
+    if (autoMigrateEnabled && dbContext.Database.IsRelational())
+    {
+        logger.LogInformation("Đang tự động áp dụng EF Core Migrations lên cơ sở dữ liệu (Database:AutoMigrate=true)...");
+        await dbContext.Database.MigrateAsync();
+    }
+
+    if (app.Environment.IsDevelopment() || seedDemoEnabled)
+    {
+        var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+        var dateTimeProvider = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
+
+        if (seedDemoEnabled)
+        {
+            await DbInitializer.SeedDemoDatasetAsync(dbContext, passwordHasher, dateTimeProvider, app.Configuration, logger);
+        }
+        else
+        {
+            await DbInitializer.SeedOwnerAsync(dbContext, passwordHasher, dateTimeProvider, app.Configuration, logger);
+        }
+    }
 }
 
 // 10. Pipeline xử lý HTTP Requests
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
+app.UseResponseCompression();
 
-if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
+var swaggerEnabled = app.Environment.IsDevelopment()
+    || app.Environment.IsStaging()
+    || app.Configuration.GetValue<bool>("Swagger:Enabled");
+
+if (swaggerEnabled)
 {
     app.UseSwagger();
     app.UseSwaggerUI(options =>

@@ -145,7 +145,7 @@ function ReportsContent() {
 
   const seriesReversed = React.useMemo(
     () => (revenueReport?.series ? [...revenueReport.series].reverse() : []),
-    [revenueReport?.series]
+    [revenueReport]
   );
 
   const tabs: Array<{ id: ExportReportType; label: string; icon: React.ComponentType<{ className?: string }> }> =
