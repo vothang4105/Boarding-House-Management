@@ -1,13 +1,18 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import {
+  ArrowLeftRight,
   ArrowRight,
+  BedDouble,
   Image as ImageIcon,
+  LayoutGrid,
+  List,
   Loader2,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -22,8 +27,13 @@ import {
   FilePreviewModal,
   type PreviewFileItem,
 } from "@/components/common/FilePreviewModal";
+import {
+  RoomCrudDialogs,
+  type RoomEditableTarget,
+} from "@/components/rooms/RoomCrudDialogs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
@@ -32,19 +42,32 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { resolveMediaUrl, roomsApi } from "@/lib/api-client";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { buildingsApi, resolveMediaUrl, roomsApi } from "@/lib/api-client";
 import { formatVND } from "@/lib/formatters";
 import type {
   ApiResponse,
+  BuildingItem,
   RoomDetailItem,
   RoomGridCell,
   RoomGridResponse,
+  RoomItem,
   RoomStatusCode,
+  RoomTypeCode,
 } from "@/types/api";
 
 const MAX_ROOM_IMAGES = 5;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+type RoomsViewMode = "grid" | "list";
 
 function getStatusVisual(status: RoomStatusCode) {
   switch (status) {
@@ -87,6 +110,9 @@ interface RoomInspectorBodyProps {
   onSetPrimary: (imageId: string) => void;
   onDeleteImage: (imageId: string) => void;
   onOpenPreview: (index: number) => void;
+  onEditRoom: (room: RoomEditableTarget) => void;
+  onChangeStatus: (room: RoomEditableTarget) => void;
+  onDeleteRoom: (room: RoomEditableTarget) => void;
 }
 
 function RoomInspectorBody({
@@ -97,6 +123,9 @@ function RoomInspectorBody({
   onSetPrimary,
   onDeleteImage,
   onOpenPreview,
+  onEditRoom,
+  onChangeStatus,
+  onDeleteRoom,
 }: RoomInspectorBodyProps) {
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
@@ -119,6 +148,15 @@ function RoomInspectorBody({
 
   const statusVisual = getStatusVisual(room.status);
   const remainingSlots = Math.max(0, MAX_ROOM_IMAGES - room.images.length);
+  const editableTarget: RoomEditableTarget = {
+    id: room.id,
+    buildingId: room.buildingId,
+    roomNumber: room.roomNumber,
+    roomType: room.roomType,
+    areaSquareMeters: room.areaSquareMeters,
+    basePrice: room.basePrice,
+    status: room.status,
+  };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []);
@@ -126,7 +164,9 @@ function RoomInspectorBody({
     if (selected.length === 0) return;
 
     if (selected.length > remainingSlots) {
-      toast.error(`Phòng chỉ còn tối đa ${remainingSlots} vị trí ảnh (giới hạn ${MAX_ROOM_IMAGES} ảnh/phòng).`);
+      toast.error(
+        `Phòng chỉ còn tối đa ${remainingSlots} vị trí ảnh, giới hạn ${MAX_ROOM_IMAGES} ảnh mỗi phòng.`
+      );
       return;
     }
 
@@ -146,25 +186,57 @@ function RoomInspectorBody({
 
   return (
     <div className="space-y-5">
-      {/* Header phòng */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-xl font-bold text-foreground">Phòng {room.roomNumber}</h2>
-            <Badge variant={statusVisual.badgeVariant}>{room.statusLabel}</Badge>
+      {/* Header phòng + thao tác CRUD ngay tại chỗ */}
+      <div className="space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-xl font-bold text-foreground">Phòng {room.roomNumber}</h2>
+              <Badge variant={statusVisual.badgeVariant}>{room.statusLabel}</Badge>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              {room.buildingName} · {room.roomTypeLabel} · {room.maxOccupants} người
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            {room.buildingName} · {room.roomTypeLabel} · {room.maxOccupants} người
-          </p>
         </div>
-        <Link href={`/manage-rooms?buildingId=${room.buildingId}`}>
-          <Button variant="outline" size="sm" className="min-h-[38px] text-xs">
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onEditRoom(editableTarget)}
+            className="min-h-[38px] gap-1.5 text-xs flex-1"
+          >
+            <Pencil className="h-3.5 w-3.5" />
             Sửa phòng
           </Button>
-        </Link>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={room.status === "OCCUPIED"}
+            onClick={() => onChangeStatus(editableTarget)}
+            className="min-h-[38px] gap-1.5 text-xs flex-1"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            Trạng thái
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Xóa phòng ${room.roomNumber}`}
+            disabled={room.status === "OCCUPIED"}
+            onClick={() => onDeleteRoom(editableTarget)}
+            className="h-[38px] w-[38px] text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
-      {/* Thẻ giá thuê Trust Teal Tươi (Mẫu 3) */}
+      {/* Thẻ giá thuê Trust Teal */}
       <div
         className="rounded-xl p-4 text-white space-y-3 border border-teal-700/20 shadow-xs"
         style={{ background: "linear-gradient(135deg, #0F766E 0%, #0D9488 100%)" }}
@@ -185,25 +257,25 @@ function RoomInspectorBody({
           </span>
         </div>
 
-        <div className="flex items-end justify-between gap-2">
-          <div>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="min-w-0">
             <div className="text-[11px] text-teal-50/85">Giá thuê niêm yết</div>
-            <div className="text-2xl font-bold tabular-nums tracking-tight">
+            <div className="text-xl xl:text-2xl font-bold tabular-nums tracking-tight whitespace-nowrap">
               {formatVND(room.basePrice)}
               <span className="text-xs font-normal text-teal-50/85">/tháng</span>
             </div>
           </div>
-          <span className="rounded-lg bg-white/20 border border-white/25 px-2.5 py-1 text-[11px] font-semibold text-white">
+          <span className="rounded-lg bg-white/20 border border-white/25 px-2.5 py-1 text-[11px] font-semibold text-white whitespace-nowrap">
             Đặt cọc 1 tháng
           </span>
         </div>
       </div>
 
-      {/* Thư viện ảnh phòng (tối đa 5 ảnh - FR-06 + NOTE-06) */}
+      {/* Thư viện ảnh phòng */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Thư viện ảnh ({room.images.length}/{MAX_ROOM_IMAGES})
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground tabular-nums">
+            Thư viện ảnh · {room.images.length}/{MAX_ROOM_IMAGES}
           </span>
           <div>
             <input
@@ -297,7 +369,7 @@ function RoomInspectorBody({
         )}
       </div>
 
-      {/* Bảng đơn giá dịch vụ cố định khớp 03_room_grid.png */}
+      {/* Bảng đơn giá dịch vụ cố định */}
       <div className="space-y-2">
         <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Bảng giá dịch vụ cố định
@@ -322,7 +394,7 @@ function RoomInspectorBody({
         </div>
       </div>
 
-      {/* Hợp đồng hiện tại (nếu đang thuê) */}
+      {/* Hợp đồng hiện tại */}
       {room.activeContract && (
         <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-1.5 text-xs">
           <div className="flex items-center justify-between">
@@ -330,7 +402,8 @@ function RoomInspectorBody({
             <Badge variant="info">{room.activeContract.contractCode}</Badge>
           </div>
           <div className="text-sky-900/90 tabular-nums">
-            Đại diện: <strong>{room.activeContract.representativeName}</strong> · {room.activeContract.currentOccupants}/{room.maxOccupants} người
+            Đại diện: <strong>{room.activeContract.representativeName}</strong> ·{" "}
+            {room.activeContract.currentOccupants}/{room.maxOccupants} người
           </div>
           <div className="text-sky-800/80 tabular-nums">
             Hiệu lực: {room.activeContract.startDate} &rarr; {room.activeContract.endDate}
@@ -341,25 +414,68 @@ function RoomInspectorBody({
   );
 }
 
-function RoomGridContent() {
-  const [gridData, setGridData] = React.useState<RoomGridResponse | null>(null);
-  const [loading, setLoading] = React.useState(true);
+function UnifiedRoomsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [selectedBuildingId, setSelectedBuildingId] = React.useState<string>("");
+  const initialView: RoomsViewMode =
+    searchParams.get("view") === "list" ? "list" : "grid";
+  const initialBuildingId = searchParams.get("buildingId") ?? "";
+
+  const [viewMode, setViewMode] = React.useState<RoomsViewMode>(initialView);
+  const [buildings, setBuildings] = React.useState<BuildingItem[]>([]);
+
+  // Shared filters across both Grid & List
+  const [selectedBuildingId, setSelectedBuildingId] = React.useState<string>(initialBuildingId);
   const [selectedStatus, setSelectedStatus] = React.useState<RoomStatusCode | "">("");
+  const [selectedRoomType, setSelectedRoomType] = React.useState<RoomTypeCode | "">("");
   const [searchKeyword, setSearchKeyword] = React.useState("");
 
+  // Grid state
+  const [gridData, setGridData] = React.useState<RoomGridResponse | null>(null);
+  const [gridLoading, setGridLoading] = React.useState(true);
+
+  // List state
+  const [listRooms, setListRooms] = React.useState<RoomItem[]>([]);
+  const [listTotalCount, setListTotalCount] = React.useState(0);
+  const [page, setPage] = React.useState(1);
+  const [totalPages, setTotalPages] = React.useState(1);
+  const [listLoading, setListLoading] = React.useState(false);
+
+  // Inspector & Photos state
   const [selectedRoomId, setSelectedRoomId] = React.useState<string | null>(null);
   const [selectedRoomDetail, setSelectedRoomDetail] = React.useState<RoomDetailItem | null>(null);
   const [detailLoading, setDetailLoading] = React.useState(false);
   const [uploadingImages, setUploadingImages] = React.useState(false);
-
-  // Mobile drawer state
-  const [mobileInspectorOpen, setMobileInspectorOpen] = React.useState(false);
-
-  // FilePreviewModal state (NOTE-06)
+  const [inspectorSheetOpen, setInspectorSheetOpen] = React.useState(false);
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [previewIndex, setPreviewIndex] = React.useState(0);
+
+  // CRUD Dialogs state
+  const [formOpen, setFormOpen] = React.useState(false);
+  const [editingRoom, setEditingRoom] = React.useState<RoomEditableTarget | null>(null);
+  const [statusRoom, setStatusRoom] = React.useState<RoomEditableTarget | null>(null);
+  const [deletingRoom, setDeletingRoom] = React.useState<RoomEditableTarget | null>(null);
+
+  React.useEffect(() => {
+    const paramView: RoomsViewMode = searchParams.get("view") === "list" ? "list" : "grid";
+    const paramBuilding = searchParams.get("buildingId") ?? "";
+    setViewMode(paramView);
+    if (paramBuilding) {
+      setSelectedBuildingId(paramBuilding);
+    }
+  }, [searchParams]);
+
+  const loadBuildings = React.useCallback(async () => {
+    try {
+      const res = await buildingsApi.list();
+      if (res.success && res.data) {
+        setBuildings(res.data);
+      }
+    } catch {
+      // Lỗi hiển thị ở loadGrid / loadList
+    }
+  }, []);
 
   const loadRoomDetail = React.useCallback(async (roomId: string) => {
     setDetailLoading(true);
@@ -376,7 +492,7 @@ function RoomGridContent() {
   }, []);
 
   const loadGrid = React.useCallback(async () => {
-    setLoading(true);
+    setGridLoading(true);
     try {
       const res = await roomsApi.getGrid({
         buildingId: selectedBuildingId || undefined,
@@ -387,9 +503,13 @@ function RoomGridContent() {
       if (res.success && res.data) {
         setGridData(res.data);
 
-        // Tự động chọn ô phòng đầu tiên nếu chưa chọn ô nào
-        const allCells = res.data.buildings.flatMap((b) => b.rooms);
-        if (allCells.length > 0 && (!selectedRoomId || !allCells.some((c) => c.id === selectedRoomId))) {
+        const allCells = res.data.buildings.flatMap((b) =>
+          selectedRoomType ? b.rooms.filter((r) => r.roomType === selectedRoomType) : b.rooms
+        );
+        if (
+          allCells.length > 0 &&
+          (!selectedRoomId || !allCells.some((c) => c.id === selectedRoomId))
+        ) {
           const firstId = allCells[0].id;
           setSelectedRoomId(firstId);
           void loadRoomDetail(firstId);
@@ -405,20 +525,82 @@ function RoomGridContent() {
         toast.error("Không thể tải sơ đồ phòng.");
       }
     } finally {
-      setLoading(false);
+      setGridLoading(false);
     }
-  }, [selectedBuildingId, selectedStatus, searchKeyword, selectedRoomId, loadRoomDetail]);
+  }, [selectedBuildingId, selectedStatus, selectedRoomType, searchKeyword, selectedRoomId, loadRoomDetail]);
+
+  const loadList = React.useCallback(async () => {
+    setListLoading(true);
+    try {
+      const res = await roomsApi.list({
+        buildingId: selectedBuildingId || undefined,
+        roomType: selectedRoomType,
+        status: selectedStatus,
+        search: searchKeyword,
+        page,
+        pageSize: 20,
+      });
+
+      if (res.success && res.data) {
+        setListRooms(res.data.items);
+        setListTotalCount(res.data.totalCount);
+        setTotalPages(Math.max(1, res.data.totalPages));
+      }
+    } catch (error) {
+      if (axios.isAxiosError<ApiResponse<null>>(error)) {
+        toast.error(error.response?.data?.message || "Không thể tải danh sách phòng.");
+      } else {
+        toast.error("Không thể tải danh sách phòng.");
+      }
+    } finally {
+      setListLoading(false);
+    }
+  }, [selectedBuildingId, selectedRoomType, selectedStatus, searchKeyword, page]);
+
+  React.useEffect(() => {
+    void loadBuildings();
+  }, [loadBuildings]);
 
   React.useEffect(() => {
     void loadGrid();
   }, [loadGrid]);
 
+  React.useEffect(() => {
+    if (viewMode === "list") {
+      void loadList();
+    }
+  }, [viewMode, loadList]);
+
+  const handleSwitchView = (nextView: RoomsViewMode) => {
+    setViewMode(nextView);
+    const params = new URLSearchParams();
+    if (nextView === "list") params.set("view", "list");
+    if (selectedBuildingId) params.set("buildingId", selectedBuildingId);
+    const qs = params.toString();
+    router.replace(qs ? `/room-grid?${qs}` : "/room-grid", { scroll: false });
+  };
+
+  const handleRefreshAll = async () => {
+    await Promise.all([
+      loadBuildings(),
+      loadGrid(),
+      viewMode === "list" ? loadList() : Promise.resolve(),
+      selectedRoomId ? loadRoomDetail(selectedRoomId) : Promise.resolve(),
+    ]);
+  };
+
   const handleSelectCell = (cell: RoomGridCell) => {
     setSelectedRoomId(cell.id);
     void loadRoomDetail(cell.id);
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
-      setMobileInspectorOpen(true);
+      setInspectorSheetOpen(true);
     }
+  };
+
+  const handleOpenInspectorFromList = (roomId: string) => {
+    setSelectedRoomId(roomId);
+    void loadRoomDetail(roomId);
+    setInspectorSheetOpen(true);
   };
 
   const handleUploadFiles = async (files: File[]) => {
@@ -470,6 +652,32 @@ function RoomGridContent() {
     }
   };
 
+  const handleCrudSaved = async (savedRoomId?: string) => {
+    await Promise.all([
+      loadBuildings(),
+      loadGrid(),
+      viewMode === "list" ? loadList() : Promise.resolve(),
+    ]);
+    const targetId = savedRoomId || selectedRoomId;
+    if (targetId) {
+      setSelectedRoomId(targetId);
+      await loadRoomDetail(targetId);
+    }
+  };
+
+  const handleCrudDeleted = async (deletedRoomId: string) => {
+    if (selectedRoomId === deletedRoomId) {
+      setSelectedRoomId(null);
+      setSelectedRoomDetail(null);
+      setInspectorSheetOpen(false);
+    }
+    await Promise.all([
+      loadBuildings(),
+      loadGrid(),
+      viewMode === "list" ? loadList() : Promise.resolve(),
+    ]);
+  };
+
   const previewFiles: PreviewFileItem[] = React.useMemo(() => {
     if (!selectedRoomDetail) return [];
     return selectedRoomDetail.images.map((img, idx) => ({
@@ -488,242 +696,642 @@ function RoomGridContent() {
     maintenanceCount: 0,
   };
 
-  const buildingList = gridData?.buildings ?? [];
+  const filteredBuildingGroups = React.useMemo(() => {
+    const raw = gridData?.buildings ?? [];
+    if (!selectedRoomType) return raw;
+    return raw.map((group) => ({
+      ...group,
+      rooms: group.rooms.filter((r) => r.roomType === selectedRoomType),
+    }));
+  }, [gridData, selectedRoomType]);
+
+  const isLoading = viewMode === "grid" ? gridLoading : listLoading;
 
   return (
-    <AppShell title="Sơ đồ Phòng trọ">
+    <AppShell title="Phòng trọ">
       <div className="space-y-5">
-        {/* Top Bar: Building Switcher + Actions */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Sơ đồ Phòng trọ
-          </h1>
+        {/* Top Bar: Title + [Sơ đồ | Danh sách] Toggle + Refresh + Thêm phòng */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Phòng trọ</h1>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Building switcher pills */}
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-card p-1">
+            <div
+              role="tablist"
+              aria-label="Chế độ hiển thị phòng"
+              className="inline-flex items-center rounded-xl border border-border bg-card p-1"
+            >
               <button
                 type="button"
-                onClick={() => setSelectedBuildingId("")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors min-h-[36px] ${
-                  selectedBuildingId === ""
-                    ? "bg-primary text-primary-foreground"
+                role="tab"
+                aria-selected={viewMode === "grid"}
+                onClick={() => handleSwitchView("grid")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors min-h-[36px] ${
+                  viewMode === "grid"
+                    ? "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Tất cả dãy
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span>Sơ đồ</span>
               </button>
-              {buildingList.map((b) => (
-                <button
-                  key={b.buildingId}
-                  type="button"
-                  onClick={() => setSelectedBuildingId(b.buildingId)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors min-h-[36px] tabular-nums ${
-                    selectedBuildingId === b.buildingId
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {b.buildingName} ({b.roomsCount})
-                </button>
-              ))}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "list"}
+                onClick={() => handleSwitchView("list")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors min-h-[36px] ${
+                  viewMode === "list"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                <span>Danh sách</span>
+              </button>
             </div>
 
             <Button
               type="button"
               variant="outline"
               size="icon"
-              aria-label="Làm mới sơ đồ"
-              onClick={() => void loadGrid()}
-              disabled={loading}
+              aria-label="Làm mới dữ liệu phòng"
+              onClick={() => void handleRefreshAll()}
+              disabled={isLoading}
               className="h-11 w-11"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
             </Button>
 
-            <Link href="/manage-rooms">
-              <Button className="min-h-[44px] gap-1.5">
-                <Plus className="h-4 w-4" />
-                Thêm phòng
-              </Button>
-            </Link>
+            <Button
+              type="button"
+              onClick={() => {
+                setEditingRoom(null);
+                setFormOpen(true);
+              }}
+              disabled={buildings.length === 0}
+              className="min-h-[44px] gap-1.5"
+            >
+              <Plus className="h-4 w-4" />
+              Thêm phòng
+            </Button>
           </div>
         </div>
 
-        {/* Status Filter Strip + Quick Search */}
-        <div className="rounded-xl border border-border bg-card p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        {/* Unified Filter Bar: Building Switcher + Status Pills + Room Type + Search */}
+        <div className="rounded-xl border border-border bg-card p-3 space-y-3">
+          {/* Row 1: Building pills */}
           <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { value: "", label: "Tất cả", count: summary.totalRooms, dot: "" },
-                { value: "EMPTY", label: "Trống", count: summary.emptyCount, dot: "bg-emerald-500" },
-                { value: "OCCUPIED", label: "Đang thuê", count: summary.occupiedCount, dot: "bg-blue-600" },
-                { value: "DEPOSITED", label: "Đặt cọc", count: summary.depositedCount, dot: "bg-amber-600" },
-                { value: "MAINTENANCE", label: "Bảo trì", count: summary.maintenanceCount, dot: "bg-rose-600" },
-              ] as const
-            ).map((pill) => {
-              const active = selectedStatus === pill.value;
-              return (
-                <button
-                  key={pill.label}
-                  type="button"
-                  onClick={() => setSelectedStatus(pill.value as RoomStatusCode | "")}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors min-h-[36px] tabular-nums ${
-                    active
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-foreground border-border hover:bg-muted"
-                  }`}
-                >
-                  {pill.dot && (
-                    <span className={`h-2 w-2 rounded-full ${active ? "bg-white" : pill.dot}`} />
-                  )}
-                  <span>
-                    {pill.label} ({pill.count})
-                  </span>
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedBuildingId("");
+                setPage(1);
+              }}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors min-h-[36px] ${
+                selectedBuildingId === ""
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted/60 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Tất cả dãy
+            </button>
+            {buildings.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => {
+                  setSelectedBuildingId(b.id);
+                  setPage(1);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors min-h-[36px] tabular-nums ${
+                  selectedBuildingId === b.id
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted/60 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {b.name} · {b.activeRoomsCount}
+              </button>
+            ))}
           </div>
 
-          <div className="relative w-full md:w-60">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Lọc phòng hoặc tên khách..."
-              value={searchKeyword}
-              onChange={(e) => setSearchKeyword(e.target.value)}
-              className="pl-9 h-10 text-xs"
-            />
+          {/* Row 2: Status pills + Room Type + Search */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pt-2 border-t border-border/70">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { value: "", label: "Tất cả", count: summary.totalRooms, dot: "" },
+                  { value: "EMPTY", label: "Trống", count: summary.emptyCount, dot: "bg-emerald-500" },
+                  {
+                    value: "OCCUPIED",
+                    label: "Đang thuê",
+                    count: summary.occupiedCount,
+                    dot: "bg-blue-600",
+                  },
+                  {
+                    value: "DEPOSITED",
+                    label: "Đặt cọc",
+                    count: summary.depositedCount,
+                    dot: "bg-amber-600",
+                  },
+                  {
+                    value: "MAINTENANCE",
+                    label: "Bảo trì",
+                    count: summary.maintenanceCount,
+                    dot: "bg-rose-600",
+                  },
+                ] as const
+              ).map((pill) => {
+                const active = selectedStatus === pill.value;
+                return (
+                  <button
+                    key={pill.label}
+                    type="button"
+                    onClick={() => {
+                      setSelectedStatus(pill.value as RoomStatusCode | "");
+                      setPage(1);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors min-h-[36px] tabular-nums ${
+                      active
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-foreground border-border hover:bg-muted"
+                    }`}
+                  >
+                    {pill.dot && (
+                      <span
+                        className={`h-2 w-2 rounded-full ${active ? "bg-white" : pill.dot}`}
+                      />
+                    )}
+                    <span>
+                      {pill.label} · {pill.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <select
+                aria-label="Lọc theo loại phòng"
+                value={selectedRoomType}
+                onChange={(e) => {
+                  setSelectedRoomType(e.target.value as RoomTypeCode | "");
+                  setPage(1);
+                }}
+                className="h-10 rounded-md border border-input bg-background px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">Tất cả loại phòng</option>
+                <option value="SINGLE">Phòng Đơn · 1 người</option>
+                <option value="DOUBLE">Phòng Đôi · 2 người</option>
+                <option value="FAMILY">Phòng Gia đình · 4 người</option>
+              </select>
+
+              <div className="relative w-full sm:w-56">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Tìm mã phòng, khách thuê..."
+                  value={searchKeyword}
+                  onChange={(e) => {
+                    setSearchKeyword(e.target.value);
+                    setPage(1);
+                  }}
+                  className="pl-9 h-10 text-xs"
+                />
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Split Pane: Grid (8 cols) + Inspector Panel (4 cols on Desktop) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left: Room Grid */}
-          <div className="lg:col-span-8 space-y-6">
-            {loading ? (
-              <div className="rounded-xl border border-border bg-card py-16 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                Đang tải sơ đồ phòng...
-              </div>
-            ) : buildingList.every((b) => b.rooms.length === 0) ? (
-              <div className="rounded-xl border border-dashed border-border bg-card py-14 text-center space-y-2 px-4">
-                <p className="text-sm font-semibold text-foreground">Không có phòng nào khớp bộ lọc</p>
-                <p className="text-xs text-muted-foreground">
-                  Thử bỏ lọc trạng thái hoặc thêm phòng mới trong mục Quản lý phòng.
-                </p>
-              </div>
-            ) : (
-              buildingList
-                .filter((group) => group.rooms.length > 0)
-                .map((group) => (
-                  <section key={group.buildingId} className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-sm font-bold text-foreground">
-                        {group.buildingName}
-                        <span className="ml-2 font-normal text-xs text-muted-foreground">
-                          · Quản lý: {group.managerName || "Chủ trọ"}
+        {/* VIEW 1: GRID + STICKY INSPECTOR */}
+        {viewMode === "grid" ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left: Room Grid */}
+            <div className="lg:col-span-8 space-y-6">
+              {gridLoading ? (
+                <div className="rounded-xl border border-border bg-card py-16 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                  Đang tải sơ đồ phòng...
+                </div>
+              ) : filteredBuildingGroups.every((b) => b.rooms.length === 0) ? (
+                <div className="rounded-xl border border-dashed border-border bg-card py-14 text-center space-y-3 px-4">
+                  <p className="text-sm font-semibold text-foreground">
+                    Không có phòng nào khớp bộ lọc
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedBuildingId("");
+                      setSelectedStatus("");
+                      setSelectedRoomType("");
+                      setSearchKeyword("");
+                    }}
+                  >
+                    Đặt lại bộ lọc
+                  </Button>
+                </div>
+              ) : (
+                filteredBuildingGroups
+                  .filter((group) => group.rooms.length > 0)
+                  .map((group) => (
+                    <section key={group.buildingId} className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-bold text-foreground">
+                          {group.buildingName}
+                          <span className="ml-2 font-normal text-xs text-muted-foreground">
+                            · Quản lý: {group.managerName || "Chủ trọ"}
+                          </span>
+                        </h2>
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {group.rooms.length} phòng hiển thị
                         </span>
-                      </h2>
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {group.rooms.length} phòng hiển thị
-                      </span>
-                    </div>
+                      </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                      {group.rooms.map((cell) => {
-                        const visual = getStatusVisual(cell.status);
-                        const isSelected = cell.id === selectedRoomId;
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                        {group.rooms.map((cell) => {
+                          const visual = getStatusVisual(cell.status);
+                          const isSelected = cell.id === selectedRoomId;
 
-                        return (
-                          <button
-                            key={cell.id}
-                            type="button"
-                            onClick={() => handleSelectCell(cell)}
-                            className={`relative text-left rounded-xl border bg-card p-4 overflow-hidden transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                              isSelected
-                                ? "border-primary ring-2 ring-primary/20 shadow-sm"
-                                : "border-border hover:border-primary/50"
-                            }`}
-                          >
-                            {/* Vạch màu nhận diện trạng thái bên trái (color-not-only) */}
-                            <span
-                              aria-hidden="true"
-                              className={`absolute inset-y-0 left-0 w-1 ${visual.accentBar}`}
-                            />
+                          return (
+                            <button
+                              key={cell.id}
+                              type="button"
+                              onClick={() => handleSelectCell(cell)}
+                              className={`relative text-left rounded-xl border bg-card p-4 overflow-hidden transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                isSelected
+                                  ? "border-primary ring-2 ring-primary/20 shadow-sm"
+                                  : "border-border hover:border-primary/50"
+                              }`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={`absolute inset-y-0 left-0 w-1 ${visual.accentBar}`}
+                              />
 
-                            <div className="pl-2 space-y-2.5">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-base font-bold text-foreground">
-                                  {cell.roomNumber}
-                                </span>
-                                <Badge variant={visual.badgeVariant} className="gap-1 text-[11px]">
-                                  <span className={`h-1.5 w-1.5 rounded-full ${visual.dot}`} />
-                                  {cell.statusLabel}
-                                </Badge>
+                              <div className="pl-2 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-base font-bold text-foreground">
+                                    {cell.roomNumber}
+                                  </span>
+                                  <Badge variant={visual.badgeVariant} className="gap-1 text-[11px]">
+                                    <span className={`h-1.5 w-1.5 rounded-full ${visual.dot}`} />
+                                    {cell.statusLabel}
+                                  </Badge>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                                  <Users className="h-3.5 w-3.5 shrink-0" />
+                                  <span>
+                                    {cell.roomTypeLabel.replace("Phòng ", "")} ·{" "}
+                                    {cell.currentOccupants}/{cell.maxOccupants}
+                                  </span>
+                                </div>
+
+                                <div className="text-base font-bold text-foreground tabular-nums">
+                                  {formatVND(cell.basePrice)}
+                                  <span className="text-[11px] font-normal text-muted-foreground">
+                                    /tháng
+                                  </span>
+                                </div>
+
+                                <div className="text-xs text-muted-foreground truncate min-h-[18px]">
+                                  {cell.representativeName
+                                    ? cell.representativeName
+                                    : `${cell.areaSquareMeters} m² · ${cell.imagesCount} ảnh`}
+                                </div>
+
+                                <div className="pt-2 border-t border-border/70 flex items-center justify-between text-[11px]">
+                                  <span className="text-muted-foreground tabular-nums">
+                                    {cell.imagesCount > 0
+                                      ? `${cell.imagesCount} ảnh phòng`
+                                      : "Chưa có ảnh"}
+                                  </span>
+                                  <span className="font-semibold text-primary inline-flex items-center gap-0.5">
+                                    {isSelected ? "Đang xem" : "Chi tiết"}
+                                    {!isSelected && <ArrowRight className="h-3 w-3" />}
+                                  </span>
+                                </div>
                               </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  ))
+              )}
+            </div>
 
-                              <div className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-                                <Users className="h-3.5 w-3.5 shrink-0" />
-                                <span>
-                                  {cell.roomTypeLabel.replace("Phòng ", "")} · {cell.currentOccupants}/{cell.maxOccupants}
-                                </span>
+            {/* Right: Desktop Sticky Inspector Panel */}
+            <aside className="hidden lg:block lg:col-span-4 sticky top-20 rounded-2xl border border-border bg-card p-5 shadow-sm">
+              <RoomInspectorBody
+                room={selectedRoomDetail}
+                loading={detailLoading}
+                uploading={uploadingImages}
+                onUploadFiles={handleUploadFiles}
+                onSetPrimary={handleSetPrimary}
+                onDeleteImage={handleDeleteImage}
+                onOpenPreview={(idx) => {
+                  setPreviewIndex(idx);
+                  setPreviewOpen(true);
+                }}
+                onEditRoom={(target) => {
+                  setEditingRoom(target);
+                  setFormOpen(true);
+                }}
+                onChangeStatus={(target) => setStatusRoom(target)}
+                onDeleteRoom={(target) => setDeletingRoom(target)}
+              />
+            </aside>
+          </div>
+        ) : (
+          /* VIEW 2: LIST TABLE + MOBILE CARDS */
+          <Card className="border-border shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base sm:text-lg tabular-nums">
+                Danh sách phòng · {listTotalCount}
+              </CardTitle>
+            </CardHeader>
+
+            <CardContent>
+              {listLoading ? (
+                <div className="py-12 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                  Đang tải danh sách phòng...
+                </div>
+              ) : listRooms.length === 0 ? (
+                <div className="py-12 text-center space-y-3">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                    <BedDouble className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-semibold text-foreground">
+                    Không tìm thấy phòng phù hợp
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden md:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Mã phòng</TableHead>
+                          <TableHead>Dãy trọ</TableHead>
+                          <TableHead>Loại &amp; Sức chứa</TableHead>
+                          <TableHead>Diện tích</TableHead>
+                          <TableHead>Giá thuê / tháng</TableHead>
+                          <TableHead>Trạng thái</TableHead>
+                          <TableHead className="text-right">Thao tác</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {listRooms.map((room) => {
+                          const visual = getStatusVisual(room.status);
+                          const target: RoomEditableTarget = {
+                            id: room.id,
+                            buildingId: room.buildingId,
+                            roomNumber: room.roomNumber,
+                            roomType: room.roomType,
+                            areaSquareMeters: room.areaSquareMeters,
+                            basePrice: room.basePrice,
+                            status: room.status,
+                          };
+                          return (
+                            <TableRow key={room.id}>
+                              <TableCell className="font-bold text-foreground">
+                                {room.roomNumber}
+                              </TableCell>
+                              <TableCell className="text-sm text-muted-foreground">
+                                {room.buildingName}
+                              </TableCell>
+                              <TableCell>
+                                <div className="text-sm font-medium text-foreground">
+                                  {room.roomTypeLabel}
+                                </div>
+                                <div className="text-xs text-muted-foreground tabular-nums">
+                                  Tối đa {room.maxOccupants} người
+                                </div>
+                              </TableCell>
+                              <TableCell className="tabular-nums text-sm">
+                                {room.areaSquareMeters} m&sup2;
+                              </TableCell>
+                              <TableCell className="font-semibold text-primary tabular-nums">
+                                {formatVND(room.basePrice)}
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant={visual.badgeVariant}>{room.statusLabel}</Badge>
+                                {room.activeRepresentativeName && (
+                                  <div className="text-[11px] text-muted-foreground mt-1">
+                                    {room.activeRepresentativeName}
+                                  </div>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="inline-flex items-center gap-1">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Ảnh và chi tiết phòng ${room.roomNumber}`}
+                                    title="Ảnh & chi tiết phòng"
+                                    onClick={() => handleOpenInspectorFromList(room.id)}
+                                    className="h-9 w-9 text-primary"
+                                  >
+                                    <ImageIcon className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Đổi trạng thái phòng ${room.roomNumber}`}
+                                    title="Đổi trạng thái"
+                                    disabled={room.status === "OCCUPIED"}
+                                    onClick={() => setStatusRoom(target)}
+                                    className="h-9 w-9"
+                                  >
+                                    <ArrowLeftRight className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Chỉnh sửa phòng ${room.roomNumber}`}
+                                    title="Chỉnh sửa phòng"
+                                    onClick={() => {
+                                      setEditingRoom(target);
+                                      setFormOpen(true);
+                                    }}
+                                    className="h-9 w-9"
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Xóa phòng ${room.roomNumber}`}
+                                    title="Xóa phòng"
+                                    disabled={room.status === "OCCUPIED"}
+                                    onClick={() => setDeletingRoom(target)}
+                                    className="h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Mobile Cards */}
+                  <div className="space-y-3 md:hidden">
+                    {listRooms.map((room) => {
+                      const visual = getStatusVisual(room.status);
+                      const target: RoomEditableTarget = {
+                        id: room.id,
+                        buildingId: room.buildingId,
+                        roomNumber: room.roomNumber,
+                        roomType: room.roomType,
+                        areaSquareMeters: room.areaSquareMeters,
+                        basePrice: room.basePrice,
+                        status: room.status,
+                      };
+                      return (
+                        <div
+                          key={room.id}
+                          className="rounded-xl border border-border bg-background/60 p-4 space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="text-base font-bold text-foreground">
+                                {room.roomNumber}
                               </div>
-
-                              <div className="text-base font-bold text-foreground tabular-nums">
-                                {formatVND(cell.basePrice)}
-                                <span className="text-[11px] font-normal text-muted-foreground">
-                                  /tháng
-                                </span>
-                              </div>
-
-                              <div className="text-xs text-muted-foreground truncate min-h-[18px]">
-                                {cell.representativeName
-                                  ? cell.representativeName
-                                  : `${cell.areaSquareMeters} m² · ${cell.imagesCount} ảnh`}
-                              </div>
-
-                              <div className="pt-2 border-t border-border/70 flex items-center justify-between text-[11px]">
-                                <span className="text-muted-foreground tabular-nums">
-                                  {cell.imagesCount > 0 ? `${cell.imagesCount} ảnh phòng` : "Chưa có ảnh"}
-                                </span>
-                                <span className="font-semibold text-primary inline-flex items-center gap-0.5">
-                                  {isSelected ? "Đang xem" : "Chi tiết"}
-                                  {!isSelected && <ArrowRight className="h-3 w-3" />}
-                                </span>
+                              <div className="text-xs text-muted-foreground">
+                                {room.buildingName}
                               </div>
                             </div>
-                          </button>
-                        );
-                      })}
+                            <Badge variant={visual.badgeVariant}>{room.statusLabel}</Badge>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 text-xs">
+                            <div>
+                              <span className="text-muted-foreground">Loại phòng: </span>
+                              <strong className="text-foreground">{room.roomTypeLabel}</strong>
+                            </div>
+                            <div className="tabular-nums">
+                              <span className="text-muted-foreground">Sức chứa: </span>
+                              <strong className="text-foreground">
+                                {room.maxOccupants} người
+                              </strong>
+                            </div>
+                            <div className="tabular-nums">
+                              <span className="text-muted-foreground">Diện tích: </span>
+                              <strong className="text-foreground">
+                                {room.areaSquareMeters} m&sup2;
+                              </strong>
+                            </div>
+                            <div className="tabular-nums">
+                              <span className="text-muted-foreground">Giá thuê: </span>
+                              <strong className="text-primary">{formatVND(room.basePrice)}</strong>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 pt-2 border-t border-border">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleOpenInspectorFromList(room.id)}
+                              className="min-h-[42px] gap-1.5 text-xs"
+                            >
+                              <ImageIcon className="h-3.5 w-3.5" />
+                              Ảnh
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={room.status === "OCCUPIED"}
+                              onClick={() => setStatusRoom(target)}
+                              className="flex-1 min-h-[42px] gap-1.5 text-xs"
+                            >
+                              <ArrowLeftRight className="h-3.5 w-3.5" />
+                              Trạng thái
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setEditingRoom(target);
+                                setFormOpen(true);
+                              }}
+                              className="flex-1 min-h-[42px] gap-1.5 text-xs"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Sửa
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Xóa phòng ${room.roomNumber}`}
+                              disabled={room.status === "OCCUPIED"}
+                              onClick={() => setDeletingRoom(target)}
+                              className="h-[42px] w-[42px] text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Pagination */}
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-between pt-4 border-t border-border mt-4 text-xs">
+                      <span className="text-muted-foreground tabular-nums">
+                        Trang {page} / {totalPages}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={page <= 1}
+                          onClick={() => setPage((p) => Math.max(1, p - 1))}
+                          className="min-h-[38px]"
+                        >
+                          Trang trước
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={page >= totalPages}
+                          onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                          className="min-h-[38px]"
+                        >
+                          Trang sau
+                        </Button>
+                      </div>
                     </div>
-                  </section>
-                ))
-            )}
-          </div>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
-          {/* Right: Desktop Sticky Inspector Panel */}
-          <aside className="hidden lg:block lg:col-span-4 sticky top-20 rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <RoomInspectorBody
-              room={selectedRoomDetail}
-              loading={detailLoading}
-              uploading={uploadingImages}
-              onUploadFiles={handleUploadFiles}
-              onSetPrimary={handleSetPrimary}
-              onDeleteImage={handleDeleteImage}
-              onOpenPreview={(idx) => {
-                setPreviewIndex(idx);
-                setPreviewOpen(true);
-              }}
-            />
-          </aside>
-        </div>
-
-        {/* Mobile Inspector Sheet Drawer (< 1024px) */}
-        <Sheet open={mobileInspectorOpen} onOpenChange={setMobileInspectorOpen}>
+        {/* Inspector Sheet Drawer (Mobile ở chế độ Sơ đồ & cả Desktop/Mobile khi bấm Ảnh ở chế độ Danh sách) */}
+        <Sheet open={inspectorSheetOpen} onOpenChange={setInspectorSheetOpen}>
           <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
             <SheetHeader className="sr-only">
               <SheetTitle>Chi tiết phòng trọ</SheetTitle>
-              <SheetDescription>Xem giá thuê, ảnh phòng và quản lý thư viện ảnh</SheetDescription>
+              <SheetDescription>Xem giá thuê, ảnh phòng và thao tác phòng</SheetDescription>
             </SheetHeader>
             <div className="pt-4">
               <RoomInspectorBody
@@ -737,17 +1345,38 @@ function RoomGridContent() {
                   setPreviewIndex(idx);
                   setPreviewOpen(true);
                 }}
+                onEditRoom={(target) => {
+                  setEditingRoom(target);
+                  setFormOpen(true);
+                }}
+                onChangeStatus={(target) => setStatusRoom(target)}
+                onDeleteRoom={(target) => setDeletingRoom(target)}
               />
             </div>
           </SheetContent>
         </Sheet>
 
-        {/* Inline File Preview Modal (NOTE-06) */}
+        {/* Inline File Preview Modal */}
         <FilePreviewModal
           open={previewOpen}
           onOpenChange={setPreviewOpen}
           files={previewFiles}
           initialIndex={previewIndex}
+        />
+
+        {/* In-Place Room CRUD Dialogs */}
+        <RoomCrudDialogs
+          buildings={buildings}
+          defaultBuildingId={selectedBuildingId}
+          formOpen={formOpen}
+          onFormOpenChange={setFormOpen}
+          editingRoom={editingRoom}
+          statusRoom={statusRoom}
+          onCloseStatusDialog={() => setStatusRoom(null)}
+          deletingRoom={deletingRoom}
+          onCloseDeleteDialog={() => setDeletingRoom(null)}
+          onSaved={handleCrudSaved}
+          onDeleted={handleCrudDeleted}
         />
       </div>
     </AppShell>
@@ -764,7 +1393,7 @@ export default function RoomGridPage() {
           </div>
         }
       >
-        <RoomGridContent />
+        <UnifiedRoomsContent />
       </React.Suspense>
     </RoleGuard>
   );

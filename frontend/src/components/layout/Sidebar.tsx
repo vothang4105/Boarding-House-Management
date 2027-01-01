@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  LayoutGrid,
   Building2,
   BedDouble,
   FileText,
@@ -18,6 +17,7 @@ import {
   TrendingUp,
   UserRound,
   Users,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
@@ -27,22 +27,96 @@ export interface SidebarItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   ownerOnly?: boolean;
+  matchPaths?: string[];
 }
 
-const adminNavItems: SidebarItem[] = [
-  { label: "Bảng điều khiển", href: "/dashboard", icon: BarChart3 },
-  { label: "Sơ đồ phòng", href: "/room-grid", icon: LayoutGrid },
-  { label: "Dãy trọ", href: "/buildings", icon: Building2 },
-  { label: "Quản lý phòng", href: "/manage-rooms", icon: BedDouble },
-  { label: "Khách thuê", href: "/tenants", icon: UserRound },
-  { label: "Hợp đồng", href: "/contracts", icon: FileText },
-  { label: "Quản lý tài khoản", href: "/managers", icon: Users, ownerOnly: true },
-  { label: "Ghi điện nước", href: "/electricity", icon: Zap },
-  { label: "Hóa đơn & QR SePay", href: "/invoices", icon: Receipt },
-  { label: "Sự cố & Sửa chữa", href: "/tickets", icon: Wrench },
-  { label: "Báo cáo & Thống kê", href: "/reports", icon: TrendingUp },
+export interface SidebarAccordionGroup {
+  type: "group";
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  children: SidebarItem[];
+}
+
+export interface SidebarDirectLink extends SidebarItem {
+  type: "link";
+}
+
+export type SidebarEntry = SidebarDirectLink | SidebarAccordionGroup;
+
+export interface SidebarSection {
+  id: string;
+  title: string;
+  ownerOnly?: boolean;
+  entries: SidebarEntry[];
+}
+
+const adminNavSections: SidebarSection[] = [
+  {
+    id: "overview",
+    title: "Tổng quan",
+    entries: [
+      { type: "link", label: "Bảng điều khiển", href: "/dashboard", icon: BarChart3 },
+      { type: "link", label: "Báo cáo", href: "/reports", icon: TrendingUp },
+    ],
+  },
+  {
+    id: "management",
+    title: "Quản lý",
+    entries: [
+      {
+        type: "group",
+        id: "property",
+        label: "Nhà & Phòng",
+        icon: Building2,
+        children: [
+          {
+            label: "Phòng trọ",
+            href: "/room-grid",
+            icon: BedDouble,
+            matchPaths: ["/room-grid", "/manage-rooms"],
+          },
+          { label: "Dãy trọ", href: "/buildings", icon: Building2 },
+        ],
+      },
+      {
+        type: "group",
+        id: "leasing",
+        label: "Khách thuê & Hợp đồng",
+        icon: FileText,
+        children: [
+          { label: "Hợp đồng", href: "/contracts", icon: FileText },
+          { label: "Khách thuê", href: "/tenants", icon: UserRound },
+        ],
+      },
+    ],
+  },
+  {
+    id: "operations",
+    title: "Vận hành",
+    entries: [
+      { type: "link", label: "Ghi điện nước", href: "/electricity", icon: Zap },
+      { type: "link", label: "Hóa đơn", href: "/invoices", icon: Receipt },
+      { type: "link", label: "Sự cố", href: "/tickets", icon: Wrench },
+    ],
+  },
+  {
+    id: "system",
+    title: "Hệ thống",
+    ownerOnly: true,
+    entries: [
+      {
+        type: "link",
+        label: "Quản lý tài khoản",
+        href: "/managers",
+        icon: Users,
+        ownerOnly: true,
+      },
+    ],
+  },
 ];
 
+// Giữ nguyên 100% UI hiện tại cho Khách thuê & Khách vãng lai
 const tenantNavItems: SidebarItem[] = [
   { label: "Cổng cư dân", href: "/portal", icon: ShieldCheck },
   { label: "Hóa đơn của tôi", href: "/my-invoices", icon: Receipt },
@@ -57,12 +131,32 @@ const guestNavItems: SidebarItem[] = [
   { label: "Danh sách phòng trống", href: "/rooms", icon: BedDouble },
 ];
 
+function isItemActive(item: SidebarItem, pathname: string): boolean {
+  if (item.matchPaths && item.matchPaths.includes(pathname)) {
+    return true;
+  }
+  return pathname === item.href;
+}
+
 export function getNavigationItemsForRole(role?: string): SidebarItem[] {
   if (role === "TENANT") {
     return tenantNavItems;
   }
   if (role === "OWNER" || role === "MANAGER") {
-    return adminNavItems.filter((item) => !item.ownerOnly || role === "OWNER");
+    const items: SidebarItem[] = [];
+    for (const section of adminNavSections) {
+      if (section.ownerOnly && role !== "OWNER") continue;
+      for (const entry of section.entries) {
+        if (entry.type === "link") {
+          if (!entry.ownerOnly || role === "OWNER") items.push(entry);
+        } else {
+          for (const child of entry.children) {
+            if (!child.ownerOnly || role === "OWNER") items.push(child);
+          }
+        }
+      }
+    }
+    return items;
   }
   return guestNavItems;
 }
@@ -87,14 +181,255 @@ export function getRoleLabel(role?: string): string {
   }
 }
 
+interface SidebarNavListProps {
+  role?: string;
+  pathname: string;
+  onNavigate?: () => void;
+  mobile?: boolean;
+}
+
+export function SidebarNavList({
+  role,
+  pathname,
+  onNavigate,
+  mobile = false,
+}: SidebarNavListProps) {
+  const isStaff = role === "OWNER" || role === "MANAGER";
+
+  const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    for (const section of adminNavSections) {
+      for (const entry of section.entries) {
+        if (entry.type === "group") {
+          initial[entry.id] = entry.children.some((c) => isItemActive(c, pathname));
+        }
+      }
+    }
+    return initial;
+  });
+
+  // Tự động mở nhóm chứa trang hiện tại khi chuyển route
+  React.useEffect(() => {
+    if (!isStaff) return;
+    setOpenGroups((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const section of adminNavSections) {
+        for (const entry of section.entries) {
+          if (
+            entry.type === "group" &&
+            entry.children.some((c) => isItemActive(c, pathname)) &&
+            !prev[entry.id]
+          ) {
+            next[entry.id] = true;
+            changed = true;
+          }
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [pathname, isStaff]);
+
+  const toggleGroup = (groupId: string) => {
+    setOpenGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
+  // Khách thuê & Khách vãng lai: giữ nguyên 100% danh sách phẳng hiện tại
+  if (!isStaff) {
+    const items = role === "TENANT" ? tenantNavItems : guestNavItems;
+    return (
+      <nav className={mobile ? "space-y-1" : "space-y-0.5"}>
+        <div
+          className={cn(
+            "px-3 text-[10px] font-semibold uppercase tracking-wider text-teal-200/60",
+            mobile ? "pb-2" : "pb-1.5"
+          )}
+        >
+          {role === "TENANT" ? "Cổng Cư Dân" : "Menu Vận Hành"}
+        </div>
+        {items.map((item) => {
+          const Icon = item.icon;
+          const isActive = isItemActive(item, pathname);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onNavigate}
+              className={cn(
+                "flex items-center gap-3 px-3 rounded-lg text-sm font-medium transition-all group",
+                mobile ? "py-2.5 min-h-[44px]" : "py-2",
+                isActive
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-teal-100/80 hover:bg-white/10 hover:text-white"
+              )}
+            >
+              <Icon
+                className={cn(
+                  "w-4 h-4 shrink-0 transition-colors",
+                  isActive
+                    ? "text-primary-foreground"
+                    : "text-teal-300/75 group-hover:text-white"
+                )}
+              />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    );
+  }
+
+  // Chủ trọ & Quản lý dãy: 4 cụm TỔNG QUAN · QUẢN LÝ · VẬN HÀNH · HỆ THỐNG
+  const visibleSections = adminNavSections.filter(
+    (section) => !section.ownerOnly || role === "OWNER"
+  );
+
+  return (
+    <nav className="space-y-2.5" aria-label="Điều hướng vận hành">
+      {visibleSections.map((section, sectionIdx) => (
+        <div
+          key={section.id}
+          className={cn(sectionIdx > 0 && "pt-2.5 border-t border-white/10")}
+        >
+          <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-teal-200/60">
+            {section.title}
+          </div>
+
+          <div className={mobile ? "space-y-1" : "space-y-0.5"}>
+            {section.entries.map((entry) => {
+              if (entry.type === "link") {
+                if (entry.ownerOnly && role !== "OWNER") return null;
+                const Icon = entry.icon;
+                const active = isItemActive(entry, pathname);
+
+                return (
+                  <Link
+                    key={entry.href}
+                    href={entry.href}
+                    onClick={onNavigate}
+                    className={cn(
+                      "flex items-center rounded-lg font-medium transition-all group",
+                      mobile ? "gap-3 px-3 py-2.5 min-h-[44px] text-sm" : "gap-2.5 px-2.5 py-2 text-[13px]",
+                      active
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-teal-100/80 hover:bg-white/10 hover:text-white"
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        "w-4 h-4 shrink-0 transition-colors",
+                        active
+                          ? "text-primary-foreground"
+                          : "text-teal-300/75 group-hover:text-white"
+                      )}
+                    />
+                    <span className="truncate">{entry.label}</span>
+                  </Link>
+                );
+              }
+
+              // Accordion Group (Nhà & Phòng / Khách thuê & Hợp đồng)
+              const GroupIcon = entry.icon;
+              const isOpen = !!openGroups[entry.id];
+              const hasActiveChild = entry.children.some((c) => isItemActive(c, pathname));
+              const collapsedWithActiveChild = hasActiveChild && !isOpen;
+
+              return (
+                <div key={entry.id} className="space-y-0.5">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => toggleGroup(entry.id)}
+                    className={cn(
+                      "w-full flex items-center justify-between gap-1.5 rounded-lg font-medium transition-all group text-left",
+                      mobile ? "px-3 py-2.5 min-h-[44px] text-sm" : "px-2.5 py-2 text-[13px]",
+                      collapsedWithActiveChild
+                        ? "bg-primary/35 text-white ring-1 ring-teal-400/35"
+                        : hasActiveChild
+                        ? "text-white hover:bg-white/10"
+                        : "text-teal-100/85 hover:bg-white/10 hover:text-white"
+                    )}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <GroupIcon
+                        className={cn(
+                          "w-4 h-4 shrink-0 transition-colors",
+                          hasActiveChild
+                            ? "text-teal-300"
+                            : "text-teal-300/75 group-hover:text-white"
+                        )}
+                      />
+                      <span className="truncate">{entry.label}</span>
+                    </span>
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      {collapsedWithActiveChild && (
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-teal-300"
+                        />
+                      )}
+                      <ChevronDown
+                        className={cn(
+                          "w-3.5 h-3.5 text-teal-200/70 transition-transform duration-200",
+                          isOpen && "rotate-180"
+                        )}
+                      />
+                    </span>
+                  </button>
+
+                  <div
+                    className={cn(
+                      "grid transition-[grid-template-rows] duration-200 ease-out",
+                      isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                    )}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="ml-4 pl-2.5 my-0.5 space-y-0.5 border-l border-white/15">
+                        {entry.children.map((child) => {
+                          const ChildIcon = child.icon;
+                          const childActive = isItemActive(child, pathname);
+                          return (
+                            <Link
+                              key={child.href}
+                              href={child.href}
+                              onClick={onNavigate}
+                              className={cn(
+                                "flex items-center gap-2.5 px-2.5 rounded-md text-[13px] font-medium transition-all group",
+                                mobile ? "py-2 min-h-[42px]" : "py-1.5",
+                                childActive
+                                  ? "bg-primary text-primary-foreground shadow-sm"
+                                  : "text-teal-100/75 hover:bg-white/10 hover:text-white"
+                              )}
+                            >
+                              <ChildIcon
+                                className={cn(
+                                  "w-3.5 h-3.5 shrink-0 transition-colors",
+                                  childActive
+                                    ? "text-primary-foreground"
+                                    : "text-teal-300/70 group-hover:text-white"
+                                )}
+                              />
+                              <span className="truncate">{child.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
 export function Sidebar() {
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuth();
-
-  const navItems = React.useMemo(
-    () => getNavigationItemsForRole(user?.role),
-    [user?.role]
-  );
 
   return (
     <aside
@@ -118,38 +453,7 @@ export function Sidebar() {
 
       {/* Nav Menu */}
       <div className="flex-1 flex flex-col justify-between overflow-y-auto px-3 py-3">
-        <nav className="space-y-0.5">
-          <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-teal-200/60">
-            {user?.role === "TENANT" ? "Cổng Cư Dân" : "Menu Vận Hành"}
-          </div>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all group",
-                  isActive
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-teal-100/80 hover:bg-white/10 hover:text-white"
-                )}
-              >
-                <Icon
-                  className={cn(
-                    "w-4 h-4 shrink-0 transition-colors",
-                    isActive
-                      ? "text-primary-foreground"
-                      : "text-teal-300/75 group-hover:text-white"
-                  )}
-                />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        <SidebarNavList role={user?.role} pathname={pathname} />
 
         {/* Footer Profile / Logout */}
         <div className="pt-3 border-t border-white/10 mt-3 shrink-0">

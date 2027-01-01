@@ -3101,3 +3101,32 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-066.md`): xác nhận ngay sau bước ghi log.
 - **Next Steps:**
   - Commit **Ngày 66** trên nhánh `release/phase7-packaging-handover` và chuyển sang **Ngày 67**: Xuất tài liệu OpenAPI Swagger JSON và tạo bộ **Postman Collection** đầy đủ vào thư mục gốc dự án.
+
+
+---
+
+## [ADHOC-UX-01] - 2027-01-24: Tái cấu trúc Thanh điều hướng 4 cụm (`Sidebar` + `Mobile Drawer`) & Gộp màn hình `Phòng trọ` (`Sơ đồ` + `Danh sách`)
+- **Plan Reference:** `docs/planning/daily-plans/ADHOC-UX-01.md` *(Kế hoạch ngoài luồng đã được Tech Lead/User phê duyệt sau khi commit Ngày 66 `49bcefe`)*
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover`
+- **Summary:**
+  - Tái cấu trúc thanh điều hướng Quản trị trong `Sidebar.tsx` và Mobile Drawer `Header.tsx` dùng chung 1 component `SidebarNavList`: rút 11 mục phẳng thành **4 cụm ngữ cảnh (`TỔNG QUAN` · `QUẢN LÝ` · `VẬN HÀNH` · `HỆ THỐNG`)** kèm 2 nhóm Accordion mượt (`Nhà & Phòng` gồm `Phòng trọ`, `Dãy trọ`; `Khách thuê & Hợp đồng` gồm `Hợp đồng`, `Khách thuê`) tự mở theo trang đang đứng và giữ dấu sáng nhẹ khi gập; **giữ nguyên 100% UI hiện tại** cho Khách thuê (`TENANT`) và Khách vãng lai (`GUEST`).
+  - Tách các hộp thoại CRUD phòng sang `frontend/src/components/rooms/RoomCrudDialogs.tsx` và nâng cấp `frontend/src/app/(admin)/room-grid/page.tsx` thành màn hình thống nhất **`Phòng trọ`** có nút chuyển góc nhìn **`[ Sơ đồ | Danh sách ]`**, hỗ trợ `?view=grid|list` & `?buildingId=<id>`, thao tác Thêm (tự sinh mã) / Sửa (định dạng VNĐ dấu `.`) / Đổi trạng thái / Xóa / Upload & xem 5 ảnh ngay tại chỗ.
+  - Chuyển `frontend/src/app/(admin)/manage-rooms/page.tsx` thành redirect mượt về `/room-grid?view=list` (giữ `buildingId`) để bảo toàn tương thích ngược và cập nhật link từ `frontend/src/app/(admin)/buildings/page.tsx`.
+  - Xử lý ngay 2 điểm tinh chỉnh giao diện phát hiện trong phiên test trực tiếp (cân lại cỡ chữ `text-[13px]` để `Khách thuê & Hợp đồng` không cắt `...` trên Sidebar `256px`; thêm `flex-wrap` + `text-xl xl:text-2xl` cho thẻ giá thuê trong Inspector Panel).
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/ADHOC-UX-01.md`
+    - `frontend/src/components/rooms/RoomCrudDialogs.tsx`
+  - **Modified:**
+    - `frontend/src/components/layout/Sidebar.tsx`
+    - `frontend/src/components/layout/Header.tsx`
+    - `frontend/src/app/(admin)/room-grid/page.tsx`
+    - `frontend/src/app/(admin)/manage-rooms/page.tsx`
+    - `frontend/src/app/(admin)/buildings/page.tsx`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Frontend TypeScript (`tsc --noEmit`): **PASS (`0` errors)**.
+  - Frontend Production Build (`npm --prefix frontend run build` — Turbopack): **PASS (`25/25` static pages, `0` errors)**.
+  - Live Browser Test (`http://localhost:3000`, Desktop `1280×800` & Mobile `390×844` — 6/6 scenarios across Owner, Manager `BR-14`, Tenant): **PASS (`6/6` PASS, `0` Console errors, `0` HTTP 5xx, `0px` mobile horizontal overflow, `0` truncation/overflow after polish)**.
+  - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/ADHOC-UX-01.md`): xác nhận ngay sau bước ghi nhật ký.

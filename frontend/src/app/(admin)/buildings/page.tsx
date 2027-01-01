@@ -438,7 +438,7 @@ function BuildingsContent() {
                     {/* Thao tác */}
                     <div className="flex items-center gap-2 pt-2 border-t border-border">
                       <Link
-                        href={`/manage-rooms?buildingId=${building.id}`}
+                        href={`/room-grid?buildingId=${building.id}`}
                         className="flex-1"
                       >
                         <Button
@@ -446,7 +446,7 @@ function BuildingsContent() {
                           variant="outline"
                           className="w-full min-h-[42px] gap-1.5 text-xs"
                         >
-                          <span>Danh sách phòng ({building.activeRoomsCount})</span>
+                          <span>Xem phòng · {building.activeRoomsCount}</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Button>
                       </Link>

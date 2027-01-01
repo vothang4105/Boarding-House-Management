@@ -15,10 +15,9 @@ import {
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import {
   getInitials,
-  getNavigationItemsForRole,
   getRoleLabel,
+  SidebarNavList,
 } from "@/components/layout/Sidebar";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 
 interface HeaderProps {
@@ -30,11 +29,6 @@ export function Header({ title = "Hệ thống Quản lý Nhà trọ" }: HeaderP
   const { user, isAuthenticated, logout } = useAuth();
   const [isOnline, setIsOnline] = React.useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-
-  const navItems = React.useMemo(
-    () => getNavigationItemsForRole(user?.role),
-    [user?.role]
-  );
 
   React.useEffect(() => {
     setIsOnline(navigator.onLine);
@@ -154,37 +148,12 @@ export function Header({ title = "Hệ thống Quản lý Nhà trọ" }: HeaderP
           </div>
 
           <div className="flex-1 flex flex-col justify-between overflow-y-auto px-3 py-4">
-            <nav className="space-y-1">
-              <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-teal-200/60">
-                {user?.role === "TENANT" ? "Cổng Cư Dân" : "Menu Vận Hành"}
-              </div>
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname === item.href;
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-lg text-sm font-medium transition-all",
-                      isActive
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-teal-100/85 hover:bg-white/10 hover:text-white"
-                    )}
-                  >
-                    <Icon
-                      className={cn(
-                        "w-4 h-4 shrink-0",
-                        isActive ? "text-primary-foreground" : "text-teal-300/80"
-                      )}
-                    />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+            <SidebarNavList
+              role={user?.role}
+              pathname={pathname}
+              onNavigate={() => setMobileMenuOpen(false)}
+              mobile
+            />
 
             <div className="pt-4 border-t border-white/10 mt-4">
               <Link
