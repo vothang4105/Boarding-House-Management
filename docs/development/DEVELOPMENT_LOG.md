@@ -3226,3 +3226,34 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Scope Audit (`scripts/verify-scope.ps1 docs/planning/daily-plans/DAY-069.md`): xác nhận `[SCOPE AUDIT PASSED]` sau bước ghi nhật ký.
 - **Next Steps:**
   - Commit & push **Ngày 69** lên nhánh `release/phase7-packaging-handover` và chuyển sang **Ngày 70**: Bàn giao toàn bộ sản phẩm, tổng duyệt cuối Giai đoạn 7, merge `release/phase7-packaging-handover -> develop -> main` và gắn tag **`v1.0-release`**.
+
+
+---
+
+## [DAY-070] - 2027-01-28: Tổng duyệt 4 Trụ cột Cuối Giai đoạn 7 & Ban hành Hồ sơ Bàn giao Toàn bộ Sản phẩm (`v1.0-release`)
+- **Plan Reference:** `docs/planning/daily-plans/DAY-070.md`
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover`
+- **Summary:**
+  - Thực thi mới toàn bộ 4 trụ cột kiểm duyệt cuối Giai đoạn 7 (`AGENTS.md` Quy tắc #6) sau khi hoàn tất cả `ADHOC-UX-01` (Sidebar 4 cụm & `Phòng trọ` hợp nhất), `DAY-067` (Vá Swagger upload & OpenAPI/Postman `86/86`), `DAY-068` (Video Demo bản chốt `2m 28s`) và `DAY-069` (14 Slides 16:9 & 15 Q&A).
+  - Ban hành hồ sơ bàn giao chính thức **`docs/handover/FINAL_HANDOVER_PACKAGE_v1.0.md`** kiểm đếm trọn bộ **`16/16` Deliverables** theo `SRS.md` Mục 7, ghi nhận bằng chứng 4 trụ cột Ngày 70, hướng dẫn đồng bộ nhánh deploy Render/Vercel sang `main` và gắn link Video Demo bản chốt.
+  - Đồng bộ toàn diện tài liệu dự án lên mốc **`v1.0-release`**: nâng cấp `README.md` (badge `v1.0-release`, liên kết bộ Handover/Slide/Q&A/Video, tóm tắt Giai đoạn 7), chốt `[x]` toàn bộ `16/16` Deliverables & `8/8` AC trong `docs/requirements/SRS.md`, nâng `docs/requirements/RTM.md` lên `v2.0` (bổ sung Mục 15 Giai đoạn 7), và cập nhật `docs/PROJECT_STATE.md` sang mốc hoàn tất **70/70 ngày**.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-070.md`
+    - `docs/handover/FINAL_HANDOVER_PACKAGE_v1.0.md`
+  - **Modified:**
+    - `README.md`
+    - `docs/requirements/SRS.md`
+    - `docs/requirements/RTM.md`
+    - `docs/PROJECT_STATE.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Backend Build (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS (`Build succeeded. 0 Warning(s), 0 Error(s)`, `66.9s`)**.
+  - Backend Automated Tests (`dotnet test ... --no-build --verbosity minimal`): **PASS (`407/407 Passed, 0 Failed, 0 Skipped`, `43s`)**.
+  - Frontend Typecheck (`npx --prefix frontend tsc -p frontend/tsconfig.json --noEmit`): **PASS (`0` errors)**.
+  - Frontend Production Build (`npm --prefix frontend run build`): **PASS (`Next.js 16.4.6 Turbopack`, `Compiled successfully in 14.8s`, `25/25` static pages, `0` errors)**.
+  - Live Cloud Verification (`scripts/demo-rehearsal-prep.ps1` chống Render + Vercel): **PASS (`5/5` PASS — Health `Healthy 44.2s`, `/rooms` `HTTP 200`, `3` dãy/`64` phòng, Manager `BR-14` `1` dãy, Tenant `A102` hóa đơn `HD202612A102` VietQR)**.
+  - Relative Link Audit (`README.md` & `FINAL_HANDOVER_PACKAGE_v1.0.md`), Static Secret Scan & Scope Audit (`scripts/verify-scope.ps1`): xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps:**
+  - Chờ xác nhận từ người dùng để commit & push **Ngày 70**, merge `--no-ff` `release/phase7-packaging-handover -> develop -> main`, tạo & push annotated Git Tag **`v1.0-release`**, sau đó sẵn sàng bước vào giai đoạn **Dự phòng (Buffer Ngày 71–80)** nếu cần đánh bóng bổ sung trước bảo vệ.

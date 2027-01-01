@@ -5,13 +5,14 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.0-38B2AC?logo=tailwind-css)
-![Release](https://img.shields.io/badge/Release-v0.6--phase6-0F766E)
+![Release](https://img.shields.io/badge/Release-v1.0--release-0F766E)
 ![Tests](https://img.shields.io/badge/Tests-407%2F407_xUnit_%7C_104%2F104_UAT-success)
 
 > **Live Public Demo (Cloud Free Tier — 64 phòng / 3 dãy trọ):**
 > - **Web Application (Vercel):** https://boarding-house-management-xi.vercel.app
 > - **Backend API & Swagger UI (Render):** https://mbhms-api.onrender.com/swagger
 > - **Health Check Endpoint:** https://mbhms-api.onrender.com/api/health
+> - **Bộ Hồ sơ Bàn giao & Slide Bảo vệ (`v1.0-release`):** [FINAL_HANDOVER_PACKAGE_v1.0.md](./docs/handover/FINAL_HANDOVER_PACKAGE_v1.0.md) · [Bộ 14 Slide 16:9](./docs/handover/MBHMS_DEFENSE_SLIDES.html) · [Kịch bản & 15 Q&A](./docs/handover/DEFENSE_PRESENTATION_OUTLINE_AND_QA.md)
 > - **Tài khoản Demo (4 vai trò):** Xem nhanh ở [Mục 6.4](#64-nạp-dữ-liệu-mẫu-64-phòng--tài-khoản-demo) hoặc chi tiết tại [docs/database/DEMO_SEED_CREDENTIALS.md](./docs/database/DEMO_SEED_CREDENTIALS.md)
 >
 > *Lưu ý: Backend triển khai trên Render Free Tier có thể mất ~30–50 giây khởi động lại (cold start) ở lần truy cập đầu tiên sau khi nghỉ.*
@@ -182,7 +183,8 @@ Boarding-House-Management/
 │   │   └── providers/              # AuthProvider, QueryProvider
 │   ├── .env.example
 │   └── package.json
-├── docs/                           # Hồ sơ BA, Kiến trúc, Kiểm thử & Triển khai đầy đủ
+├── docs/                           # Hồ sơ BA, Kiến trúc, Kiểm thử & Bàn giao đầy đủ
+│   ├── handover/                   # FINAL_HANDOVER_PACKAGE_v1.0.md, 14 Slide 16:9, Q&A 15 câu, Storyboard Video Demo
 │   ├── screenshots/                # 8 ảnh chụp màn hình thực tế từ Live Cloud App
 │   ├── testing/                    # TEST_PLAN_AND_CASES.md (104 TC), UAT_SESSION_REPORT_DAY63.md, MVP_ACCEPTANCE_REPORT_PHASE6.md
 │   ├── deployment/                 # CLOUD_DEPLOYMENT_GUIDE.md (Supabase + Render + Vercel)
@@ -191,7 +193,7 @@ Boarding-House-Management/
 │   ├── design/                     # Low-fi Wireframes SVG & 13 Mockups Hi-Fi v2.0 (PNG 2x)
 │   ├── use-cases/                  # 10 đặc tả Use Cases cốt lõi (UC-01 -> UC-10)
 │   ├── requirements/               # RTM.md (100% truy vết), SRS.md & IMPLEMENTATION_NOTES.md
-│   ├── planning/                   # MASTER_PLAN.md (70 ngày + 10 ngày Buffer) & Daily Plans (DAY-001 -> DAY-067)
+│   ├── planning/                   # MASTER_PLAN.md (70 ngày + 10 ngày Buffer) & Daily Plans (DAY-001 -> DAY-070)
 │   ├── development/                # DEVELOPMENT_LOG.md (Nhật ký phát triển Append-Only)
 │   ├── MBHMS_SRS_v1.0.md           # Tài liệu Đặc tả Yêu cầu Phần mềm Baseline v1.0
 │   ├── 03_data_dictionary.md       # Từ điển dữ liệu 16 bảng
@@ -201,7 +203,8 @@ Boarding-House-Management/
 │   ├── verify-scope.ps1            # Kiểm toán ranh giới Target Files theo Daily Plan
 │   ├── backup-db.ps1               # Script sao lưu PostgreSQL cục bộ
 │   ├── smoke-test-cloud.ps1        # Smoke-test 6 bước hạ tầng Cloud
-│   └── uat-cloud-walkthrough.ps1   # Kiểm thử tự động 13 luồng UAT 4 vai trò trên Cloud Live
+│   ├── uat-cloud-walkthrough.ps1   # Kiểm thử tự động 13 luồng UAT 4 vai trò trên Cloud Live
+│   └── demo-rehearsal-prep.ps1     # Đánh thức Cloud & xác minh 5 bước tiền kỳ trước Demo/Bảo vệ
 ├── mbhms.openapi.json              # Đặc tả OpenAPI 3.0.4 xuất từ Swashbuckle (15 Controllers / 86 Endpoints)
 ├── MBHMS.postman_collection.json   # Bộ Postman Collection v2.1 (10 thư mục / 86 Endpoints + Test Scripts)
 ├── MBHMS.local.postman_environment.json  # Postman Environment cục bộ (http://localhost:5143)
@@ -219,13 +222,14 @@ Boarding-House-Management/
 
 | Nhóm Tài liệu | Đường dẫn Chính thức | Trạng thái |
 | :--- | :--- | :---: |
+| **Hồ sơ Bàn giao, Slide Bảo vệ & Video Demo** | [FINAL_HANDOVER_PACKAGE_v1.0.md](./docs/handover/FINAL_HANDOVER_PACKAGE_v1.0.md) · [14 Slides 16:9](./docs/handover/MBHMS_DEFENSE_SLIDES.html) · [15 Q&A](./docs/handover/DEFENSE_PRESENTATION_OUTLINE_AND_QA.md) · [Video Script](./docs/handover/VIDEO_DEMO_SCRIPT_AND_STORYBOARD.md) | **`v1.0-release`** |
 | **Tài liệu API (OpenAPI 3.0 & Postman `86` Endpoints)** | [mbhms.openapi.json](./mbhms.openapi.json) · [MBHMS.postman_collection.json](./MBHMS.postman_collection.json) · [Local Env](./MBHMS.local.postman_environment.json) · [Cloud Env](./MBHMS.cloud.postman_environment.json) | `86/86 Verified` |
 | **Biên bản Nghiệm thu MVP & Test Plan (`104` TC)** | [MVP_ACCEPTANCE_REPORT_PHASE6.md](./docs/testing/MVP_ACCEPTANCE_REPORT_PHASE6.md) · [TEST_PLAN_AND_CASES.md](./docs/testing/TEST_PLAN_AND_CASES.md) · [UAT Day 63](./docs/testing/UAT_SESSION_REPORT_DAY63.md) | `v0.6-phase6` |
 | **Hướng dẫn Deploy Cloud & Tài khoản Demo** | [CLOUD_DEPLOYMENT_GUIDE.md](./docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md) · [DEMO_SEED_CREDENTIALS.md](./docs/database/DEMO_SEED_CREDENTIALS.md) · [render.yaml](./render.yaml) | `Live Verified` |
 | **Đặc tả Yêu cầu (SRS v1.0) & Ma trận RTM** | [MBHMS_SRS_v1.0.md](./docs/MBHMS_SRS_v1.0.md) · [RTM.md](./docs/requirements/RTM.md) · [IMPLEMENTATION_NOTES.md](./docs/requirements/IMPLEMENTATION_NOTES.md) | `100% Sync` |
 | **CSDL 16 Bảng, ERD & API Contract** | [03_data_dictionary.md](./docs/03_data_dictionary.md) · [erd.svg](./docs/diagrams/erd.svg) · [04_api_contract.md](./docs/04_api_contract.md) · [CR-01 SePay](./docs/CR-01_Change_Payment_Gateway_To_SePay.md) | `Baseline v1.0` |
 | **Use Cases, BPMN 2.0, Sequence & Design System** | [UC 01–05](./docs/use-cases/01_rooms_and_contracts.md) · [UC 06–10](./docs/use-cases/02_billing_tickets_auth.md) · [Design Mockups](./docs/design/README.md) · [DESIGN.md](./DESIGN.md) | `Approved` |
-| **Trạng thái & Nhật ký Phát triển** | [PROJECT_STATE.md](./docs/PROJECT_STATE.md) · [MASTER_PLAN.md](./docs/planning/MASTER_PLAN.md) · [DEVELOPMENT_LOG.md](./docs/development/DEVELOPMENT_LOG.md) | `Phase 7 Active` |
+| **Trạng thái & Nhật ký Phát triển** | [PROJECT_STATE.md](./docs/PROJECT_STATE.md) · [MASTER_PLAN.md](./docs/planning/MASTER_PLAN.md) · [DEVELOPMENT_LOG.md](./docs/development/DEVELOPMENT_LOG.md) | **`70/70 Completed`** |
 
 ---
 
@@ -356,7 +360,10 @@ powershell -ExecutionPolicy Bypass -File scripts/uat-cloud-walkthrough.ps1 `
 
 # 5. Kiểm toán phạm vi tệp Daily Plan
 powershell -ExecutionPolicy Bypass -File scripts/verify-scope.ps1 `
-  -PlanFile docs/planning/daily-plans/DAY-067.md
+  docs/planning/daily-plans/DAY-070.md
+
+# 6. Đánh thức Cloud & xác minh 5 bước sẵn sàng trước khi Demo/Bảo vệ
+powershell -ExecutionPolicy Bypass -File scripts/demo-rehearsal-prep.ps1
 ```
 
 ### 7.3. Tài liệu API Swagger & Hướng dẫn Import Postman (`86/86` Endpoints)
@@ -391,11 +398,11 @@ powershell -ExecutionPolicy Bypass -File scripts/verify-scope.ps1 `
 | **Giai đoạn 4** | Ngày 36 – 45 | `v0.4-phase4` | Sprint 2: Điện Offline-First `Dexie.js`, Hóa đơn tự động ngày 28, SePay VietQR/Webhook, PDF A4 (`262` tests) | ✅ Hoàn tất |
 | **Giai đoạn 5** | Ngày 46 – 55 | `v0.5-phase5` | Sprint 3: Tickets, Thông báo In-app/Email/Broadcast, Dashboard, Recharts/Excel, Backup 30d, Feature Freeze (`370` tests) | ✅ Hoàn tất |
 | **Giai đoạn 6** | Ngày 56 – 65 | `v0.6-phase6` | Test Plan `104` TC, E2E, Security `BR-14`, Scale 64 phòng, Cloud Deploy Live & Nghiệm thu UAT (`407` tests, `8/8` AC) | ✅ Hoàn tất |
-| **Giai đoạn 7** | Ngày 66 – 70 | `v1.0-release` | Đóng gói README chuẩn GitHub, Swagger/Postman Collection, Video Demo, Slide & Bàn giao sản phẩm | 🔄 Đang thực hiện (Ngày 67/70) |
+| **Giai đoạn 7** | Ngày 66 – 70 | `v1.0-release` | Đóng gói README chuẩn GitHub, UX Sidebar 4 nhóm, OpenAPI/Postman `86/86`, Video Demo `2m 28s`, 14 Slides 16:9 & Hồ sơ Bàn giao | ✅ Hoàn tất |
 | **Dự phòng (Buffer)** | Ngày 71 – 80 | *Final Defense* | Regression Testing, Audit UI/UX chuyên sâu bằng `impeccable` & Tổng duyệt kịch bản bảo vệ | ⏳ Kế hoạch |
 
 <details>
-<summary><b>Xem chi tiết lịch sử hoàn thành từng Giai đoạn (Giai đoạn 1 → Giai đoạn 6)</b></summary>
+<summary><b>Xem chi tiết lịch sử hoàn thành từng Giai đoạn (Giai đoạn 1 → Giai đoạn 7)</b></summary>
 
 ### Giai đoạn 1 (`v0.1.0-foundation` — Ngày 1–10)
 - **DAY-001 → DAY-005:** Phân tích SRS/MoSCoW, khởi tạo Git Flow & Conventional Commits, khung `RTM.md`, môi trường `.NET 10` / `Node.js` / `PostgreSQL 16`, chốt hạ tầng Supabase + SePay (`CR-01`) + Resend.
@@ -418,8 +425,13 @@ powershell -ExecutionPolicy Bypass -File scripts/verify-scope.ps1 `
 - **DAY-056 → DAY-060:** Test Plan `104` TC, `FullSystemEndToEndTests.cs`, `CrossBuildingSecurityAndOfflineAuditTests.cs`, `ScalePerformanceBenchmarkTests.cs` (64 phòng / 768 HĐ `< 3s` / `< 30s`), Brotli/Gzip & Zero-Bug Gate (`DEF-001..003`).
 - **DAY-061 → DAY-065:** Seed 64 phòng / 3 dãy Idempotent, triển khai Cloud Live trên Render + Vercel + Supabase, vá nóng Mobile/Cloud (`DEF-004..008`), UAT 4 vai trò (`13/13` Live Cloud PASS + `UAT-01..06`), ban hành `MVP_ACCEPTANCE_REPORT_PHASE6.md` xác nhận **`8/8` AC PASS**, **`104/104` TC PASS**, **`407/407` xUnit PASS**.
 
+### Giai đoạn 7 — Đóng gói & Bàn giao Sản phẩm (`v1.0-release` — Ngày 66–70)
+- **DAY-066 & `ADHOC-UX-01`:** Chụp 8 ảnh thực tế từ Cloud Live (`docs/screenshots/`), nâng cấp `README.md` chuẩn GitHub Portfolio; sắp xếp lại thanh điều hướng 4 cụm (`TỔNG QUAN · QUẢN LÝ · VẬN HÀNH · HỆ THỐNG`) & hợp nhất màn hình `Phòng trọ` (`[Sơ đồ | Danh sách]`, `6/6` Live Browser Test PASS).
+- **DAY-067 → DAY-069:** Khắc phục lỗi Swashbuckle upload `[FromForm]` trên 5 Controllers, xuất `mbhms.openapi.json` (`3.0.4`, `86` ops) khớp 1–1 với `MBHMS.postman_collection.json` + 2 Environments; xây dựng bộ kịch bản, script `demo-rehearsal-prep.ps1` & Video Demo bản chốt (`2m 28s` Full HD 1080p); thiết kế bộ **14 Slide thuyết trình 16:9** (`MBHMS_DEFENSE_SLIDES.html`) & **Ngân hàng 15 câu hỏi phản biện** (`DEFENSE_PRESENTATION_OUTLINE_AND_QA.md`).
+- **DAY-070 (`v1.0-release`):** Tổng duyệt mới 4 trụ cột (`dotnet build` `0/0`, **`407/407` xUnit PASS**, `tsc` `0` lỗi, `next build` `25/25`, Live Cloud `5/5` PASS, `0` secret leaks), ban hành `FINAL_HANDOVER_PACKAGE_v1.0.md` xác nhận **`16/16` Deliverables** & **`8/8` AC**, đồng bộ `SRS.md`, `RTM.md v2.0`, `PROJECT_STATE.md` & `DEVELOPMENT_LOG.md`.
+
 </details>
 
 ---
 
-*Dự án được xây dựng theo quy trình **Daily Plan-Driven Development** (xem [AGENTS.md](./AGENTS.md)) — Tài liệu kiểm chứng cập nhật tại Ngày 66 (`release/phase7-packaging-handover`).*
+*Dự án được xây dựng theo quy trình **Daily Plan-Driven Development** (xem [AGENTS.md](./AGENTS.md)) — Phát hành bàn giao chính thức **`v1.0-release`** (Ngày 70/70).*
