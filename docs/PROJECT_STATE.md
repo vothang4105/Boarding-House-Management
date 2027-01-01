@@ -1,9 +1,9 @@
 # MBHMS — Hồ Sơ Trạng Thái Dự Án (PROJECT_STATE.md)
 
 > **Dự án:** Mini Boarding House Management System (MBHMS) — Quy mô 3 dãy / 64 phòng (Làng Đại học Thủ Đức, TP.HCM)  
-> **Trạng thái hiện tại:** 🔄 **ĐANG TRIỂN KHAI GIAI ĐOẠN 7 — ĐÓNG GÓI & BÀN GIAO SẢN PHẨM (Hoàn tất Ngày 67/70 — `README.md` + 8 Ảnh Cloud + OpenAPI `mbhms.openapi.json` & Postman Collection `86/86` Endpoints + `ADHOC-UX-01` Sidebar 4 cụm & Phòng trọ hợp nhất | `407/407` xUnit PASS)**  
+> **Trạng thái hiện tại:** 🔄 **ĐANG TRIỂN KHAI GIAI ĐOẠN 7 — ĐÓNG GÓI & BÀN GIAO SẢN PHẨM (Hoàn tất Ngày 68/70 — `README.md` + 8 Ảnh Cloud + OpenAPI/Postman `86/86` + Kịch bản & Bộ công cụ quay Video Demo `<= 5` phút | `407/407` xUnit PASS)**  
 > **Public Demo URLs:** Frontend `https://boarding-house-management-xi.vercel.app` · Backend `https://mbhms-api.onrender.com`  
-> **Cập nhật lần cuối:** 2027-01-25 (Hoàn tất Ngày 67 — OpenAPI 3.0.4 & Postman Collection v2.1 trên nhánh `release/phase7-packaging-handover`)
+> **Cập nhật lần cuối:** 2027-01-26 (Hoàn tất Ngày 68 — Kịch bản Storyboard, Checklist & Script Tiền kỳ Video Demo trên nhánh `release/phase7-packaging-handover`)
 
 ---
 
@@ -54,5 +54,6 @@
 Sản phẩm **MBHMS v1.0** đã hoàn tất **Nghiệm thu MVP Giai đoạn 6 (`v0.6-phase6`)** (đã merge vào `main` và gắn tag `v0.6-phase6`) và đang tiến hành **Giai đoạn 7 (Ngày 66 – Ngày 70)** trên nhánh `release/phase7-packaging-handover`:
 1. **Ngày 66 & `ADHOC-UX-01`:** ✅ Hoàn thiện `README.md` chuẩn GitHub Portfolio kèm 8 ảnh chụp thực tế (`docs/screenshots/`) + tinh chỉnh Sidebar 4 cụm & hợp nhất màn hình `Phòng trọ` (`6/6` Live Browser Test PASS).
 2. **Ngày 67:** ✅ Sửa lỗi Swashbuckle HTTP 500 trên 5 Controller upload (`[FromForm]` wrapper, `0/0` build, `407/407` xUnit PASS), xuất `mbhms.openapi.json` (`3.0.4`, `71` paths / `86` ops / `179` schemas) & tạo bộ `MBHMS.postman_collection.json` (`10` thư mục / `86/86` khớp 1–1) + 2 Environments (Local & Cloud).
-3. **Ngày 68–69:** ⏳ Quay dựng **Video Demo $\le 5$ phút** và thiết kế **Slide thuyết trình bảo vệ** theo Deliverables.
-4. **Ngày 70:** ⏳ Bàn giao toàn bộ sản phẩm (GitHub, Cloud Demo, Video, Slide, Tài liệu — tag **`v1.0-release`**), sau đó bước vào Buffer Ngày 71–80.
+3. **Ngày 68:** ✅ Biên soạn kịch bản Storyboard `04:45` (`<= 5` phút, 6 phân cảnh vàng kèm lời bình Voiceover), Checklist tiền kỳ/hậu kỳ OBS/CapCut và script 1-click `scripts/demo-rehearsal-prep.ps1` (`5/5` PASS trực tiếp trên Render + Vercel, xác minh sẵn sàng `HD202612A102` SePay VietQR).
+4. **Ngày 69:** ⏳ Thiết kế **Slide thuyết trình bảo vệ dự án** theo Deliverables.
+5. **Ngày 70:** ⏳ Bàn giao toàn bộ sản phẩm (GitHub, Cloud Demo, Video, Slide, Tài liệu — tag **`v1.0-release`**), sau đó bước vào Buffer Ngày 71–80.

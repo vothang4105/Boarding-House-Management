@@ -3170,3 +3170,31 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `README.md` Relative Link Check & `scripts/verify-scope.ps1`: xác nhận ngay sau bước ghi nhật ký.
 - **Next Steps:**
   - Commit **Ngày 67** lên nhánh `release/phase7-packaging-handover` và chuyển sang **Ngày 68**: Lập kịch bản & hướng dẫn quay dựng **Video Demo ngắn gọn (<= 5 phút)** trình bày các tính năng nổi bật.
+
+
+---
+
+## [DAY-068] - 2027-01-26: Xây dựng Kịch bản Storyboard (`04:45`), Checklist Tiền kỳ & Script Chuẩn bị Quay Video Demo (`<= 5` Phút)
+- **Plan Reference:** `docs/planning/daily-plans/DAY-068.md`
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover`
+- **Summary:**
+  - Biên soạn kịch bản chi tiết từng giây **`docs/handover/VIDEO_DEMO_SCRIPT_AND_STORYBOARD.md`** khóa tổng thời lượng **`04:45` (`<= 05:00`)** với **6 phân cảnh vàng** (Guest `/rooms`, Owner Dashboard + Sidebar 4 cụm + `Phòng trọ` hợp nhất, Manager `BR-14` + Điện Offline-First `Dexie.js`, Hóa đơn PDF trực tiếp + Mobile `390×844` SePay VietQR, Ticket sự cố + Báo cáo Recharts/Excel `.xlsx`, Kiến trúc Cloud + `407/407` Tests & `86/86` API) kèm lời thoại Voiceover tiếng Việt & phương án dự phòng.
+  - Biên soạn **`docs/handover/DEMO_RECORDING_CHECKLIST.md`** hướng dẫn chuẩn kỹ thuật quay/dựng OBS Studio/Loom/CapCut (`1920×1080`, âm thanh RNNoise, bố trí 3 cửa sổ vai trò, quy cách xuất bản link YouTube Unlisted / Google Drive).
+  - Xây dựng và chạy kiểm chứng thực tế **`scripts/demo-rehearsal-prep.ps1`** (đánh thức Render API, kiểm tra Vercel `200 OK`, xác minh `3` dãy / `64` phòng, Manager `BR-14`, hóa đơn `HD202612A102` sẵn sàng mã SePay VietQR và in Cheat-Sheet 6 cảnh quay trên terminal).
+  - Đồng bộ `docs/PROJECT_STATE.md` sang mốc Ngày 68/70.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-068.md`
+    - `docs/handover/VIDEO_DEMO_SCRIPT_AND_STORYBOARD.md`
+    - `docs/handover/DEMO_RECORDING_CHECKLIST.md`
+    - `scripts/demo-rehearsal-prep.ps1`
+  - **Modified:**
+    - `docs/PROJECT_STATE.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Live Cloud Demo Rehearsal Prep (`scripts/demo-rehearsal-prep.ps1` chống lại Render + Vercel): **PASS (`5/5` PASS — Health `24.7s`, Frontend `HTTP 200`, `3` dãy / `64` phòng, Manager `BR-14` `1` dãy, `HD202612A102` sẵn sàng mã SePay VietQR)**.
+  - Static Secret Scan (`4` tệp mới): **PASS (`Secret leak hits: 0`)**.
+  - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-068.md`): xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps:**
+  - Commit **Ngày 68** lên nhánh `release/phase7-packaging-handover` và chuyển sang **Ngày 69**: Thiết kế bộ **Slide thuyết trình bảo vệ dự án** theo Deliverables (HTML/RevealJS/PDF-ready deck sắc nét theo hệ màu Trust Teal).
