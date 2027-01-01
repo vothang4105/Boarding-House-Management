@@ -77,15 +77,10 @@ public class ElectricityReadingsController : BaseApiController
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpsertReadingWithPhoto(
-        [FromForm] Guid roomId,
-        [FromForm] string billingMonth,
-        [FromForm] int newIndex,
-        [FromForm] int? oldIndexOverride,
-        [FromForm] Guid? clientSyncId,
-        [FromForm] DateTimeOffset? recordedAt,
-        [FromForm] IFormFile? meterPhoto,
+        [FromForm] UpsertElectricityReadingWithPhotoFormRequest request,
         CancellationToken cancellationToken = default)
     {
+        var meterPhoto = request.MeterPhoto;
         await using var stream = meterPhoto?.OpenReadStream();
         MeterPhotoUploadItem? uploadItem = meterPhoto is not null && stream is not null && meterPhoto.Length > 0
             ? new MeterPhotoUploadItem
@@ -100,12 +95,12 @@ public class ElectricityReadingsController : BaseApiController
         var saved = await _electricityReadingService.UpsertReadingAsync(
             new UpsertElectricityReadingRequestDto
             {
-                RoomId = roomId,
-                BillingMonth = billingMonth,
-                NewIndex = newIndex,
-                OldIndexOverride = oldIndexOverride,
-                ClientSyncId = clientSyncId,
-                RecordedAt = recordedAt
+                RoomId = request.RoomId,
+                BillingMonth = request.BillingMonth,
+                NewIndex = request.NewIndex,
+                OldIndexOverride = request.OldIndexOverride,
+                ClientSyncId = request.ClientSyncId,
+                RecordedAt = request.RecordedAt
             },
             uploadItem,
             cancellationToken);
@@ -188,4 +183,15 @@ public class ElectricityReadingsController : BaseApiController
             preview,
             "Tính dự toán chi phí dịch vụ thành công."));
     }
+}
+
+public sealed class UpsertElectricityReadingWithPhotoFormRequest
+{
+    public Guid RoomId { get; set; }
+    public string BillingMonth { get; set; } = string.Empty;
+    public int NewIndex { get; set; }
+    public int? OldIndexOverride { get; set; }
+    public Guid? ClientSyncId { get; set; }
+    public DateTimeOffset? RecordedAt { get; set; }
+    public IFormFile? MeterPhoto { get; set; }
 }

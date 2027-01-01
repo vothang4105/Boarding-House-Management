@@ -4,8 +4,8 @@
 > **Dự án:** Mini Boarding House Management System (MBHMS)  
 > **Tài liệu nguồn:** `docs/MBHMS_SRS_v1.0.md` (Official Baseline), `docs/03_data_dictionary.md`, `docs/planning/MASTER_PLAN.md`  
 > **Người lập:** Solo Developer / BA  
-> **Phiên bản:** 1.5 (Chốt Giai đoạn 5 — Sprint 3 `v0.5-phase5`: 48/48 FRs 100% MVP Complete)  
-> **Ngày cập nhật:** 13/01/2027  
+> **Phiên bản:** 2.0 (Chốt Giai đoạn 7 — Bàn giao Sản phẩm `v1.0-release`: `48/48` FRs · `407/407` xUnit · `16/16` Deliverables · `8/8` AC PASS)  
+> **Ngày cập nhật:** 28/01/2027  
 
 ---
 
@@ -393,3 +393,16 @@ Tài liệu này đóng vai trò là chiếc cầu nối kỹ thuật hai chiề
   - **[Ngày 63] Phiên UAT Giả lập Vai Chị Lan trên Cloud Public URL (`4` Vai trò `Guest`/`Owner`/`Manager`/`Tenant` & Desktop/Mobile):** Xây dựng và thực thi `scripts/uat-cloud-walkthrough.ps1` đạt **`13/13` PASS** trực tiếp trên Cloud thật (Dashboard `64` phòng `539ms < 3s`, `BR-14` & `OwnerOnly` chặn `7/7` API `403`, Tenant IDOR `403`, SePay VietQR `VCB 1037854755`, PDF `%PDF-` & 3 tệp Excel `.xlsx` hợp lệ); hoàn tất duyệt trực quan 5 chặng trên trình duyệt thật (Desktop `1280×800` & Mobile `390×844` — `0` Console errors, `0` HTTP 5xx, `0px` tràn ngang); ban hành **`docs/testing/UAT_SESSION_REPORT_DAY63.md`**, cập nhật `TEST_PLAN_AND_CASES.md` (`v1.7`, `103/104` TC PASS, `0` Blocker/Critical) và tổng hợp `6` mục tinh chỉnh nhỏ (`UAT-01`..`UAT-06`) chuyển sang Ngày 64.
   - **[Ngày 64] Tinh chỉnh Giao diện, Văn bản & Khắc phục Triệt để 6 Ghi nhận UAT (`UAT-01`..`UAT-06`):** Khắc phục triệt để race condition khi đăng xuất giữa `AuthProvider.tsx` (`isLoggingOut` + `sessionStorage`) và `RoleGuard.tsx` bảo toàn `?reason=logged_out` & xóa sạch email/mật khẩu trên `login/page.tsx` (`UAT-01`); tối ưu KPI/badge/bảng `/my-invoices` chống cắt số & tràn cột ở `1280px` (`UAT-02`); đồng bộ trạng thái `/` & `/rooms` kèm thanh lọc loại phòng/giá (`UAT-03`); thay bộ chọn tháng `/dashboard` sang dropdown tiếng Việt `Tháng MM/YYYY` và cân đối chiều cao `Sidebar.tsx` gọn trong `800px` (`UAT-04`); căn thẳng hàng nút `+6 tháng`/`+12 tháng` Dialog Gia hạn `/contracts` (`UAT-05`); chống gãy dòng nhãn `InvoiceQrPaymentModal.tsx` & badge mobile `/portal` (`UAT-06`); xác minh `tsc --noEmit` (`0` lỗi), `next build` (`25/25` trang tĩnh, `0` Errors), `0` `dark:*`, chốt **`104/104` TC (`100%`) PASS** và **`0` Open Defects**.
   - **[Ngày 65] Hoàn tất Biên bản Nghiệm thu Sản phẩm MVP & Tổng duyệt Kết thúc Giai đoạn 6 (`v0.6-phase6`):** Thực hiện tổng duyệt 4 trụ cột cuối Giai đoạn 6 (`dotnet build` `0/0`, **`407/407` xUnit Tests PASS**, `tsc` `0` errors & `next build` `25/25` static pages, `uat-cloud-walkthrough.ps1` **`13/13` Live Cloud UAT PASS**, Static Secret Scan `0` hits); ban hành **`docs/testing/MVP_ACCEPTANCE_REPORT_PHASE6.md`** đóng dấu xác nhận **`8/8` `AC-01`–`AC-08` PASS** & **`104/104` TC PASS** (`0` Blocker/Critical); đồng bộ `TEST_PLAN_AND_CASES.md v2.0`, `PROJECT_STATE.md`, `README.md`, `DEVELOPMENT_LOG.md` sang mốc **`v0.6-phase6`** — sẵn sàng hợp nhất nhánh `main` và bước sang Giai đoạn 7 (Ngày 66–70).
+
+
+---
+
+## 15. Tiến Độ Giai Đoạn 7 — Đóng gói & Bàn giao Sản phẩm (Ngày 66 – Ngày 70 | Tag: `v1.0-release`)
+
+- **Trạng thái hiện tại:** ✅ **HOÀN TẤT BÀN GIAO TOÀN BỘ SẢN PHẨM (`PHASE 7 CLOSED — 16/16 Deliverables SRS Mục 7 · 8/8 AC Mục 9 · 407/407 xUnit PASS | Tag: v1.0-release`)**
+- **Hạng mục đã hoàn thành:**
+  - **[Ngày 66 & `ADHOC-UX-01`]:** Chụp 8 ảnh giao diện thực tế từ Cloud Live (`docs/screenshots/01..08.png`), nâng cấp `README.md` chuẩn GitHub Portfolio (`34/34` links PASS); tổ chức lại thanh điều hướng quản trị 4 cụm (`TỔNG QUAN · QUẢN LÝ · VẬN HÀNH · HỆ THỐNG`) & hợp nhất màn hình `Phòng trọ` (`[Sơ đồ | Danh sách]`, `6/6` Live Browser Test PASS, giữ nguyên 100% UX Khách thuê).
+  - **[Ngày 67]:** Khắc phục lỗi Swashbuckle HTTP 500 trên 5 Upload Controllers (`[FromForm]` wrapper), xuất đặc tả OpenAPI `3.0.4` (`mbhms.openapi.json`: `71` paths / `86` ops / `179` schemas) khớp 1–1 với `MBHMS.postman_collection.json` (`10` thư mục / `86/86`) cùng 2 Environments Local & Cloud.
+  - **[Ngày 68]:** Biên soạn `VIDEO_DEMO_SCRIPT_AND_STORYBOARD.md`, `DEMO_RECORDING_CHECKLIST.md`, script 1-click `scripts/demo-rehearsal-prep.ps1` (`5/5` Cloud PASS) và hoàn thiện Video Demo bản chốt (`2m 28s` Full HD 1080p + phụ đề `.srt`, lưu ngoài Git).
+  - **[Ngày 69]:** Thiết kế bộ **14 Slide thuyết trình bảo vệ dự án 16:9** (`docs/handover/MBHMS_DEFENSE_SLIDES.html`, chuẩn Swiss Trust Teal `#0F766E`, phím điều hướng, Ghi chú `N`, xuất PDF `Ctrl+P`, kiểm định trình duyệt `0` lỗi ảnh/Console) và `DEFENSE_PRESENTATION_OUTLINE_AND_QA.md` (kịch bản `11:30` + 15 câu hỏi phản biện Hội đồng).
+  - **[Ngày 70 — `v1.0-release`]:** Tổng duyệt mới 4 trụ cột cuối Giai đoạn 7 (`dotnet build` `0/0`, **`407/407` xUnit PASS**, `tsc` `0` lỗi, `next build` `25/25` trang tĩnh, Live Cloud `5/5` PASS, `0` secret leaks, `0` broken links), ban hành **`docs/handover/FINAL_HANDOVER_PACKAGE_v1.0.md`** xác nhận **`16/16` Deliverables** & **`8/8` AC**, đồng bộ toàn diện `README.md`, `SRS.md`, `RTM.md v2.0`, `PROJECT_STATE.md` & `DEVELOPMENT_LOG.md` — sẵn sàng phát hành **`v1.0-release`** lên `main` và bước vào Buffer Ngày 71–80.

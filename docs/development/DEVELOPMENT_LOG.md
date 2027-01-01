@@ -3067,3 +3067,193 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - `scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-065.md`: xác nhận ngay sau bước ghi nhật ký.
 - **Next Steps / Carry-over:**
   - Sẵn sàng commit **Ngày 65**, merge `test/phase6-integration-uat -> develop -> main`, gắn tag **`v0.6-phase6`** và push lên `origin/main` theo `AGENTS.md` Quy tắc #6, sau đó bước sang **Giai đoạn 7 (Ngày 66–70: Đóng gói, README có hình minh họa, Swagger/Postman Collection, Video Demo, Slide & Bàn giao `v1.0-release`)**.
+
+
+---
+
+## [DAY-066] - 2027-01-24: Hoàn thiện `README.md` Chuẩn GitHub Portfolio & Bộ 8 Ảnh Chụp Thực tế Sản phẩm (Khởi động Giai đoạn 7)
+- **Plan Reference:** `docs/planning/daily-plans/DAY-066.md`
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover` (tách từ `develop` sau mốc release `v0.6-phase6`)
+- **Summary:**
+  - Chụp trực tiếp bộ **8 ảnh màn hình thực tế chất lượng cao (`docs/screenshots/01..08`)** từ ứng dụng đang vận hành trên Cloud (`https://boarding-house-management-xi.vercel.app` kết nối `https://mbhms-api.onrender.com` + Supabase 64 phòng / 3 dãy), bao gồm 7 màn hình Desktop (`1280×800`) và 1 màn hình Mobile-First (`390×844` — `07_tenant_portal_mobile.png`), đã kiểm tra trực quan từng tệp PNG sạch lỗi layout.
+  - Tái cấu trúc hoàn chỉnh **`README.md`** theo tiêu chuẩn GitHub Portfolio (skill `documentation`): bổ sung Badges cập nhật (`v0.6-phase6`, `407/407 xUnit | 104/104 UAT`), hộp Live Public Demo, Mục lục (TOC), Gallery 8 ảnh chụp thực tế 2 cột, **Sơ đồ Kiến trúc Hệ thống 3 tầng (Mermaid)**, sửa sạch các thông số cũ (`370` -> `407` tests, `BCrypt cost >= 11`, danh sách đầy đủ `scripts/*.ps1` & `.github/workflows/*.yml`), chuẩn hóa hướng dẫn cài đặt Local (`.env.example`, Docker Compose, chạy thủ công, nạp Seed 64 phòng `-- --seed-demo` / `Seed__EnableDemoData=true`, bảng 4 tài khoản demo), lệnh kiểm thử tự động, bảng Troubleshooting và thu gọn lịch sử Giai đoạn 1–6 vào khối `<details>`.
+  - Đồng bộ `docs/PROJECT_STATE.md` sang tiến độ Giai đoạn 7 (Ngày 66/70).
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-066.md`
+    - `docs/screenshots/01_guest_public_rooms.png`
+    - `docs/screenshots/02_login_screen.png`
+    - `docs/screenshots/03_owner_dashboard.png`
+    - `docs/screenshots/04_room_grid.png`
+    - `docs/screenshots/05_electricity_offline.png`
+    - `docs/screenshots/06_invoices_sepay_vietqr.png`
+    - `docs/screenshots/07_tenant_portal_mobile.png`
+    - `docs/screenshots/08_reports_analytics.png`
+  - **Modified:**
+    - `README.md`
+    - `docs/PROJECT_STATE.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Visual Screenshot Inspection (`8/8` PNGs): **PASS** (`70.9 KB` – `220.2 KB`, đầy đủ dữ liệu 64 phòng / 3 dãy, VietQR hiển thị thật, Mobile `390×844` không tràn ngang).
+  - Automated README Relative Link Check: **PASS (`34/34` local links valid, `0` broken links)**.
+  - Static Secret Leak Scan (`README.md`, `DAY-066.md`): **PASS (`Secret leak hits: 0`)**.
+  - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-066.md`): xác nhận ngay sau bước ghi log.
+- **Next Steps:**
+  - Commit **Ngày 66** trên nhánh `release/phase7-packaging-handover` và chuyển sang **Ngày 67**: Xuất tài liệu OpenAPI Swagger JSON và tạo bộ **Postman Collection** đầy đủ vào thư mục gốc dự án.
+
+
+---
+
+## [ADHOC-UX-01] - 2027-01-24: Tái cấu trúc Thanh điều hướng 4 cụm (`Sidebar` + `Mobile Drawer`) & Gộp màn hình `Phòng trọ` (`Sơ đồ` + `Danh sách`)
+- **Plan Reference:** `docs/planning/daily-plans/ADHOC-UX-01.md` *(Kế hoạch ngoài luồng đã được Tech Lead/User phê duyệt sau khi commit Ngày 66 `49bcefe`)*
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover`
+- **Summary:**
+  - Tái cấu trúc thanh điều hướng Quản trị trong `Sidebar.tsx` và Mobile Drawer `Header.tsx` dùng chung 1 component `SidebarNavList`: rút 11 mục phẳng thành **4 cụm ngữ cảnh (`TỔNG QUAN` · `QUẢN LÝ` · `VẬN HÀNH` · `HỆ THỐNG`)** kèm 2 nhóm Accordion mượt (`Nhà & Phòng` gồm `Phòng trọ`, `Dãy trọ`; `Khách thuê & Hợp đồng` gồm `Hợp đồng`, `Khách thuê`) tự mở theo trang đang đứng và giữ dấu sáng nhẹ khi gập; **giữ nguyên 100% UI hiện tại** cho Khách thuê (`TENANT`) và Khách vãng lai (`GUEST`).
+  - Tách các hộp thoại CRUD phòng sang `frontend/src/components/rooms/RoomCrudDialogs.tsx` và nâng cấp `frontend/src/app/(admin)/room-grid/page.tsx` thành màn hình thống nhất **`Phòng trọ`** có nút chuyển góc nhìn **`[ Sơ đồ | Danh sách ]`**, hỗ trợ `?view=grid|list` & `?buildingId=<id>`, thao tác Thêm (tự sinh mã) / Sửa (định dạng VNĐ dấu `.`) / Đổi trạng thái / Xóa / Upload & xem 5 ảnh ngay tại chỗ.
+  - Chuyển `frontend/src/app/(admin)/manage-rooms/page.tsx` thành redirect mượt về `/room-grid?view=list` (giữ `buildingId`) để bảo toàn tương thích ngược và cập nhật link từ `frontend/src/app/(admin)/buildings/page.tsx`.
+  - Xử lý ngay 2 điểm tinh chỉnh giao diện phát hiện trong phiên test trực tiếp (cân lại cỡ chữ `text-[13px]` để `Khách thuê & Hợp đồng` không cắt `...` trên Sidebar `256px`; thêm `flex-wrap` + `text-xl xl:text-2xl` cho thẻ giá thuê trong Inspector Panel).
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/ADHOC-UX-01.md`
+    - `frontend/src/components/rooms/RoomCrudDialogs.tsx`
+  - **Modified:**
+    - `frontend/src/components/layout/Sidebar.tsx`
+    - `frontend/src/components/layout/Header.tsx`
+    - `frontend/src/app/(admin)/room-grid/page.tsx`
+    - `frontend/src/app/(admin)/manage-rooms/page.tsx`
+    - `frontend/src/app/(admin)/buildings/page.tsx`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Frontend TypeScript (`tsc --noEmit`): **PASS (`0` errors)**.
+  - Frontend Production Build (`npm --prefix frontend run build` — Turbopack): **PASS (`25/25` static pages, `0` errors)**.
+  - Live Browser Test (`http://localhost:3000`, Desktop `1280×800` & Mobile `390×844` — 6/6 scenarios across Owner, Manager `BR-14`, Tenant): **PASS (`6/6` PASS, `0` Console errors, `0` HTTP 5xx, `0px` mobile horizontal overflow, `0` truncation/overflow after polish)**.
+  - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/ADHOC-UX-01.md`): xác nhận ngay sau bước ghi nhật ký.
+
+
+---
+
+## [DAY-067] - 2027-01-25: Sửa lỗi Swagger HTTP 500, Xuất OpenAPI 3.0.4 (`mbhms.openapi.json`) & Bộ Postman Collection (`86/86` Endpoints)
+- **Plan Reference:** `docs/planning/daily-plans/DAY-067.md` *(được người dùng phê duyệt mở rộng phạm vi thêm 5 Controller upload để vá lỗi Swashbuckle HTTP 500)*
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover`
+- **Summary:**
+  - Phát hiện và khắc phục triệt để lỗi **`SwaggerGeneratorException` (HTTP 500 trên `/swagger/v1/swagger.json`)** do gắn trực tiếp `[FromForm]` lên `IFormFile`/`List<IFormFile>` tại 5 Controller (`ContractsController`, `ElectricityReadingsController`, `RoomsController`, `TenantsController`, `TicketsController`) bằng cách bọc vào các `FormRequest` model nội bộ tương thích ngược 100% `multipart/form-data`.
+  - Xuất trực tiếp đặc tả **`mbhms.openapi.json`** (`359.8 KB`, OpenAPI `3.0.4`, `71` paths, **`86` operations**, `179` schemas, Bearer JWT) từ Backend `.NET 10` (`GET /swagger/v1/swagger.json` -> `HTTP 200`).
+  - Xây dựng bộ **`MBHMS.postman_collection.json`** (Postman Schema v2.1.0) tổ chức thành **10 thư mục nghiệp vụ** khớp 1–1 **`86/86` endpoints** với `mbhms.openapi.json`, kèm Example JSON/form-data bodies, Bearer Auth kế thừa, SePay Webhook header `Authorization: Apikey {{sepayWebhookSecret}}` và Postman Test Scripts tự động lưu `{{accessToken}}` & IDs.
+  - Tạo 2 tệp Postman Environment sẵn sàng Import: **`MBHMS.local.postman_environment.json`** (`http://localhost:5143`, `21` biến) và **`MBHMS.cloud.postman_environment.json`** (`https://mbhms-api.onrender.com`, `21` biến) với `0` secrets thật.
+  - Cập nhật `README.md` (cây thư mục, bảng tài liệu & mục 7.3 hướng dẫn Import 3 bước) và đồng bộ `docs/PROJECT_STATE.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-067.md`
+    - `mbhms.openapi.json`
+    - `MBHMS.postman_collection.json`
+    - `MBHMS.local.postman_environment.json`
+    - `MBHMS.cloud.postman_environment.json`
+  - **Modified:**
+    - `backend/src/MBHMS.WebApi/Controllers/ContractsController.cs`
+    - `backend/src/MBHMS.WebApi/Controllers/ElectricityReadingsController.cs`
+    - `backend/src/MBHMS.WebApi/Controllers/RoomsController.cs`
+    - `backend/src/MBHMS.WebApi/Controllers/TenantsController.cs`
+    - `backend/src/MBHMS.WebApi/Controllers/TicketsController.cs`
+    - `README.md`
+    - `docs/PROJECT_STATE.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Backend Build (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - Backend xUnit Suite (`dotnet test ... --no-build`): **PASS (`407/407 Passed, 0 Failed, 0 Skipped, 37s`)**.
+  - Live Swagger Export (`GET /swagger/v1/swagger.json`): **PASS (`HTTP 200`, `359,813 bytes`, OpenAPI `3.0.4`, `71` paths / `86` ops / `179` schemas)**.
+  - OpenAPI vs Postman 1-to-1 Cross-Validation: **PASS (`86/86` exact match, `0` missing, `0` extra)**.
+  - Live Cloud Smoke-Test using Postman Collection + Cloud Env (`https://mbhms-api.onrender.com`): **PASS (`Health: Healthy`, `Login: True`, `Buildings: 3`, `Dashboard: 200 OK`, `Rooms page1: 5`)**.
+  - Static Secret Scan (`4` JSON files): **PASS (`Secret leak hits: 0`)**.
+  - `README.md` Relative Link Check & `scripts/verify-scope.ps1`: xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps:**
+  - Commit **Ngày 67** lên nhánh `release/phase7-packaging-handover` và chuyển sang **Ngày 68**: Lập kịch bản & hướng dẫn quay dựng **Video Demo ngắn gọn (<= 5 phút)** trình bày các tính năng nổi bật.
+
+
+---
+
+## [DAY-068] - 2027-01-26: Xây dựng Kịch bản Storyboard (`04:45`), Checklist Tiền kỳ & Script Chuẩn bị Quay Video Demo (`<= 5` Phút)
+- **Plan Reference:** `docs/planning/daily-plans/DAY-068.md`
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover`
+- **Summary:**
+  - Biên soạn kịch bản chi tiết từng giây **`docs/handover/VIDEO_DEMO_SCRIPT_AND_STORYBOARD.md`** khóa tổng thời lượng **`04:45` (`<= 05:00`)** với **6 phân cảnh vàng** (Guest `/rooms`, Owner Dashboard + Sidebar 4 cụm + `Phòng trọ` hợp nhất, Manager `BR-14` + Điện Offline-First `Dexie.js`, Hóa đơn PDF trực tiếp + Mobile `390×844` SePay VietQR, Ticket sự cố + Báo cáo Recharts/Excel `.xlsx`, Kiến trúc Cloud + `407/407` Tests & `86/86` API) kèm lời thoại Voiceover tiếng Việt & phương án dự phòng.
+  - Biên soạn **`docs/handover/DEMO_RECORDING_CHECKLIST.md`** hướng dẫn chuẩn kỹ thuật quay/dựng OBS Studio/Loom/CapCut (`1920×1080`, âm thanh RNNoise, bố trí 3 cửa sổ vai trò, quy cách xuất bản link YouTube Unlisted / Google Drive).
+  - Xây dựng và chạy kiểm chứng thực tế **`scripts/demo-rehearsal-prep.ps1`** (đánh thức Render API, kiểm tra Vercel `200 OK`, xác minh `3` dãy / `64` phòng, Manager `BR-14`, hóa đơn `HD202612A102` sẵn sàng mã SePay VietQR và in Cheat-Sheet 6 cảnh quay trên terminal).
+  - Đồng bộ `docs/PROJECT_STATE.md` sang mốc Ngày 68/70.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-068.md`
+    - `docs/handover/VIDEO_DEMO_SCRIPT_AND_STORYBOARD.md`
+    - `docs/handover/DEMO_RECORDING_CHECKLIST.md`
+    - `scripts/demo-rehearsal-prep.ps1`
+  - **Modified:**
+    - `docs/PROJECT_STATE.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Live Cloud Demo Rehearsal Prep (`scripts/demo-rehearsal-prep.ps1` chống lại Render + Vercel): **PASS (`5/5` PASS — Health `24.7s`, Frontend `HTTP 200`, `3` dãy / `64` phòng, Manager `BR-14` `1` dãy, `HD202612A102` sẵn sàng mã SePay VietQR)**.
+  - Static Secret Scan (`4` tệp mới): **PASS (`Secret leak hits: 0`)**.
+  - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/DAY-068.md`): xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps:**
+  - Commit **Ngày 68** lên nhánh `release/phase7-packaging-handover` và chuyển sang **Ngày 69**: Thiết kế bộ **Slide thuyết trình bảo vệ dự án** theo Deliverables (HTML/RevealJS/PDF-ready deck sắc nét theo hệ màu Trust Teal).
+
+
+---
+
+## [DAY-069] - 2027-01-27: Thiết kế Bộ 14 Slide Thuyết trình Bảo vệ Dự án 16:9 & Ngân hàng 15 Câu hỏi Phản biện Hội đồng
+- **Plan Reference:** `docs/planning/daily-plans/DAY-069.md`
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover`
+- **Summary:**
+  - Thiết kế bộ **14 Slide thuyết trình bảo vệ dự án chuẩn 16:9** **`docs/handover/MBHMS_DEFENSE_SLIDES.html`** theo chuẩn thẩm mỹ `DESIGN.md` v2.0 (Swiss Trust Teal `#0F766E`) và quy chuẩn `impeccable` (`0` thư viện ngoài, chạy offline hoàn toàn):
+    - Đầy đủ 14 slide phủ 100% Deliverables Mục 7 & Acceptance Criteria Mục 9 của SRS: Trang bìa, Bài toán 4 điểm nghẽn, Giải pháp 4 vai trò (`48/48` FRs + `7/7` Notes), Hồ sơ BA (`16` bảng/`184` cột, `10+` UC, `5` BPMN, `3` Seq, `13` Hi-Fi, `RTM 48/48`), Kiến trúc 3 tầng (sơ đồ SVG nội tuyến), CSDL & Bảo mật 2 tầng `BR-14` (`erd.svg`), 4 slide điểm nhấn tính năng kèm ảnh thật (`docs/screenshots/01..08.png`), Minh chứng kiểm thử (`407/407` xUnit, `104/104` TC, `13/13` Live UAT, `539ms` Dashboard, `86/86` OpenAPI/Postman), Triển khai Cloud Live & Chuyển tiếp Demo (`2m 28s`), Lộ trình 70 ngày & Hướng phát triển v2.0, và Trang kết Cảm ơn & Q&A.
+    - Tích hợp đầy đủ điều hướng phím (`←`/`→`/`Space`/`Home`/`End`), thanh tiến trình, chế độ Toàn màn hình (`F`), ngăn **Ghi chú Thuyết trình (`N`)** và CSS `@media print` xuất PDF 16:9 (1 slide/trang) chỉ bằng `Ctrl + P`.
+  - Biên soạn **`docs/handover/DEFENSE_PRESENTATION_OUTLINE_AND_QA.md`**: phân bổ thời lượng chuẩn `11:30` cho 14 slides, quy trình phối hợp trình chiếu Slide + Video Demo (`2m 28s`) + Live Cloud Demo, và **15 câu hỏi phản biện Hội đồng chuyên sâu** (4 nhóm: BA/Nghiệp vụ, Bảo mật `BR-14`/Auth, Offline Sync/SePay Webhook, Hiệu năng/Cloud/Mở rộng) kèm đáp án dẫn chứng số liệu thật.
+  - Đồng bộ `docs/PROJECT_STATE.md` sang mốc Ngày 69/70.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-069.md`
+    - `docs/handover/MBHMS_DEFENSE_SLIDES.html`
+    - `docs/handover/DEFENSE_PRESENTATION_OUTLINE_AND_QA.md`
+  - **Modified:**
+    - `docs/PROJECT_STATE.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Live Browser Visual QA (`http://127.0.0.1:8765/handover/MBHMS_DEFENSE_SLIDES.html`, kiểm tra 9 slides đại diện `1, 4, 5, 6, 7, 9, 11, 13, 14` & ngăn Ghi chú `N`): **PASS (`0` broken images/SVGs, `0` text overflow trong khung `1280×720`, `0` backticks thô, `0` Console errors; đã tinh chỉnh thanh điều khiển `.deck-controls` hiển thị gọn 1 hàng không xuống dòng)**.
+  - Static Secret Scan (`3` tệp mới): xác nhận `0` hits ở bước kiểm toán sau ghi nhật ký.
+  - Scope Audit (`scripts/verify-scope.ps1 docs/planning/daily-plans/DAY-069.md`): xác nhận `[SCOPE AUDIT PASSED]` sau bước ghi nhật ký.
+- **Next Steps:**
+  - Commit & push **Ngày 69** lên nhánh `release/phase7-packaging-handover` và chuyển sang **Ngày 70**: Bàn giao toàn bộ sản phẩm, tổng duyệt cuối Giai đoạn 7, merge `release/phase7-packaging-handover -> develop -> main` và gắn tag **`v1.0-release`**.
+
+
+---
+
+## [DAY-070] - 2027-01-28: Tổng duyệt 4 Trụ cột Cuối Giai đoạn 7 & Ban hành Hồ sơ Bàn giao Toàn bộ Sản phẩm (`v1.0-release`)
+- **Plan Reference:** `docs/planning/daily-plans/DAY-070.md`
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover`
+- **Summary:**
+  - Thực thi mới toàn bộ 4 trụ cột kiểm duyệt cuối Giai đoạn 7 (`AGENTS.md` Quy tắc #6) sau khi hoàn tất cả `ADHOC-UX-01` (Sidebar 4 cụm & `Phòng trọ` hợp nhất), `DAY-067` (Vá Swagger upload & OpenAPI/Postman `86/86`), `DAY-068` (Video Demo bản chốt `2m 28s`) và `DAY-069` (14 Slides 16:9 & 15 Q&A).
+  - Ban hành hồ sơ bàn giao chính thức **`docs/handover/FINAL_HANDOVER_PACKAGE_v1.0.md`** kiểm đếm trọn bộ **`16/16` Deliverables** theo `SRS.md` Mục 7, ghi nhận bằng chứng 4 trụ cột Ngày 70, hướng dẫn đồng bộ nhánh deploy Render/Vercel sang `main` và gắn link Video Demo bản chốt.
+  - Đồng bộ toàn diện tài liệu dự án lên mốc **`v1.0-release`**: nâng cấp `README.md` (badge `v1.0-release`, liên kết bộ Handover/Slide/Q&A/Video, tóm tắt Giai đoạn 7), chốt `[x]` toàn bộ `16/16` Deliverables & `8/8` AC trong `docs/requirements/SRS.md`, nâng `docs/requirements/RTM.md` lên `v2.0` (bổ sung Mục 15 Giai đoạn 7), và cập nhật `docs/PROJECT_STATE.md` sang mốc hoàn tất **70/70 ngày**.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-070.md`
+    - `docs/handover/FINAL_HANDOVER_PACKAGE_v1.0.md`
+  - **Modified:**
+    - `README.md`
+    - `docs/requirements/SRS.md`
+    - `docs/requirements/RTM.md`
+    - `docs/PROJECT_STATE.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Backend Build (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS (`Build succeeded. 0 Warning(s), 0 Error(s)`, `66.9s`)**.
+  - Backend Automated Tests (`dotnet test ... --no-build --verbosity minimal`): **PASS (`407/407 Passed, 0 Failed, 0 Skipped`, `43s`)**.
+  - Frontend Typecheck (`npx --prefix frontend tsc -p frontend/tsconfig.json --noEmit`): **PASS (`0` errors)**.
+  - Frontend Production Build (`npm --prefix frontend run build`): **PASS (`Next.js 16.4.6 Turbopack`, `Compiled successfully in 14.8s`, `25/25` static pages, `0` errors)**.
+  - Live Cloud Verification (`scripts/demo-rehearsal-prep.ps1` chống Render + Vercel): **PASS (`5/5` PASS — Health `Healthy 44.2s`, `/rooms` `HTTP 200`, `3` dãy/`64` phòng, Manager `BR-14` `1` dãy, Tenant `A102` hóa đơn `HD202612A102` VietQR)**.
+  - Relative Link Audit (`README.md` & `FINAL_HANDOVER_PACKAGE_v1.0.md`), Static Secret Scan & Scope Audit (`scripts/verify-scope.ps1`): xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps:**
+  - Chờ xác nhận từ người dùng để commit & push **Ngày 70**, merge `--no-ff` `release/phase7-packaging-handover -> develop -> main`, tạo & push annotated Git Tag **`v1.0-release`**, sau đó sẵn sàng bước vào giai đoạn **Dự phòng (Buffer Ngày 71–80)** nếu cần đánh bóng bổ sung trước bảo vệ.

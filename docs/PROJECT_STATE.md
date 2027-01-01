@@ -1,9 +1,9 @@
 # MBHMS — Hồ Sơ Trạng Thái Dự Án (PROJECT_STATE.md)
 
 > **Dự án:** Mini Boarding House Management System (MBHMS) — Quy mô 3 dãy / 64 phòng (Làng Đại học Thủ Đức, TP.HCM)  
-> **Trạng thái hiện tại:** ✅ **HOÀN TẤT GIAI ĐOẠN 6 — E2E, BẢO MẬT `BR-14`, CLOUD DEPLOY & NGHIỆM THU UAT (`v0.6-phase6` | `8/8` AC PASS | `104/104` TC PASS | `407/407` xUnit PASS | `13/13` Live Cloud UAT PASS — SẴN SÀNG GIAI ĐOẠN 7 BÀN GIAO NGÀY 66)**  
+> **Trạng thái hiện tại:** ✅ **HOÀN TẤT 7/7 GIAI ĐOẠN — PHÁT HÀNH BÀN GIAO CHÍNH THỨC `v1.0-release` (70/70 Ngày · `48/48` FRs · `16/16` Deliverables · `8/8` AC · `407/407` xUnit PASS · `5/5` Cloud Live PASS — Sẵn sàng bước vào Buffer Ngày 71–80)**  
 > **Public Demo URLs:** Frontend `https://boarding-house-management-xi.vercel.app` · Backend `https://mbhms-api.onrender.com`  
-> **Cập nhật lần cuối:** 2027-01-23 (Nghiệm thu Sản phẩm MVP Cuối Giai đoạn 6 — Ngày 65)
+> **Cập nhật lần cuối:** 2027-01-28 (Hoàn tất Ngày 70 — Tổng duyệt 4 trụ cột & Ban hành Hồ sơ Bàn giao Toàn bộ Sản phẩm `v1.0-release` trên nhánh `release/phase7-packaging-handover`)
 
 ---
 
@@ -21,6 +21,7 @@
 | **Giai đoạn 4 — Sprint 2 (Ngày 36–45)** | `v0.4-phase4` | **100% Module 3 (Điện hàng tháng, Cảnh báo >200%, Offline-First Dexie.js + Sync Idempotent `ClientSyncId`, Đơn giá tùy chỉnh `NOTE-07`, Biểu đồ Recharts 12 tháng) & 100% Module 4 (Cronjob sinh hóa đơn ngày 28 64 phòng <30s, 17 cột Snapshot, Phụ thu/Giảm trừ nháp, Phát hành Email/In-app, SePay VietQR động & Thu tiền mặt, SePay Webhook `Apikey` hằng thời gian, Cronjob Quá hạn sau 23:59 ngày 05 + Nhắc nợ 3 ngày, Xuất & Xem trực tiếp PDF Hóa đơn `QuestPDF`)** — `15/15` FRs Sprint 2 (`34/48` FRs) | ✅ APPROVED |
 | **Giai đoạn 5 — Sprint 3 (Ngày 46–55)** | `v0.5-phase5` | **100% Module 5 (Tickets 3 ảnh Signed URL, 4 trạng thái + quy tắc chờ 3 ngày đóng, bình luận 2 chiều, đánh giá 1–5 sao), 100% Module 6 (Chuông In-app `NotificationBell`, `OnScreenRemindersBanner`, 4 mẫu Email HTML Trust Teal, Owner Broadcast toàn dãy), 100% Module 7 (Dashboard 4 KPI thật `< 3s`, Báo cáo Doanh thu 12 tháng Recharts, Công nợ quá hạn `BR-14`, Tỷ lệ lấp đầy, Xuất OpenXML Excel `.xlsx`), Backup tự động 30 ngày & UTC+7 (`NFR-10`, `NFR-13`), Responsive `360px+` & Mobile Drawer theo vai trò (`NFR-07`, `NFR-08`), Tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`)** — `14/14` FRs Sprint 3 (**`48/48` FRs MVP 100%**) | ✅ APPROVED |
 | **Giai đoạn 6 — Integration, Cloud & UAT (Ngày 56–65)** | **`v0.6-phase6`** | **104 Kịch bản Kiểm thử (`TEST_PLAN_AND_CASES.md v2.0`), 5 kịch bản E2E toàn hệ thống (`FullSystemEndToEndTests`), 14 kiểm thử Bảo mật `BR-14` & Offline (`CrossBuildingSecurityAndOfflineAuditTests`), 6 Benchmark 64 phòng/768 HĐ (`ScalePerformanceBenchmarkTests`) + Brotli/Gzip, Bộ Seed Data Idempotent 64 phòng / 3 dãy (`DemoSeedDataTests`), Deploy thực tế lên Render (`https://mbhms-api.onrender.com`) + Vercel (`https://boarding-house-management-xi.vercel.app`) + Supabase (`mbhms-db`), Phiên UAT 4 vai trò (`13/13` Live Cloud UAT PASS), Tinh chỉnh `UAT-01..06` & Biên bản Nghiệm thu MVP (`MVP_ACCEPTANCE_REPORT_PHASE6.md`)** — **`8/8` AC PASS · `407/407` xUnit PASS** | ✅ APPROVED |
+| **Giai đoạn 7 — Đóng gói & Bàn giao (Ngày 66–70)** | **`v1.0-release`** | **`README.md` chuẩn Portfolio + 8 Ảnh Cloud (`docs/screenshots/`), Nâng cấp UX Sidebar 4 cụm & `Phòng trọ` hợp nhất (`ADHOC-UX-01`), Vá Swagger upload & xuất `mbhms.openapi.json` (`3.0.4`, `86` ops) + `MBHMS.postman_collection.json` (`86/86`), Kịch bản + `demo-rehearsal-prep.ps1` + Video Demo bản chốt (`2m 28s` Full HD), Bộ 14 Slide 16:9 (`MBHMS_DEFENSE_SLIDES.html`) + 15 Q&A (`DEFENSE_PRESENTATION_OUTLINE_AND_QA.md`), Hồ sơ Bàn giao (`FINAL_HANDOVER_PACKAGE_v1.0.md` — `16/16` Deliverables) & Tổng duyệt 4 trụ cột Ngày 70 (`0/0` Build · `407/407` xUnit · `25/25` Next.js · `5/5` Cloud Live)** | ✅ READY TO TAG |
 
 ---
 
@@ -49,10 +50,11 @@
 
 ---
 
-## 4. Lộ Trình Bước Sang Giai Đoạn 7 — Đóng gói & Bàn giao Sản phẩm (Ngày 66 – Ngày 70)
+## 4. Lộ Trình Giai Đoạn 7 — Đóng gói & Bàn giao Sản phẩm (Ngày 66 – Ngày 70)
 
-Sản phẩm **MBHMS v1.0** đã hoàn tất **Nghiệm thu MVP Giai đoạn 6 (`v0.6-phase6`)** với `8/8` AC PASS, `104/104` Test Cases PASS, `407/407` xUnit Tests PASS và vận hành ổn định trên Cloud Public URL. Dự án sẵn sàng bước sang **Giai đoạn 7 (Ngày 66 – Ngày 70)**:
-1. **Ngày 66:** Hoàn thiện `README.md` chỉn chu trên GitHub kèm ảnh chụp màn hình thực tế & hướng dẫn cài đặt chi tiết.
-2. **Ngày 67:** Xuất tài liệu OpenAPI Swagger JSON và tạo bộ **Postman Collection** đầy đủ vào thư mục gốc dự án.
-3. **Ngày 68–69:** Quay dựng **Video Demo $\le 5$ phút** và thiết kế **Slide thuyết trình bảo vệ** theo Deliverables.
-4. **Ngày 70:** Bàn giao toàn bộ sản phẩm (GitHub, Cloud Demo, Video, Slide, Tài liệu — tag **`v1.0-release`**), sau đó bước vào Buffer Ngày 71–80.
+Sản phẩm **MBHMS v1.0** đã hoàn tất **Nghiệm thu MVP Giai đoạn 6 (`v0.6-phase6`)** (đã merge vào `main` và gắn tag `v0.6-phase6`) và đang tiến hành **Giai đoạn 7 (Ngày 66 – Ngày 70)** trên nhánh `release/phase7-packaging-handover`:
+1. **Ngày 66 & `ADHOC-UX-01`:** ✅ Hoàn thiện `README.md` chuẩn GitHub Portfolio kèm 8 ảnh chụp thực tế (`docs/screenshots/`) + tinh chỉnh Sidebar 4 cụm & hợp nhất màn hình `Phòng trọ` (`6/6` Live Browser Test PASS).
+2. **Ngày 67:** ✅ Sửa lỗi Swashbuckle HTTP 500 trên 5 Controller upload (`[FromForm]` wrapper, `0/0` build, `407/407` xUnit PASS), xuất `mbhms.openapi.json` (`3.0.4`, `71` paths / `86` ops / `179` schemas) & tạo bộ `MBHMS.postman_collection.json` (`10` thư mục / `86/86` khớp 1–1) + 2 Environments (Local & Cloud).
+3. **Ngày 68:** ✅ Biên soạn kịch bản Storyboard `04:45` (`<= 5` phút, 6 phân cảnh vàng kèm lời bình Voiceover), Checklist tiền kỳ/hậu kỳ OBS/CapCut và script 1-click `scripts/demo-rehearsal-prep.ps1` (`5/5` PASS trực tiếp trên Render + Vercel, xác minh sẵn sàng `HD202612A102` SePay VietQR).
+4. **Ngày 69:** ✅ Thiết kế bộ **14 Slide thuyết trình bảo vệ dự án chuẩn 16:9** (`docs/handover/MBHMS_DEFENSE_SLIDES.html` chuẩn Swiss Trust Teal `#0F766E`, phím điều hướng, Ghi chú thuyết trình `N`, xuất PDF `@media print`, kiểm định trực quan `0` lỗi ảnh/Console) và **Kịch bản thuyết trình 11 phút 30 giây + Ngân hàng 15 câu hỏi phản biện** (`docs/handover/DEFENSE_PRESENTATION_OUTLINE_AND_QA.md`).
+5. **Ngày 70:** ✅ Tổng duyệt mới 4 trụ cột chất lượng (`dotnet build` `0/0`, `407/407` xUnit PASS, `tsc` `0` lỗi, `next build` `25/25`, Live Cloud `5/5` PASS), ban hành `docs/handover/FINAL_HANDOVER_PACKAGE_v1.0.md` (`16/16` Deliverables), đồng bộ `README.md`, `SRS.md`, `RTM.md v2.0` & `DEVELOPMENT_LOG.md` — sẵn sàng merge vào `main` và gắn tag **`v1.0-release`**, sau đó bước vào Buffer Ngày 71–80.

@@ -216,25 +216,25 @@ Khách hàng đang quản lý 3 dãy nhà trọ với tổng 64 phòng cho thuê
 
 ### 7.1. Từ Business Analyst
 - [x] Tài liệu SRS (Software Requirements Specification) hoàn chỉnh
-- [ ] Use Case Diagram + đặc tả $\ge$ 10 use case chính
-- [ ] BPMN cho 5 quy trình: Nhận khách mới, Chốt tiền cuối tháng, Xử lý sự cố, Gia hạn hợp đồng, Chấm dứt hợp đồng
-- [ ] ERD + Data Dictionary
-- [ ] Wireframe (low-fi) Figma cho 3 role
-- [ ] Mockup (hi-fi) cho ít nhất 10 màn hình chính
-- [ ] Sequence Diagram cho 3 luồng: Sinh hóa đơn, Thanh toán SePay VietQR & Webhook, Đăng nhập
-- [ ] Ma trận truy vết yêu cầu (Requirement Traceability Matrix)
+- [x] Use Case Diagram + đặc tả $\ge$ 10 use case chính
+- [x] BPMN cho 5 quy trình: Nhận khách mới, Chốt tiền cuối tháng, Xử lý sự cố, Gia hạn hợp đồng, Chấm dứt hợp đồng
+- [x] ERD + Data Dictionary
+- [x] Wireframe (low-fi) Figma cho 3 role
+- [x] Mockup (hi-fi) cho ít nhất 10 màn hình chính
+- [x] Sequence Diagram cho 3 luồng: Sinh hóa đơn, Thanh toán SePay VietQR & Webhook, Đăng nhập
+- [x] Ma trận truy vết yêu cầu (Requirement Traceability Matrix)
 
 ### 7.2. Từ Developer
-- [ ] Mã nguồn trên GitHub (frontend + backend)
-- [ ] Hệ thống chạy được trên môi trường public (URL demo)
-- [ ] Tài liệu API (Swagger / Postman collection)
-- [ ] Hướng dẫn cài đặt local (README)
-- [ ] Dữ liệu seed: 1 owner, 2 manager, 10 tenant, 64 phòng, 3 dãy
+- [x] Mã nguồn trên GitHub (frontend + backend)
+- [x] Hệ thống chạy được trên môi trường public (URL demo)
+- [x] Tài liệu API (Swagger / Postman collection)
+- [x] Hướng dẫn cài đặt local (README)
+- [x] Dữ liệu seed: 1 owner, 2 manager, 10 tenant, 64 phòng, 3 dãy
 
 ### 7.3. Chung
-- [ ] Slide thuyết trình
-- [ ] Video demo $\le$ 5 phút
-- [ ] Test plan + biên bản UAT
+- [x] Slide thuyết trình
+- [x] Video demo $\le$ 5 phút
+- [x] Test plan + biên bản UAT
 
 ---
 
@@ -255,14 +255,14 @@ Khách hàng đang quản lý 3 dãy nhà trọ với tổng 64 phòng cho thuê
 ## 9. Acceptance Criteria (Nghiệm thu MVP)
 
 Hệ thống được coi là **đạt MVP** khi đáp ứng tất cả các tiêu chí dưới đây:
-- [ ] Tất cả yêu cầu mức **M** được triển khai và pass test.
-- [ ] Luồng nghiệp vụ hoàn chỉnh: Owner đăng nhập → tạo 1 dãy → 1 phòng → 1 hợp đồng → nhập chỉ số điện → sinh hóa đơn → khách thanh toán thành công qua SePay VietQR và Webhook đối soát tự động cập nhật PAID.
-- [ ] Manager scope dãy A không xem được dữ liệu dãy B.
-- [ ] Khách thuê tạo được ticket và nhận email khi ticket cập nhật.
-- [ ] Dashboard hiển thị đủ 4 chỉ số ở FR-39 với dữ liệu thật.
-- [ ] Chức năng nhập chỉ số điện hoạt động khi tắt mạng, đồng bộ khi bật lại.
-- [ ] Không còn lỗi blocker hoặc critical nào.
-- [ ] Đầy đủ tài liệu ở Mục 7 (Deliverables).
+- [x] Tất cả yêu cầu mức **M** được triển khai và pass test.
+- [x] Luồng nghiệp vụ hoàn chỉnh: Owner đăng nhập → tạo 1 dãy → 1 phòng → 1 hợp đồng → nhập chỉ số điện → sinh hóa đơn → khách thanh toán thành công qua SePay VietQR và Webhook đối soát tự động cập nhật PAID.
+- [x] Manager scope dãy A không xem được dữ liệu dãy B.
+- [x] Khách thuê tạo được ticket và nhận email khi ticket cập nhật.
+- [x] Dashboard hiển thị đủ 4 chỉ số ở FR-39 với dữ liệu thật.
+- [x] Chức năng nhập chỉ số điện hoạt động khi tắt mạng, đồng bộ khi bật lại.
+- [x] Không còn lỗi blocker hoặc critical nào.
+- [x] Đầy đủ tài liệu ở Mục 7 (Deliverables).
 
 ---
 

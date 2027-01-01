@@ -5,286 +5,433 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.0-38B2AC?logo=tailwind-css)
-![Milestone](https://img.shields.io/badge/Milestone-v0.6--phase6_(Cloud_UAT_%26_MVP_Accepted)-0F766E)
-![Phase](https://img.shields.io/badge/Phase_6_UAT-Completed_(8%2F8_AC_%7C_407%2F407_Tests_PASS)-success)
+![Release](https://img.shields.io/badge/Release-v1.0--release-0F766E)
+![Tests](https://img.shields.io/badge/Tests-407%2F407_xUnit_%7C_104%2F104_UAT-success)
 
-> **Live Public Demo (Cloud Free Tier):**
-> - **Web App (Vercel):** https://boarding-house-management-xi.vercel.app
-> - **Backend API & Swagger (Render):** https://mbhms-api.onrender.com/swagger · Health: https://mbhms-api.onrender.com/api/health
-> - **Tài khoản Demo (64 phòng / 3 dãy):** Xem [docs/database/DEMO_SEED_CREDENTIALS.md](./docs/database/DEMO_SEED_CREDENTIALS.md)
+> **Live Public Demo (Cloud Free Tier — 64 phòng / 3 dãy trọ):**
+> - **Web Application (Vercel):** https://boarding-house-management-xi.vercel.app
+> - **Backend API & Swagger UI (Render):** https://mbhms-api.onrender.com/swagger
+> - **Health Check Endpoint:** https://mbhms-api.onrender.com/api/health
+> - **Bộ Hồ sơ Bàn giao & Slide Bảo vệ (`v1.0-release`):** [FINAL_HANDOVER_PACKAGE_v1.0.md](./docs/handover/FINAL_HANDOVER_PACKAGE_v1.0.md) · [Bộ 14 Slide 16:9](./docs/handover/MBHMS_DEFENSE_SLIDES.html) · [Kịch bản & 15 Q&A](./docs/handover/DEFENSE_PRESENTATION_OUTLINE_AND_QA.md)
+> - **Tài khoản Demo (4 vai trò):** Xem nhanh ở [Mục 6.4](#64-nạp-dữ-liệu-mẫu-64-phòng--tài-khoản-demo) hoặc chi tiết tại [docs/database/DEMO_SEED_CREDENTIALS.md](./docs/database/DEMO_SEED_CREDENTIALS.md)
+>
+> *Lưu ý: Backend triển khai trên Render Free Tier có thể mất ~30–50 giây khởi động lại (cold start) ở lần truy cập đầu tiên sau khi nghỉ.*
 
-Hệ thống Quản lý Nhà trọ Mini (MBHMS) được thiết kế và phát triển nhằm tối ưu hóa toàn bộ quy trình vận hành, quản lý doanh thu, nhân sự và tương tác với khách thuê cho mô hình nhà trọ quy mô vừa và nhỏ. Dự án được cấu hình thực tế dựa trên yêu cầu cụ thể của khách hàng (quy mô 3 dãy - 64 phòng tại Làng Đại học Thủ Đức, TP.HCM).
-
----
-
-## 1. Giới thiệu sơ lược (Project Overview)
-
-MBHMS giải quyết triệt để các hạn chế của phương pháp quản lý nhà trọ thủ công truyền thống (sổ sách, Excel rời rạc) dễ dẫn đến sai sót số liệu điện nước, thất thoát tài chính và tốn thời gian. 
-
-Hệ thống cung cấp giải pháp tập trung trên nền tảng Cloud, đồng thời tối ưu trải nghiệm di động thông qua việc hỗ trợ **ghi số điện ngoại tuyến (Offline Mode với Dexie.js)**, tích hợp **thanh toán trực tuyến SePay VietQR (tự động đối soát Webhook)** và tự động hóa hệ thống **chăm sóc khách hàng (Email Ticket System)**. Quy trình nghiệp vụ được thiết kế chặt chẽ, phân quyền rõ ràng giữa Chủ trọ (Owner) và Người quản lý dãy (Manager) theo quy tắc cô lập dữ liệu BR-14.
+Hệ thống **Quản lý Nhà trọ Mini (MBHMS)** là giải pháp web toàn diện giúp số hóa quy trình vận hành, quản lý hợp đồng, ghi chỉ số điện ngoại tuyến, phát hành hóa đơn định kỳ, thanh toán VietQR đối soát tự động và chăm sóc khách thuê cho mô hình nhà trọ vừa và nhỏ (thiết kế theo bài toán thực tế **3 dãy — 64 phòng** tại Làng Đại học Thủ Đức, TP.HCM).
 
 ---
 
-## 2. Các Tính năng Cốt lõi (System Features)
+## Mục lục
 
-### 2.1. Phân hệ Quản trị & Cấu hình Hệ thống (Chủ trọ - Owner)
-* **Quản lý Cơ sở vật chất:** Khởi tạo, chỉnh sửa và quản lý danh mục Dãy trọ (Building) và Phòng trọ (Room). Cấu hình diện tích, sức chứa tối đa và giá thuê gốc của từng phòng.
-* **Quản lý Hợp đồng (Contract Management):** Thiết lập hợp đồng thuê điện tử gắn với Khách đại diện (Tenant), lưu trữ ngày bắt đầu, ngày kết thúc, tiền cọc. Tự động chuyển trạng thái phòng sang "Đang thuê" khi kích hoạt hợp đồng.
-* **Dashboard Giám sát Toàn diện:** Giao diện trực quan hiển thị 4 chỉ số kinh doanh cốt lõi:
-    1. *Doanh thu tháng hiện tại* (Tổng tiền từ các hóa đơn đã thanh toán).
-    2. *Tỷ lệ lấp đầy* (Phòng đang thuê / Tổng số phòng x 100%).
-    3. *Số lượng phòng trống* sẵn sàng đón khách.
-    4. *Số lượng Ticket sự cố chưa xử lý* (Trạng thái OPEN).
-* **Quản lý Nhân sự & Phân vùng Dữ liệu (BR-14):** Tạo tài khoản và phân quyền cho Quản lý (Manager), cô lập phạm vi theo từng dãy trọ phụ trách.
-
-### 2.2. Phân hệ Ghi số điện & Vận hành (Chủ trọ & Quản lý)
-* **Nhập chỉ số điện Offline-First (FR-18, NFR-09):** Cho phép Quản lý kiểm tra và nhập chỉ số điện trực tiếp trên điện thoại ngay cả khi **mất mạng WiFi / 4G**.
-* **Cơ chế Đồng bộ Tự động (Auto-Sync):** Dữ liệu chỉ số điện được lưu vào IndexedDB của trình duyệt (`Dexie.js`) và tự động đồng bộ lên máy chủ trung tâm khi có mạng trở lại.
-* **Tính toán & Phát hành Hóa đơn tự động:** Vào ngày 28 hàng tháng, hệ thống tự động đối chiếu chỉ số cũ, chỉ số mới, áp đơn giá điện/nước và cộng tiền phòng để sinh hóa đơn tự động.
-
-### 2.3. Phân hệ Khách thuê & Thanh toán (Khách thuê - Tenant)
-* **Tra cứu hóa đơn định kỳ:** Xem chi tiết bảng phân rã dòng tiền (Tiền phòng, Tiền điện, Nước, Rác, WiFi) và lịch sử thanh toán.
-* **Thanh toán trực tuyến SePay VietQR (CR-01):** Khách thuê nhấn "Thanh toán", hệ thống hiển thị mã VietQR động theo chuẩn NAPAS247 (chứa số tài khoản, số tiền và nội dung chuyển khoản tự sinh).
-* **Đối soát tự động tức thì (SePay Webhook):** Khi ngân hàng ghi nhận chuyển khoản, SePay gửi tín hiệu Webhook tức thời đến Backend Web API, tự động gạch nợ sang trạng thái "Đã thanh toán" (PAID).
-
-### 2.4. Phân hệ Tương tác & Xử lý Sự cố (Ticket System)
-* **Gửi Ticket báo sự cố:** Khách thuê chụp ảnh, mô tả nội dung hư hỏng cơ sở vật chất (điều hòa, bóng đèn, vòi sen) và gửi lên hệ thống.
-* **Hệ thống Thông báo Email tự động:** Tự động gửi Email thông báo cho Quản lý phụ trách dãy và cập nhật tiến độ xử lý cho Khách thuê.
+1. [Tổng quan Dự án](#1-tổng-quan-dự-án-project-overview)
+2. [Ảnh chụp Giao diện Thực tế](#2-ảnh-chụp-giao-diện-thực-tế-live-screenshots)
+3. [Kiến trúc Hệ thống & Công nghệ](#3-kiến-trúc-hệ-thống--công-nghệ)
+4. [Tính năng Cốt lõi theo 4 Vai trò](#4-tính-năng-cốt-lõi-theo-4-vai-trò)
+5. [Cấu trúc Monorepo & Thư viện Tài liệu](#5-cấu-trúc-monorepo--thư-viện-tài-liệu)
+6. [Hướng dẫn Cài đặt & Khởi chạy Cục bộ](#6-hướng-dẫn-cài-đặt--khởi-chạy-cục-bộ-local-setup)
+7. [Triển khai Cloud & Kiểm thử Tự động](#7-triển-khai-cloud--kiểm-thử-tự-động)
+8. [Xử lý Sự cố Thường gặp](#8-xử-lý-sự-cố-thường-gặp-troubleshooting)
+9. [Lộ trình Phát triển & Các Mốc Release](#9-lộ-trình-phát-triển--các-mốc-release)
 
 ---
 
-## 3. Công nghệ Sử dụng & Kiến trúc (Tech Stack)
+## 1. Tổng quan Dự án (Project Overview)
 
-### 3.1. Backend (Server-side)
-* **Nền tảng:** **ASP.NET Core Web API (.NET 10)** kiến trúc **Clean Architecture** (Domain, Application, Infrastructure, WebApi).
-* **ORM:** **Entity Framework Core 10** kết hợp **Npgsql PostgreSQL**, gồm trọn bộ **16 Entities & 16 Fluent API Configurations**, Migration `AddFullDomainSchema`, **Global Query Filters** (cô lập dữ liệu Manager `BR-14`, Tenant `NFR-05`, Soft Delete), và chuỗi **SaveChangesInterceptors** (`AuditableEntitySaveChangesInterceptor` + `AuditLogSaveChangesInterceptor` Append-Only theo `NFR-11`).
-* **Múi giờ:** Khóa cứng chuẩn `Asia/Ho_Chi_Minh` (UTC+7 theo NFR-13) ở cả cấp độ DateTimeProvider và container Linux.
-* **Bảo mật:** Mã hóa mật khẩu `BCrypt` (cost $\ge$ 10 theo NFR-04), cấp quyền JWT Bearer Token theo ma trận RBAC.
+MBHMS thay thế hoàn toàn sổ sách và bảng tính Excel rời rạc bằng một nền tảng tập trung với **48/48 yêu cầu chức năng MVP (100%)** đã vượt qua nghiệm thu UAT (`8/8` Acceptance Criteria, `104/104` Test Cases, `407/407` Automated Tests):
 
-### 3.2. Frontend (Client-side)
-* **Framework:** **Next.js 16 (App Router)** + **React 19** + **TypeScript**.
-* **UI & Styling:** **Tailwind CSS 4** + **shadcn/ui**, thiết kế chuẩn **Mobile-First từ 360px** (`NFR-08`), mọi tác vụ vận hành chính $\le 3$ chạm (`NFR-07`).
-* **Typography:** Font chữ **`Be Vietnam Pro`** chuẩn tiếng Việt có dấu sắc nét (`NFR-12`).
-* **Offline Storage:** **Dexie.js** (IndexedDB) lưu trữ cục bộ dữ liệu chỉ số điện ngoại tuyến (`NFR-09`).
-* **State Management:** **TanStack Query** quản lý cache giúp Dashboard tải nhanh $< 3\text{s}$ (`NFR-01`).
-
-### 3.3. Database & DevOps
-* **Cơ sở dữ liệu:** **PostgreSQL 16** (Docker Compose cho Local Dev, **Supabase Cloud** cho môi trường Production).
-* **Đóng gói:** Dockerfile đa tầng (Multi-stage build) và `docker-compose.yml`.
-* **CI/CD:** **GitHub Actions** tự động hóa kiểm tra biên dịch (.NET 10 + Next.js 16), chạy **407 Unit, E2E, Security & Scale Tests** song song và sao lưu DB hàng ngày (`db-backup.yml`, lưu 30 ngày theo `NFR-10`).
+- **Ghi chỉ số điện Offline-First (`Dexie.js` / IndexedDB):** Quản lý dãy có thể đi chốt số điện ở khu vực sóng yếu/mất mạng và tự động đồng bộ Idempotent qua `ClientSyncId` khi có kết nối trở lại.
+- **Tự động hóa Chu kỳ Hóa đơn & Thanh toán SePay VietQR (`CR-01`):** Cronjob ngày 28 sinh hóa đơn hàng loạt cho 64 phòng (`< 30s`), xuất PDF A4 (`QuestPDF`) nhúng xem trực tiếp, tạo mã VietQR động chuẩn NAPAS247 và gạch nợ tức thời qua SePay Webhook.
+- **Cô lập Dữ liệu Đa tầng (`BR-14`):** Áp dụng `EF Core Global Query Filters` kết hợp phân quyền RBAC ở Backend, chặn tuyệt đối Manager dãy này truy cập dữ liệu dãy khác và chặn IDOR giữa các khách thuê.
+- **Trải nghiệm Mobile-First (`360px+`):** Thiết kế theo hệ màu Trust Teal (`DESIGN.md`), font tiếng Việt `Be Vietnam Pro`, thao tác trọng yếu của cư dân `<= 3` chạm.
 
 ---
 
-## 4. Cấu trúc Dự án (Monorepo)
+## 2. Ảnh chụp Giao diện Thực tế (Live Screenshots)
+
+Toàn bộ ảnh dưới đây được chụp trực tiếp từ môi trường triển khai thực tế tại **Vercel + Render + Supabase** (dữ liệu mẫu 64 phòng / 3 dãy):
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/01_guest_public_rooms.png" alt="Danh sách phòng trống công khai" />
+      <p align="center"><b>1. Cổng Khách vãng lai (<code>/rooms</code>)</b><br/>Tìm kiếm, lọc phòng trống theo loại phòng/mức giá & đặt lịch xem phòng.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/02_login_screen.png" alt="Màn hình đăng nhập MBHMS" />
+      <p align="center"><b>2. Đăng nhập & Bảo mật (<code>/login</code>)</b><br/>JWT + BCrypt (cost 11), Ghi nhớ tài khoản, khóa sai 5 lần/15 phút.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/03_owner_dashboard.png" alt="Dashboard Chủ nhà 64 phòng" />
+      <p align="center"><b>3. Dashboard Chủ trọ (<code>/dashboard</code>)</b><br/>4 KPI thực tế (64 phòng / 3 dãy), lọc theo dãy & tháng, biểu đồ doanh thu.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/04_room_grid.png" alt="Sơ đồ phòng 4 trạng thái màu sắc" />
+      <p align="center"><b>4. Sơ đồ Phòng Grid 4 màu (<code>/room-grid</code>)</b><br/>Trực quan hóa 4 trạng thái (Trống, Đang thuê, Đặt cọc, Bảo trì) theo dãy.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/05_electricity_offline.png" alt="Ghi chỉ số điện Offline-First" />
+      <p align="center"><b>5. Ghi Chỉ số Điện Offline-First (<code>/electricity</code>)</b><br/>Lưu tạm IndexedDB khi mất mạng, cảnh báo điện tăng &gt; 200% TB 3 tháng.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/06_invoices_sepay_vietqr.png" alt="Thanh toán SePay VietQR chuẩn NAPAS247" />
+      <p align="center"><b>6. Hóa đơn &amp; SePay VietQR (<code>/my-invoices</code>)</b><br/>Mã QR chuyển khoản động NAPAS247 kèm sao chép nhanh &amp; đối soát Webhook.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/08_reports_analytics.png" alt="Báo cáo Doanh thu 12 tháng & Xuất Excel" />
+      <p align="center"><b>7. Báo cáo Doanh thu &amp; Công nợ (<code>/reports</code>)</b><br/>Biểu đồ 12 tháng Recharts, công nợ quá hạn, tỷ lệ lấp đầy &amp; Xuất Excel <code>.xlsx</code>.</p>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="./docs/screenshots/07_tenant_portal_mobile.png" width="230" alt="Cổng cư dân Mobile-First 390px" />
+      <p align="center"><b>8. Cổng Cư dân Mobile-First (<code>390×844</code>)</b><br/>Nhắc hóa đơn trực tiếp, nút VietQR 1 chạm &amp; <code>BottomNav</code> tối ưu di động.</p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 3. Kiến trúc Hệ thống & Công nghệ
+
+### 3.1. Sơ đồ Kiến trúc Triển khai (System Architecture)
+
+```mermaid
+flowchart LR
+    subgraph Client["Frontend — Vercel (Next.js 16 App Router)"]
+        UI["UI Trust Teal\nTailwind CSS 4 + shadcn/ui"]
+        TQ["TanStack Query\nCache & State"]
+        IDB["Dexie.js (IndexedDB)\nOffline Electricity Queue"]
+        UI --> TQ
+        UI --> IDB
+    end
+
+    subgraph API["Backend — Render (ASP.NET Core .NET 10 Clean Architecture)"]
+        WEB["WebApi\nControllers + JWT + Swagger"]
+        APP["Application\nServices + Validators + DTOs"]
+        INF["Infrastructure\nEF Core 10 + BR-14 Query Filters\nAuditLog Interceptor + Cronjobs"]
+        DOM["Domain\n16 Entities + Business Rules"]
+        WEB --> APP --> INF --> DOM
+    end
+
+    subgraph External["Cloud Data & Third-Party Integrations"]
+        SB_DB[("Supabase Cloud\nPostgreSQL 16 (ap-southeast-1)")]
+        SB_ST[("Supabase Storage\nPublic Rooms + Private Signed URLs")]
+        SEPAY["SePay VietQR & Webhook\nNAPAS247 Auto-Reconciliation"]
+        RESEND["Resend Email\nTransactional HTML Emails"]
+        GHA["GitHub Actions\nCI Build/Test + Daily DB Backup"]
+    end
+
+    TQ -- "HTTPS REST API + Refresh Cookie" --> WEB
+    IDB -- "POST /sync-batch (Idempotent)" --> WEB
+    INF -- "Npgsql (SSL)" --> SB_DB
+    INF -- "Upload / 15m Signed URL" --> SB_ST
+    SEPAY -- "POST /api/webhooks/sepay (Apikey)" --> WEB
+    INF -- "HTTPS API" --> RESEND
+    GHA -. "Daily pg_dump (30d retention)" .-> SB_DB
+```
+
+### 3.2. Ngăn xếp Công nghệ (Tech Stack)
+
+| Tầng | Công nghệ & Thư viện | Điểm nhấn Kỹ thuật |
+| :--- | :--- | :--- |
+| **Backend** | **ASP.NET Core Web API (.NET 10)**, C# 13 | Clean Architecture 4 lớp (`Domain`, `Application`, `Infrastructure`, `WebApi`), nén phản hồi Brotli/Gzip, khóa cứng múi giờ `Asia/Ho_Chi_Minh` (`UTC+7`). |
+| **ORM & Database** | **EF Core 10**, **PostgreSQL 16** (`Npgsql`), **Supabase** | 16 Entities & 16 Fluent API Configurations, **Global Query Filters** (`BR-14`, Tenant Isolation, Soft Delete), **AuditLog Interceptor** Append-Only (`NFR-11`). |
+| **Bảo mật & Tài liệu** | **JWT Bearer**, **BCrypt (`cost >= 11`)**, **QuestPDF**, **OpenXML** | HttpOnly Refresh Cookie (`SameSite=None; Secure`), Lockout 5 lần/15 phút, Signed URL 15 phút cho ảnh CCCD & Hợp đồng PDF, xuất PDF Hóa đơn & Excel `.xlsx`. |
+| **Frontend** | **Next.js 16 (Turbopack)**, **React 19**, **TypeScript** | App Router 4 Route Groups (`(public)`, `(auth)`, `(admin)`, `(tenant)`), **Tailwind CSS 4**, **shadcn/ui**, **Recharts**, **TanStack Query**, font `Be Vietnam Pro`. |
+| **Offline-First** | **Dexie.js** (IndexedDB) | Lưu cục bộ bản ghi chốt điện khi mất mạng và đồng bộ hàng loạt chống trùng lặp bằng `ClientSyncId`. |
+| **Tích hợp & DevOps** | **SePay VietQR**, **Resend**, **Docker**, **GitHub Actions** | Đối soát chuyển khoản tự động, gửi email HTML 4 mẫu Trust Teal, CI tự động chạy **407 xUnit tests** + Next.js build và backup DB hàng ngày (30 ngày). |
+
+---
+
+## 4. Tính năng Cốt lõi theo 4 Vai trò
+
+| Vai trò | Phạm vi & Nghiệp vụ Chính |
+| :--- | :--- |
+| **Chủ trọ (`OWNER`)** | Toàn quyền trên 3 dãy / 64 phòng: Dashboard 4 KPI & biểu đồ 12 tháng, quản lý dãy/phòng/khách thuê/hợp đồng (upload PDF, gia hạn, chấm dứt tính phạt cọc 50% nếu báo `< 30` ngày), tùy chỉnh 5 đơn giá dịch vụ, phân quyền Quản lý theo dãy (`BR-14`), phát hành hóa đơn & phụ thu, gửi thông báo toàn dãy (Broadcast), xem & xuất Excel báo cáo doanh thu/công nợ/lấp đầy. |
+| **Quản lý dãy (`MANAGER`)** | Vận hành toàn bộ nghiệp vụ phòng, hợp đồng, ghi chỉ số điện **Offline-First**, theo dõi hóa đơn và xử lý phiếu sự cố **chỉ trong phạm vi dãy trọ được phân công** (`BR-14` chặn `403 Forbidden` khi truy cập trái dãy). |
+| **Khách thuê (`TENANT`)** | Cổng cư dân Mobile-First (`<= 3` chạm): xem hợp đồng & đọc file PDF trực tiếp trên màn hình, xem lịch sử tiêu thụ điện 12 tháng, tra cứu & tải PDF hóa đơn, thanh toán 1 chạm qua **SePay VietQR**, gửi phiếu sự cố kèm tối đa 3 ảnh, bình luận 2 chiều & đánh giá `1–5` sao sau khi hoàn tất. |
+| **Khách vãng lai (`GUEST`)** | Duyệt công khai danh sách phòng đang trống (`/rooms`), lọc theo loại phòng (Đơn/Đôi/Gia đình) & mức giá, xem tiện ích và gửi yêu cầu đặt lịch xem phòng trực tiếp. |
+
+---
+
+## 5. Cấu trúc Monorepo & Thư viện Tài liệu
 
 ```text
 Boarding-House-Management/
-├── .agent/                 # Agent rules, skills (impeccable, daily-plan-execution)
-├── .github/
-│   └── workflows/ci.yml    # GitHub Actions CI pipeline (.NET 10 + Next.js)
-├── backend/                # ASP.NET Core .NET 10 Web API (Clean Architecture)
+├── .agent/                         # Quy tắc phát triển (clean-ui-copy) & kỹ năng chuyên biệt
+├── .github/workflows/
+│   ├── ci.yml                      # CI pipeline tự động build .NET 10 + 407 xUnit Tests + Next.js 16
+│   └── db-backup.yml               # Cronjob sao lưu PostgreSQL hàng ngày lưu giữ 30 ngày (NFR-10)
+├── backend/                        # ASP.NET Core .NET 10 Web API (Clean Architecture)
 │   ├── src/
-│   │   ├── MBHMS.Domain/           # Thực thể lõi, Enums, Rules constants (BR-01 -> BR-14)
-│   │   ├── MBHMS.Application/      # DTOs, Interfaces, Validators
-│   │   ├── MBHMS.Infrastructure/   # EF Core DbContext, PostgreSQL, Interceptors, Migrations
-│   │   └── MBHMS.WebApi/           # REST Controllers, Middlewares, Program.cs
-│   ├── tests/
-│   │   └── MBHMS.UnitTests/        # Bộ kiểm thử tự động xUnit (370 Tests PASS)
-│   ├── Dockerfile                  # Dockerfile đa tầng khóa múi giờ UTC+7
-│   └── MBHMS.sln                   # Solution file .NET 10
-├── frontend/               # Next.js App Router (TypeScript + Tailwind CSS + shadcn/ui)
+│   │   ├── MBHMS.Domain/           # 16 Entities, Enums & Business Rules (BR-01 -> BR-14)
+│   │   ├── MBHMS.Application/      # Services, DTOs, Interfaces, Validators
+│   │   ├── MBHMS.Infrastructure/   # EF Core DbContext, Interceptors, Background Jobs, SePay/Resend/PDF/Excel, Demo Seed
+│   │   └── MBHMS.WebApi/           # REST Controllers, Middlewares, Swagger JWT, Program.cs
+│   ├── tests/MBHMS.UnitTests/      # Bộ kiểm thử tự động xUnit (407 Tests PASS: Unit, E2E, BR-14 Security, Scale)
+│   ├── Dockerfile                  # Dockerfile đa tầng khóa cứng múi giờ Asia/Ho_Chi_Minh
+│   └── MBHMS.sln
+├── frontend/                       # Next.js 16 App Router (TypeScript + Tailwind CSS 4 + shadcn/ui)
 │   ├── src/
-│   │   ├── app/                    # 4 Route Groups: (public), (auth), (admin), (tenant)
-│   │   ├── components/ui/          # Thư viện component shadcn/ui
-│   │   ├── components/layout/      # AppShell, BottomNav (360px), Sidebar, Header
-│   │   ├── lib/                    # api-client.ts, offline-db.ts, formatters.ts
-│   │   └── types/                  # TypeScript Interfaces đồng bộ Backend
+│   │   ├── app/                    # 4 Route Groups: (public), (auth), (admin), (tenant) — 25 routes
+│   │   ├── components/             # ui/, layout/ (AppShell, Sidebar, BottomNav), common/ (PdfInlineViewer), invoices/
+│   │   ├── lib/                    # api-client.ts, offline-db.ts (Dexie.js), formatters.ts
+│   │   └── providers/              # AuthProvider, QueryProvider
+│   ├── .env.example
 │   └── package.json
-├── docs/                   # Hồ sơ Phân tích Nghiệp vụ (BA), Kiến trúc & Kế hoạch
-│   ├── PROJECT_STATE.md    # Trạng thái tổng kết Giai đoạn 1–2 & Sẵn sàng Sprint 1
-│   ├── MBHMS_SRS_v1.0.md   # Tài liệu SRS Baseline v1.0 hoàn chỉnh (CP-04 Gate 1)
-│   ├── 02_vision_and_scope.md # Tầm nhìn, Phạm vi & Ma trận phân quyền RBAC chi tiết
-│   ├── 03_data_dictionary.md  # Từ điển dữ liệu 16 bảng (PostgreSQL 16 <-> .NET 10 EF Core)
-│   ├── 04_api_contract.md  # Đặc tả 8 nhóm RESTful API Endpoints, Offline Sync & SePay Webhook
-│   ├── CR-01_Change_Payment_Gateway_To_SePay.md # Phiếu thay đổi sang SePay VietQR & Webhook
-│   ├── database/           # Script SQL Idempotent Supabase (16 bảng) & hướng dẫn 2 Buckets
-│   ├── diagrams/           # Sơ đồ ERD, Use Case, 3 Sequence & 5 BPMN 2.0 (.svg/.dbml/.puml/.bpmn)
-│   ├── use-cases/          # Đặc tả chi tiết 10 Use Cases cốt lõi (UC-01 -> UC-10)
-│   ├── design/             # Low-fi Wireframes SVG & 13 màn hình Mockup Hi-Fi v2.0 (PNG 2x)
-│   ├── requirements/       # Ma trận truy vết (RTM.md), SRS gốc & 7 Ghi chú triển khai
-│   ├── planning/           # Master Plan (70 ngày + 10 ngày Buffer) & Daily Plans (DAY-001 -> DAY-055)
-│   └── development/        # DEVELOPMENT_LOG.md (Nhật ký phát triển Append-Only)
-├── scripts/                # Scripts kiểm toán phạm vi (verify-scope.ps1)
-├── docker-compose.yml      # Khởi chạy Postgres 16 & Backend .NET 10
-├── PRODUCT.md              # Bối cảnh sản phẩm định hình bởi Impeccable
-├── DESIGN.md               # Hệ thống thiết kế Tokens & Typography
-├── AGENTS.md               # Quy tắc phát triển Daily Plan-Driven
-└── README.md               # Tài liệu giới thiệu dự án
+├── docs/                           # Hồ sơ BA, Kiến trúc, Kiểm thử & Bàn giao đầy đủ
+│   ├── handover/                   # FINAL_HANDOVER_PACKAGE_v1.0.md, 14 Slide 16:9, Q&A 15 câu, Storyboard Video Demo
+│   ├── screenshots/                # 8 ảnh chụp màn hình thực tế từ Live Cloud App
+│   ├── testing/                    # TEST_PLAN_AND_CASES.md (104 TC), UAT_SESSION_REPORT_DAY63.md, MVP_ACCEPTANCE_REPORT_PHASE6.md
+│   ├── deployment/                 # CLOUD_DEPLOYMENT_GUIDE.md (Supabase + Render + Vercel)
+│   ├── database/                   # supabase_schema_v1.0.sql, SUPABASE_SETUP.md, DEMO_SEED_CREDENTIALS.md
+│   ├── diagrams/                   # ERD 16 bảng, Use Case, 3 Sequence & 5 BPMN 2.0 (.svg/.dbml/.puml/.bpmn)
+│   ├── design/                     # Low-fi Wireframes SVG & 13 Mockups Hi-Fi v2.0 (PNG 2x)
+│   ├── use-cases/                  # 10 đặc tả Use Cases cốt lõi (UC-01 -> UC-10)
+│   ├── requirements/               # RTM.md (100% truy vết), SRS.md & IMPLEMENTATION_NOTES.md
+│   ├── planning/                   # MASTER_PLAN.md (70 ngày + 10 ngày Buffer) & Daily Plans (DAY-001 -> DAY-070)
+│   ├── development/                # DEVELOPMENT_LOG.md (Nhật ký phát triển Append-Only)
+│   ├── MBHMS_SRS_v1.0.md           # Tài liệu Đặc tả Yêu cầu Phần mềm Baseline v1.0
+│   ├── 03_data_dictionary.md       # Từ điển dữ liệu 16 bảng
+│   ├── 04_api_contract.md          # Đặc tả 8 nhóm RESTful API Endpoints
+│   └── PROJECT_STATE.md            # Trạng thái tổng thể dự án hiện tại
+├── scripts/
+│   ├── verify-scope.ps1            # Kiểm toán ranh giới Target Files theo Daily Plan
+│   ├── backup-db.ps1               # Script sao lưu PostgreSQL cục bộ
+│   ├── smoke-test-cloud.ps1        # Smoke-test 6 bước hạ tầng Cloud
+│   ├── uat-cloud-walkthrough.ps1   # Kiểm thử tự động 13 luồng UAT 4 vai trò trên Cloud Live
+│   └── demo-rehearsal-prep.ps1     # Đánh thức Cloud & xác minh 5 bước tiền kỳ trước Demo/Bảo vệ
+├── mbhms.openapi.json              # Đặc tả OpenAPI 3.0.4 xuất từ Swashbuckle (15 Controllers / 86 Endpoints)
+├── MBHMS.postman_collection.json   # Bộ Postman Collection v2.1 (10 thư mục / 86 Endpoints + Test Scripts)
+├── MBHMS.local.postman_environment.json  # Postman Environment cục bộ (http://localhost:5143)
+├── MBHMS.cloud.postman_environment.json  # Postman Environment Cloud Live (https://mbhms-api.onrender.com)
+├── docker-compose.yml              # Khởi chạy PostgreSQL 16 + Backend .NET 10 cục bộ
+├── render.yaml                     # Render Infrastructure-as-Code Blueprint
+├── .env.example                    # Mẫu cấu hình biến môi trường Backend
+├── PRODUCT.md                      # Định vị sản phẩm & trải nghiệm người dùng
+├── DESIGN.md                       # Hệ thống Design Tokens Trust Teal & Typography
+├── AGENTS.md                       # Quy tắc phát triển Daily Plan-Driven
+└── README.md
 ```
 
-### 4.1. Mục lục Truy cập Nhanh Hồ sơ Phân tích & Thiết kế (`BA & Architecture Docs`)
+### 5.1. Mục lục Truy cập Nhanh Hồ sơ Dự án
 
-| Nhóm Tài liệu | Tệp / Thư mục Chính thức | Mốc Kiểm soát |
+| Nhóm Tài liệu | Đường dẫn Chính thức | Trạng thái |
 | :--- | :--- | :---: |
-| **Trạng thái Dự án & Sẵn sàng Sprint 1** | [docs/PROJECT_STATE.md](./docs/PROJECT_STATE.md) · [Supabase Setup](./docs/database/SUPABASE_SETUP.md) | `CP-04 Gate 2` |
-| **Đặc tả Yêu cầu Phần mềm (SRS v1.0)** | [docs/MBHMS_SRS_v1.0.md](./docs/MBHMS_SRS_v1.0.md) | `CP-04 Gate 1` |
-| **Từ điển Dữ liệu 16 Bảng & Sơ đồ ERD** | [docs/03_data_dictionary.md](./docs/03_data_dictionary.md) · [docs/diagrams/erd.svg](./docs/diagrams/erd.svg) | `CP-01` & `CP-04` |
-| **RESTful API Contract (8 Nhóm API)** | [docs/04_api_contract.md](./docs/04_api_contract.md) · [CR-01 SePay](./docs/CR-01_Change_Payment_Gateway_To_SePay.md) | `CP-04 Gate 2` |
-| **10 Use Cases, 3 Sequence & 5 BPMN 2.0** | [UC 01–05](./docs/use-cases/01_rooms_and_contracts.md) · [UC 06–10](./docs/use-cases/02_billing_tickets_auth.md) · [Sơ đồ](./docs/diagrams) | `CP-02` |
-| **Wireframes, 13 Mockup Hi-Fi v2.0 & Design System** | [docs/design/README.md](./docs/design/README.md) · [Mockups PNG 2x](./docs/design/mockups_hifi) · [DESIGN.md](./DESIGN.md) | `CP-03 (v2.0)` |
-| **Ma trận Truy vết Yêu cầu & Ghi chú Triển khai** | [docs/requirements/RTM.md](./docs/requirements/RTM.md) · [IMPLEMENTATION_NOTES.md](./docs/requirements/IMPLEMENTATION_NOTES.md) | `Live Sync` |
+| **Hồ sơ Bàn giao, Slide Bảo vệ & Video Demo** | [FINAL_HANDOVER_PACKAGE_v1.0.md](./docs/handover/FINAL_HANDOVER_PACKAGE_v1.0.md) · [14 Slides 16:9](./docs/handover/MBHMS_DEFENSE_SLIDES.html) · [15 Q&A](./docs/handover/DEFENSE_PRESENTATION_OUTLINE_AND_QA.md) · [Video Script](./docs/handover/VIDEO_DEMO_SCRIPT_AND_STORYBOARD.md) | **`v1.0-release`** |
+| **Tài liệu API (OpenAPI 3.0 & Postman `86` Endpoints)** | [mbhms.openapi.json](./mbhms.openapi.json) · [MBHMS.postman_collection.json](./MBHMS.postman_collection.json) · [Local Env](./MBHMS.local.postman_environment.json) · [Cloud Env](./MBHMS.cloud.postman_environment.json) | `86/86 Verified` |
+| **Biên bản Nghiệm thu MVP & Test Plan (`104` TC)** | [MVP_ACCEPTANCE_REPORT_PHASE6.md](./docs/testing/MVP_ACCEPTANCE_REPORT_PHASE6.md) · [TEST_PLAN_AND_CASES.md](./docs/testing/TEST_PLAN_AND_CASES.md) · [UAT Day 63](./docs/testing/UAT_SESSION_REPORT_DAY63.md) | `v0.6-phase6` |
+| **Hướng dẫn Deploy Cloud & Tài khoản Demo** | [CLOUD_DEPLOYMENT_GUIDE.md](./docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md) · [DEMO_SEED_CREDENTIALS.md](./docs/database/DEMO_SEED_CREDENTIALS.md) · [render.yaml](./render.yaml) | `Live Verified` |
+| **Đặc tả Yêu cầu (SRS v1.0) & Ma trận RTM** | [MBHMS_SRS_v1.0.md](./docs/MBHMS_SRS_v1.0.md) · [RTM.md](./docs/requirements/RTM.md) · [IMPLEMENTATION_NOTES.md](./docs/requirements/IMPLEMENTATION_NOTES.md) | `100% Sync` |
+| **CSDL 16 Bảng, ERD & API Contract** | [03_data_dictionary.md](./docs/03_data_dictionary.md) · [erd.svg](./docs/diagrams/erd.svg) · [04_api_contract.md](./docs/04_api_contract.md) · [CR-01 SePay](./docs/CR-01_Change_Payment_Gateway_To_SePay.md) | `Baseline v1.0` |
+| **Use Cases, BPMN 2.0, Sequence & Design System** | [UC 01–05](./docs/use-cases/01_rooms_and_contracts.md) · [UC 06–10](./docs/use-cases/02_billing_tickets_auth.md) · [Design Mockups](./docs/design/README.md) · [DESIGN.md](./DESIGN.md) | `Approved` |
+| **Trạng thái & Nhật ký Phát triển** | [PROJECT_STATE.md](./docs/PROJECT_STATE.md) · [MASTER_PLAN.md](./docs/planning/MASTER_PLAN.md) · [DEVELOPMENT_LOG.md](./docs/development/DEVELOPMENT_LOG.md) | **`70/70 Completed`** |
 
 ---
 
-## 5. Hướng dẫn Khởi chạy Cục bộ (Local Development Guide)
+## 6. Hướng dẫn Cài đặt & Khởi chạy Cục bộ (Local Setup)
 
-### 5.1. Yêu cầu Tiên quyết
-* **.NET 10 SDK** (phiên bản 10.0.x)
-* **Node.js** (phiên bản 20.x hoặc mới hơn) & **npm**
-* **Docker Desktop** (nếu khởi chạy qua Docker container)
+### 6.1. Yêu cầu Tiên quyết
 
-### 5.2. Khởi chạy Nhanh với Docker Compose
-Khởi chạy đồng thời cơ sở dữ liệu PostgreSQL và Backend Web API:
+- **.NET 10 SDK** (`10.0.x`)
+- **Node.js** (`20.x` trở lên) & **npm**
+- **Docker Desktop** (khuyến nghị để chạy nhanh PostgreSQL 16)
+- **EF Core CLI** *(nếu chạy migration thủ công)*: `dotnet tool install --global dotnet-ef`
+
+### 6.2. Bước 1 — Clone Dự án & Khai báo Biến Môi trường
 
 ```bash
-# 1. Khởi chạy toàn bộ container nền
-docker compose up -d
+git clone https://github.com/vothang4105/Boarding-House-Management.git
+cd Boarding-House-Management
 
-# 2. Kiểm tra trạng thái các service
+# Tạo tệp cấu hình cục bộ từ template (không commit tệp .env thật lên Git)
+cp .env.example .env
+cp frontend/.env.example frontend/.env.local
+```
+
+Các biến môi trường cốt lõi cần lưu ý (xem đầy đủ trong [.env.example](./.env.example) và [frontend/.env.example](./frontend/.env.example)):
+
+| Biến môi trường | Vị trí | Mô tả ngắn gọn |
+| :--- | :---: | :--- |
+| `ConnectionStrings__DefaultConnection` | Backend | Chuỗi kết nối PostgreSQL 16 local hoặc Supabase Session Pooler (`SSL Mode=Require`). |
+| `Jwt__Secret` | Backend | Chuỗi khóa bí mật ký JWT tối thiểu 32 ký tự. |
+| `Database__AutoMigrate` / `Seed__EnableDemoData` | Backend | Tự áp dụng migration khi khởi động (`true/false`) và bật nạp 64 phòng mẫu Idempotent. |
+| `Supabase__Url` / `Supabase__ServiceRoleKey` | Backend | Lưu ảnh phòng (Public Bucket) và ảnh CCCD/Hợp đồng PDF (Private Bucket Signed URL 15 phút). |
+| `SePay__BankCode` / `SePay__AccountNumber` / `SePay__WebhookSecret` | Backend | Cấu hình tạo VietQR động chuẩn NAPAS247 và khóa `Apikey` xác thực SePay Webhook. |
+| `Email__Resend__ApiKey` | Backend | Gửi email HTML thông báo hóa đơn, quá hạn, sự cố và đặt lại mật khẩu. |
+| `NEXT_PUBLIC_API_URL` | Frontend | URL gốc Backend API kết thúc bằng `/api` (Local: `http://localhost:5143/api`). |
+
+### 6.3. Bước 2 — Khởi chạy Ứng dụng
+
+#### Cách A: Khởi chạy nhanh PostgreSQL + Backend bằng Docker Compose
+
+```bash
+# Khởi chạy container PostgreSQL 16 (port 5432) và Backend .NET 10 (port 5143)
+docker compose up -d
 docker compose ps
 ```
 
-Container Backend sẽ lắng nghe tại `http://localhost:5143`.
+Sau đó mở terminal thứ hai để khởi chạy Frontend:
 
-### 5.3. Khởi chạy Thủ công Từng Thành phần
-
-#### Bước 1: Cơ sở Dữ liệu & Backend Web API
 ```bash
-# Di chuyển vào thư mục backend
-cd backend
-
-# Áp dụng migration khởi tạo vào PostgreSQL
-dotnet ef database update --project src/MBHMS.Infrastructure --startup-project src/MBHMS.WebApi
-
-# Khởi chạy Backend Web API server
-dotnet run --project src/MBHMS.WebApi
-```
-
-* **Swagger UI:** Truy cập `http://localhost:5143/swagger` để kiểm thử API và nút Authorize Bearer Token.
-* **Health Check API:** Truy cập `http://localhost:5143/api/health` kiểm tra trạng thái kết nối Database và giờ UTC+7.
-
-#### Bước 2: Khởi chạy Frontend Next.js
-```bash
-# Di chuyển vào thư mục frontend
 cd frontend
-
-# Cài đặt thư viện dependencies
 npm install --legacy-peer-deps
-
-# Khởi chạy server phát triển
 npm run dev
 ```
 
-* Truy cập giao diện ứng dụng tại `http://localhost:3000`.
+#### Cách B: Khởi chạy Thủ công từng thành phần (Dev Mode)
+
+```bash
+# 1. Chỉ khởi chạy PostgreSQL 16 container (nếu chưa cài Postgres local)
+docker compose up -d postgres
+
+# 2. Áp dụng migration và chạy Backend .NET 10 Web API
+cd backend
+dotnet ef database update --project src/MBHMS.Infrastructure --startup-project src/MBHMS.WebApi
+dotnet run --project src/MBHMS.WebApi
+```
+
+```bash
+# 3. Ở terminal khác, khởi chạy Frontend Next.js 16
+cd frontend
+npm install --legacy-peer-deps
+npm run dev
+```
+
+- **Frontend Web App:** `http://localhost:3000`
+- **Backend Swagger UI:** `http://localhost:5143/swagger`
+- **Backend Health Check:** `http://localhost:5143/api/health`
+
+### 6.4. Nạp Dữ liệu Mẫu 64 Phòng & Tài khoản Demo
+
+Hệ thống tích hợp bộ Seed 100% Idempotent (`1 Owner`, `2 Managers`, `10 Tenants`, `3 Dãy`, `64 Phòng`, `10 Hợp đồng`, `60 Chỉ số điện`, `60 Hóa đơn`, `4 Tickets`):
+
+```bash
+# Chạy một lần để nạp bộ dữ liệu mẫu 64 phòng vào DB cục bộ
+dotnet run --project backend/src/MBHMS.WebApi/MBHMS.WebApi.csproj -- --seed-demo
+```
+
+Hoặc đặt biến môi trường `Seed__EnableDemoData=true` khi khởi chạy trên Docker/Cloud.
+
+| Vai trò | Họ và tên | Email đăng nhập | Mật khẩu Demo | Phạm vi Trải nghiệm |
+| :---: | :--- | :--- | :---: | :--- |
+| **OWNER** | Nguyễn Thị Lan | `lan.owner@mbhms.vn` | `Owner@2026!` | Toàn bộ **3 Dãy / 64 Phòng**, Dashboard, Báo cáo, Broadcast |
+| **MANAGER** | Trần Quốc Bảo | `bao.manager@mbhms.vn` | `Demo@2026!` | Chỉ **Dãy A (`22` phòng)** — bị chặn `403` khi chạm Dãy B/C (`BR-14`) |
+| **MANAGER** | Lê Hoàng Nam | `nam.manager@mbhms.vn` | `Demo@2026!` | **Dãy B (`22` phòng)** & **Dãy C (`20` phòng)** (`BR-14`) |
+| **TENANT** | Trần Thị Ngọc Anh | `anh.a102@sv.vn` | `Demo@2026!` | Phòng **A102** — có hóa đơn chờ thanh toán **SePay VietQR** & cảnh báo điện `> 200%` |
+
+*Danh sách đầy đủ cả 10 tài khoản cư dân (bao gồm hóa đơn `PAID`, `SENT`, `OVERDUE`, `DRAFT` và các trạng thái Ticket) xem tại [docs/database/DEMO_SEED_CREDENTIALS.md](./docs/database/DEMO_SEED_CREDENTIALS.md).*
 
 ---
 
-## 6. Hướng dẫn Triển khai Cloud (Smoke Deploy Guide)
+## 7. Triển khai Cloud & Kiểm thử Tự động
 
-### 6.1. Backend lên Render / Railway (Free Tier)
-1. Kết nối repository GitHub với Render / Railway.
-2. Chọn hình thức build bằng `Dockerfile` (đường dẫn: `backend/Dockerfile`).
-3. Khai báo các Environment Variables:
-   * `ConnectionStrings__DefaultConnection`: Chuỗi kết nối Supabase Cloud PostgreSQL.
-   * `ASPNETCORE_ENVIRONMENT`: `Production`
-   * `TZ`: `Asia/Ho_Chi_Minh`
-4. Kiểm tra endpoint công khai: `https://<backend-app>.onrender.com/api/health`.
+### 7.1. Triển khai Cloud Free Tier (Supabase + Render + Vercel)
 
-### 6.2. Frontend lên Vercel (Free Tier)
-1. Import repository GitHub trên Vercel.
-2. Thiết lập Root Directory: `frontend`.
-3. Khai báo Environment Variable:
-   * `NEXT_PUBLIC_API_URL`: `https://<backend-app>.onrender.com/api`
-4. Deploy và truy cập URL Vercel kiểm tra thông suốt 3 tầng: `Frontend (Vercel) -> Backend (.NET 10) -> Database (Supabase)`.
+Quy trình triển khai từng bước (cấu hình Session Pooler IPv4, 2 Storage Buckets, 26 biến môi trường Render Blueprint `render.yaml`, CORS + Cross-Site Cookie và Vercel Root Directory) được hướng dẫn chi tiết tại **[docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md](./docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md)**.
 
----
+### 7.2. Bộ Lệnh Kiểm thử & Xác minh Chất lượng
 
-## 7. Tổng kết Mốc Giai đoạn 1 (Phase 1 Baseline: v0.1.0-foundation)
+```bash
+# 1. Biên dịch Backend & chạy trọn bộ 407 bài kiểm thử tự động xUnit
+#    (Unit, Full-System E2E, BR-14 Cross-Building Security, Offline Sync, Scale 64 rooms)
+dotnet build backend/MBHMS.sln -m:1
+dotnet test backend/tests/MBHMS.UnitTests/MBHMS.UnitTests.csproj --no-build --verbosity minimal
 
-| Ngày | Nội dung hoàn thành | Trạng thái |
-| :---: | :--- | :---: |
-| **DAY-001** | Nghiên cứu SRS, phân tích kiến trúc Monorepo và ma trận MoSCoW | ✅ COMPLETED |
-| **DAY-002** | Khởi tạo GitHub repo, phân nhánh Git Flow, cấu hình Conventional Commits | ✅ COMPLETED |
-| **DAY-003** | Xây dựng khung Ma trận truy vết yêu cầu phần mềm (`RTM.md`) | ✅ COMPLETED |
-| **DAY-004** | Thiết lập môi trường .NET 10, Node.js, Docker Compose PostgreSQL 16 | ✅ COMPLETED |
-| **DAY-005** | Chốt hạ tầng Cloud Supabase, SePay VietQR, Mailtrap & lập phiếu CR-01 | ✅ COMPLETED |
-| **DAY-006** | Biên soạn tài liệu Vision & Scope (`02_vision_and_scope.md`) và ma trận RBAC | ✅ COMPLETED |
-| **DAY-007** | Dựng khung Backend .NET 10 Clean Architecture, Swagger JWT, UTC+7 | ✅ COMPLETED |
-| **DAY-008** | Dựng khung Frontend Next.js App Router, shadcn/ui, Dexie.js, PRODUCT/DESIGN.md | ✅ COMPLETED |
-| **DAY-009** | Cấu hình EF Core, Npgsql, Soft Delete, migration InitialCreate, canConnect | ✅ COMPLETED |
-| **DAY-010** | Đóng gói Dockerfile đa tầng, GitHub Actions CI, README.md, Release Tag v0.1.0 | ✅ COMPLETED |
+# 2. Kiểm tra kiểu TypeScript & biên dịch Production Frontend (Next.js 16 Turbopack)
+npx --prefix frontend tsc -p frontend/tsconfig.json --noEmit
+npm --prefix frontend run build
+```
 
----
+```powershell
+# 3. Smoke-test 6 bước hạ tầng Cloud (Health, Swagger, Auth, CORS, VietQR)
+powershell -ExecutionPolicy Bypass -File scripts/smoke-test-cloud.ps1 `
+  -ApiBaseUrl "https://mbhms-api.onrender.com" `
+  -FrontendUrl "https://boarding-house-management-xi.vercel.app"
 
-## 8. Tổng kết Mốc Giai đoạn 2 (Phase 2 Baseline: `cp-04-analysis-baseline` / `v0.2-phase2`)
+# 4. Chạy kịch bản UAT tự động 13 bước cho 4 vai trò trên Cloud Live
+powershell -ExecutionPolicy Bypass -File scripts/uat-cloud-walkthrough.ps1 `
+  -ApiBaseUrl "https://mbhms-api.onrender.com" `
+  -FrontendUrl "https://boarding-house-management-xi.vercel.app"
 
-| Cụm Ngày | Mốc Kiểm Soát | Nội dung hoàn thành | Trạng thái |
-| :---: | :---: | :--- | :---: |
-| **DAY-011** | `cp-01-erd-approved` | Thiết kế sơ đồ ERD chuẩn hóa 16 bảng (`erd.dbml` / `erd.svg`) | ✅ COMPLETED |
-| **DAY-012 → 015** | `cp-02-flows-approved` | Use Case Overview, 10 đặc tả UC, 3 Sequence Diagrams & 5 BPMN 2.0 | ✅ COMPLETED |
-| **DAY-016 → 018** | `cp-03-ui-ux-approved` | Low-fi Wireframes & nâng cấp trọn bộ **13 Mockup Hi-Fi v2.0** (`ui-ux-pro-max` Trust Teal) | ✅ COMPLETED |
-| **DAY-019 → 020** | `cp-04-ba-docs-approved` | Từ điển Dữ liệu 16 bảng (`03_data_dictionary.md`) & Tài liệu `MBHMS_SRS_v1.0.md` | ✅ COMPLETED |
-| **DAY-021 → 024** | `CP-04 Gate 2` | `04_api_contract.md`, 16 Entities + Fluent API, Global Query Filters (`BR-14`), `AuditLogSaveChangesInterceptor` (`NFR-11`), `36/36` xUnit Tests PASS | ✅ COMPLETED |
-| **DAY-025** | **`cp-04-analysis-baseline`** | Đối chiếu chéo 3 lớp, xuất `supabase_schema_v1.0.sql` + `SUPABASE_SETUP.md`, chốt `PROJECT_STATE.md`, đóng Giai đoạn 2 | ✅ COMPLETED |
+# 5. Kiểm toán phạm vi tệp Daily Plan
+powershell -ExecutionPolicy Bypass -File scripts/verify-scope.ps1 `
+  docs/planning/daily-plans/DAY-070.md
+
+# 6. Đánh thức Cloud & xác minh 5 bước sẵn sàng trước khi Demo/Bảo vệ
+powershell -ExecutionPolicy Bypass -File scripts/demo-rehearsal-prep.ps1
+```
+
+### 7.3. Tài liệu API Swagger & Hướng dẫn Import Postman (`86/86` Endpoints)
+
+1. **Swagger OpenAPI 3.0.4:** Mở trực tiếp `http://localhost:5143/swagger` (hoặc `https://mbhms-api.onrender.com/swagger`), hoặc import tệp [mbhms.openapi.json](./mbhms.openapi.json) vào Swagger Editor / Insomnia / Postman.
+2. **Import vào Postman (3 bước):**
+   - Chọn **Import** trong Postman và kéo thả tệp [MBHMS.postman_collection.json](./MBHMS.postman_collection.json) cùng [MBHMS.local.postman_environment.json](./MBHMS.local.postman_environment.json) (hoặc [MBHMS.cloud.postman_environment.json](./MBHMS.cloud.postman_environment.json)).
+   - Chọn Environment tương ứng ở góc trên phải Postman.
+   - Chạy request `02. Authentication & Security -> Đăng nhập (Tự lưu accessToken)`: script tự động lưu Bearer JWT vào `{{accessToken}}` để gọi ngay toàn bộ `86` endpoints (riêng `POST /api/webhooks/sepay` dùng header `Authorization: Apikey {{sepayWebhookSecret}}`).
 
 ---
 
-## 9. Tổng kết Mốc Giai đoạn 3 — Sprint 1 (Phase 3 Baseline: `v0.3-phase3`)
+## 8. Xử lý Sự cố Thường gặp (Troubleshooting)
 
-| Cụm Ngày | Yêu Cầu Bao Phủ | Nội dung hoàn thành | Trạng thái |
-| :---: | :---: | :--- | :---: |
-| **DAY-026 → 027** | `FR-44`–`FR-48`, `NOTE-01..04` | Auth JWT + BCrypt (`cost=11`), Remember Me, Lockout 5 lần/15 phút, Idle Timeout, Resend Email, Quản lý Manager phân dãy (`BR-14`) & Hồ sơ cá nhân | ✅ COMPLETED |
-| **DAY-028 → 029** | `FR-01`–`FR-06`, `BR-10`, `NOTE-06` | CRUD Dãy trọ & Phòng (`1/2/4` người, 4 trạng thái), Sơ đồ phòng Grid 4 màu `/room-grid`, Supabase Storage upload tối đa 5 ảnh & `FilePreviewModal` | ✅ COMPLETED |
-| **DAY-030 → 031** | `FR-07`, `FR-08`, `FR-12`, `BR-13` | Hồ sơ Khách thuê CCCD 12 số duy nhất (`409`), ảnh CCCD Signed URL 15 phút (`NFR-06`), Lập & kích hoạt Hợp đồng đồng bộ phòng `OCCUPIED` + `AuditLogs` | ✅ COMPLETED |
-| **DAY-032 → 033** | `FR-09`–`FR-11`, `FR-14`, `BR-11` | Upload PDF `<= 10MB` Private Bucket, nhúng trực tiếp PDF `<iframe>`, Cổng Tenant chỉ đọc `/my-contracts`, Gia hạn nối tiếp & Chấm dứt phạt cọc `50%` (`< 30` ngày) | ✅ COMPLETED |
-| **DAY-034 → 035** | `FR-13`, `NOTE-05`, **`v0.3-phase3`** | Background Job nhắc HĐ sắp hết hạn trước 30 ngày (`08:00 UTC+7`), `ExpiringContractsBanner` trên 4 màn hình, 5 kịch bản E2E Sprint 1 (`141/141` Tests PASS) & Tổng duyệt Phase 3 | ✅ COMPLETED |
-
----
-
-## 10. Tổng kết Mốc Giai đoạn 4 — Sprint 2 (Phase 4 Baseline: `v0.4-phase4`)
-
-| Cụm Ngày | Yêu Cầu Bao Phủ | Nội dung hoàn thành | Trạng thái |
-| :---: | :---: | :--- | :---: |
-| **DAY-036 → 037** | `FR-15`–`FR-18`, `BR-01`, `NFR-09` | Chốt chỉ số điện hàng tháng, tính kWh tự động, cảnh báo vượt `> 200%` TB 3 tháng, ảnh công tơ Signed URL, Offline-First `Dexie.js` + `sync-batch` Idempotent qua `ClientSyncId` | ✅ COMPLETED |
-| **DAY-038 → 039** | `FR-19`–`FR-22`, `BR-01..07`, `NOTE-07`, `NFR-02` | Chủ nhà tùy chỉnh 5 đơn giá dịch vụ (`UtilityPriceSettings`), máy tính dịch vụ tự động, biểu đồ điện 12 tháng Recharts, Cronjob sinh hóa đơn ngày 28 (64 phòng `< 30s`) lưu cứng 17 cột Snapshot | ✅ COMPLETED |
-| **DAY-040 → 041** | `FR-23`, `FR-24`, `FR-37`, `NOTE-05` | Quản lý phụ thu & giảm trừ trên hóa đơn Nháp kèm `AuditLogs`, phát hành đơn lẻ & hàng loạt (`DRAFT → SENT`), gửi Email HTML 7 khoản mục qua Resend + Thông báo In-app & Cổng `/my-invoices` | ✅ COMPLETED |
-| **DAY-042 → 043** | `FR-25`, `FR-26`, `CR-01`, `NFR-07` | SePay VietQR động (`GET /qr`, $\le 3$ chạm), xác nhận thu tiền mặt, Webhook đối soát tự động `POST /api/webhooks/sepay` xác thực `Apikey` hằng thời gian + Idempotent `ExternalTransactionId` + Lịch sử giao dịch | ✅ COMPLETED |
-| **DAY-044 → 045** | `FR-27`–`FR-29`, `BR-08`, `BR-09`, `NOTE-06`, **`v0.4-phase4`** | Cronjob quá hạn `00:05 UTC+7` sau `23:59` ngày `05` (không lãi phạt), nhắc nợ mốc `>= 3` ngày, `OverdueInvoicesBanner`, xuất & nhúng trực tiếp PDF Hóa đơn A4 (`QuestPDF`), 4 kịch bản E2E Sprint 2 (`262/262` Tests PASS) & Tổng duyệt Phase 4 | ✅ COMPLETED |
+| Triệu chứng | Nguyên nhân | Cách khắc phục |
+| :--- | :--- | :--- |
+| **Gọi API trên Live Demo bị chậm 30–50 giây ở lần đầu** | Render Free Tier tự ngủ sau 15 phút không có truy cập. | Chờ một lần gọi `GET /api/health` đánh thức container; các yêu cầu tiếp theo phản hồi `< 1.8s`. |
+| **Lỗi peer dependency khi chạy `npm install` ở `frontend/`** | React 19 + một số gói UI cần cờ tương thích peer deps. | Luôn dùng `npm install --legacy-peer-deps`. |
+| **Lỗi kết nối PostgreSQL cổng `5432` khi chạy local** | Máy đã có dịch vụ PostgreSQL chạy sẵn chiếm cổng `5432`. | Dừng Postgres local hoặc đổi ánh xạ cổng trong `docker-compose.yml` và `ConnectionStrings__DefaultConnection`. |
+| **Phiên đăng nhập không giữ được giữa Vercel & Render** | Trình duyệt chặn cookie khác tên miền nếu thiếu cờ SameSite. | Đảm bảo biến môi trường Render có `Auth__CrossSiteCookie=true` và `Cors__AllowedOrigins__0` khớp chính xác URL Vercel (không có dấu `/` ở cuối). |
+| **Giờ hóa đơn/quá hạn lệch ngày** | Container không cấu hình múi giờ Việt Nam. | Luôn giữ `TZ=Asia/Ho_Chi_Minh` trong Docker/Render (`NFR-13`). |
 
 ---
 
-## 11. Tổng kết Mốc Giai đoạn 5 — Sprint 3 (Phase 5 Feature Freeze: `v0.5-phase5`)
+## 9. Lộ trình Phát triển & Các Mốc Release
 
-| Cụm Ngày | Yêu Cầu Bao Phủ | Nội dung hoàn thành | Trạng thái |
-| :---: | :---: | :--- | :---: |
-| **DAY-046 → 047** | `FR-30`–`FR-34`, `NOTE-06`, `BR-14` | Ticket sự cố kèm tối đa 3 ảnh Signed URL (`FilePreviewModal`), 4 trạng thái (`NEW → IN_PROGRESS → RESOLVED → CLOSED` + quy tắc chờ 3 ngày đóng sớm), bình luận 2 chiều & đánh giá `1–5` sao | ✅ COMPLETED |
-| **DAY-048 → 049** | `FR-35`–`FR-38`, `NOTE-05`, `BR-14` | Hộp thông báo In-app (`NotificationBell` + `OnScreenRemindersBanner`), chuẩn hóa 4 mẫu Email HTML Trust Teal, Owner gửi thông báo toàn dãy (`POST /api/notifications/broadcast`) & tinh chỉnh UAT Trust Teal Mẫu 3 | ✅ COMPLETED |
-| **DAY-050 → 052** | `FR-39`–`FR-43`, `NFR-01`, `BR-14` | Dashboard 4 KPI thật `< 3s` (64 phòng / 3 dãy), Báo cáo Doanh thu 12 tháng Recharts, Công nợ quá hạn theo dãy, Tỷ lệ lấp đầy & Xuất Excel OpenXML `.xlsx` (hoàn tất **48/48 FRs MVP 100%**) | ✅ COMPLETED |
-| **DAY-053 → 054** | `NFR-07`, `NFR-08`, `NFR-10`, `NFR-13` | Backup DB tự động hàng ngày 30 ngày (`db-backup.yml` + `backup-db.ps1`), khóa cứng `Asia/Ho_Chi_Minh` (`UTC+7`), Responsive `360px+` + Mobile Drawer & `BottomNav` theo vai trò, Tự động sinh mã phòng (`{Dãy}{Tầng}{01..}`) | ✅ COMPLETED |
-| **DAY-055** | **Feature Freeze (`v0.5-phase5`)** | Bộ 5 kịch bản E2E Sprint 3 (`Sprint3EndToEndLifecycleTests`), Tổng duyệt 4 trụ cột (`0/0` Backend, `25/25` Frontend, **`370/370` Tests PASS**, `0` secret leaks, `0` vi phạm UI) & đồng bộ hồ sơ chốt Phase 5 | ✅ COMPLETED |
+| Giai đoạn | Lịch trình | Git Tag / Mốc | Trọng tâm & Kết quả Chính | Trạng thái |
+| :--- | :---: | :---: | :--- | :---: |
+| **Giai đoạn 1** | Ngày 01 – 10 | `v0.1.0-foundation` | Khởi động, Monorepo (.NET 10 + Next.js 16), PostgreSQL 16, Docker & GitHub Actions CI | ✅ Hoàn tất |
+| **Giai đoạn 2** | Ngày 11 – 25 | `v0.2-phase2` | SRS v1.0, ERD 16 bảng, 10 Use Cases, 5 BPMN, 13 Hi-Fi Mockups, API Contract & EF Core Interceptors | ✅ Hoàn tất |
+| **Giai đoạn 3** | Ngày 26 – 35 | `v0.3-phase3` | Sprint 1: Auth JWT/BCrypt, RBAC `BR-14`, Dãy/Phòng/Grid, Khách thuê, Hợp đồng PDF & Nhắc hạn (`141` tests) | ✅ Hoàn tất |
+| **Giai đoạn 4** | Ngày 36 – 45 | `v0.4-phase4` | Sprint 2: Điện Offline-First `Dexie.js`, Hóa đơn tự động ngày 28, SePay VietQR/Webhook, PDF A4 (`262` tests) | ✅ Hoàn tất |
+| **Giai đoạn 5** | Ngày 46 – 55 | `v0.5-phase5` | Sprint 3: Tickets, Thông báo In-app/Email/Broadcast, Dashboard, Recharts/Excel, Backup 30d, Feature Freeze (`370` tests) | ✅ Hoàn tất |
+| **Giai đoạn 6** | Ngày 56 – 65 | `v0.6-phase6` | Test Plan `104` TC, E2E, Security `BR-14`, Scale 64 phòng, Cloud Deploy Live & Nghiệm thu UAT (`407` tests, `8/8` AC) | ✅ Hoàn tất |
+| **Giai đoạn 7** | Ngày 66 – 70 | `v1.0-release` | Đóng gói README chuẩn GitHub, UX Sidebar 4 nhóm, OpenAPI/Postman `86/86`, Video Demo `2m 28s`, 14 Slides 16:9 & Hồ sơ Bàn giao | ✅ Hoàn tất |
+| **Dự phòng (Buffer)** | Ngày 71 – 80 | *Final Defense* | Regression Testing, Audit UI/UX chuyên sâu bằng `impeccable` & Tổng duyệt kịch bản bảo vệ | ⏳ Kế hoạch |
+
+<details>
+<summary><b>Xem chi tiết lịch sử hoàn thành từng Giai đoạn (Giai đoạn 1 → Giai đoạn 7)</b></summary>
+
+### Giai đoạn 1 (`v0.1.0-foundation` — Ngày 1–10)
+- **DAY-001 → DAY-005:** Phân tích SRS/MoSCoW, khởi tạo Git Flow & Conventional Commits, khung `RTM.md`, môi trường `.NET 10` / `Node.js` / `PostgreSQL 16`, chốt hạ tầng Supabase + SePay (`CR-01`) + Resend.
+- **DAY-006 → DAY-010:** Tài liệu Vision & Scope (`02_vision_and_scope.md`), dựng khung Clean Architecture Backend & Next.js Frontend, EF Core migration khởi tạo, Dockerfile đa tầng UTC+7 & GitHub Actions CI.
+
+### Giai đoạn 2 (`v0.2-phase2` / `cp-04-analysis-baseline` — Ngày 11–25)
+- **DAY-011 → DAY-018:** ERD 16 bảng (`erd.svg`), 10 Use Cases, 3 Sequence Diagrams, 5 BPMN 2.0, Wireframes Low-fi & trọn bộ **13 Mockup Hi-Fi v2.0** Trust Teal.
+- **DAY-019 → DAY-025:** `03_data_dictionary.md`, `MBHMS_SRS_v1.0.md`, `04_api_contract.md`, 16 EF Core Entities + Global Query Filters (`BR-14`) + `AuditLogSaveChangesInterceptor` (`NFR-11`), xuất `supabase_schema_v1.0.sql` (`36/36` xUnit tests PASS).
+
+### Giai đoạn 3 — Sprint 1 (`v0.3-phase3` — Ngày 26–35)
+- **DAY-026 → DAY-035:** Auth JWT + BCrypt (`cost=11`), Remember Me, Lockout 5 lần/15 phút, Idle Timeout, Manager `BR-14`, CRUD Dãy/Phòng & Grid 4 màu, Hồ sơ Khách thuê CCCD duy nhất (`409`), Hợp đồng PDF nhúng trực tiếp (`<iframe>`), Gia hạn & Chấm dứt phạt cọc 50%, Job nhắc HĐ sắp hết hạn 30 ngày (`141/141` tests PASS).
+
+### Giai đoạn 4 — Sprint 2 (`v0.4-phase4` — Ngày 36–45)
+- **DAY-036 → DAY-045:** Chốt điện + cảnh báo `> 200%`, Offline-First `Dexie.js` + `sync-batch` Idempotent, tùy chỉnh 5 đơn giá, Cronjob sinh hóa đơn ngày 28 (`< 30s` / 64 phòng), phụ thu/giảm trừ, Email hóa đơn Resend, SePay VietQR & Webhook đối soát tự động, Cronjob quá hạn sau ngày 05, xuất & nhúng PDF Hóa đơn A4 (`262/262` tests PASS).
+
+### Giai đoạn 5 — Sprint 3 (`v0.5-phase5` — Ngày 46–55)
+- **DAY-046 → DAY-055:** Ticket sự cố 4 trạng thái + 3 ảnh + bình luận + đánh giá `1–5` sao, Hộp thông báo In-app & Banner nhắc việc trực tiếp, Broadcast theo dãy, Dashboard 4 KPI `< 3s`, Báo cáo doanh thu 12 tháng Recharts + Công nợ + Xuất Excel `.xlsx`, Backup DB tự động 30 ngày, Responsive `360px+` & Feature Freeze **48/48 FRs MVP** (`370/370` tests PASS).
+
+### Giai đoạn 6 — Tích hợp, Cloud Deploy & UAT (`v0.6-phase6` — Ngày 56–65)
+- **DAY-056 → DAY-060:** Test Plan `104` TC, `FullSystemEndToEndTests.cs`, `CrossBuildingSecurityAndOfflineAuditTests.cs`, `ScalePerformanceBenchmarkTests.cs` (64 phòng / 768 HĐ `< 3s` / `< 30s`), Brotli/Gzip & Zero-Bug Gate (`DEF-001..003`).
+- **DAY-061 → DAY-065:** Seed 64 phòng / 3 dãy Idempotent, triển khai Cloud Live trên Render + Vercel + Supabase, vá nóng Mobile/Cloud (`DEF-004..008`), UAT 4 vai trò (`13/13` Live Cloud PASS + `UAT-01..06`), ban hành `MVP_ACCEPTANCE_REPORT_PHASE6.md` xác nhận **`8/8` AC PASS**, **`104/104` TC PASS**, **`407/407` xUnit PASS**.
+
+### Giai đoạn 7 — Đóng gói & Bàn giao Sản phẩm (`v1.0-release` — Ngày 66–70)
+- **DAY-066 & `ADHOC-UX-01`:** Chụp 8 ảnh thực tế từ Cloud Live (`docs/screenshots/`), nâng cấp `README.md` chuẩn GitHub Portfolio; sắp xếp lại thanh điều hướng 4 cụm (`TỔNG QUAN · QUẢN LÝ · VẬN HÀNH · HỆ THỐNG`) & hợp nhất màn hình `Phòng trọ` (`[Sơ đồ | Danh sách]`, `6/6` Live Browser Test PASS).
+- **DAY-067 → DAY-069:** Khắc phục lỗi Swashbuckle upload `[FromForm]` trên 5 Controllers, xuất `mbhms.openapi.json` (`3.0.4`, `86` ops) khớp 1–1 với `MBHMS.postman_collection.json` + 2 Environments; xây dựng bộ kịch bản, script `demo-rehearsal-prep.ps1` & Video Demo bản chốt (`2m 28s` Full HD 1080p); thiết kế bộ **14 Slide thuyết trình 16:9** (`MBHMS_DEFENSE_SLIDES.html`) & **Ngân hàng 15 câu hỏi phản biện** (`DEFENSE_PRESENTATION_OUTLINE_AND_QA.md`).
+- **DAY-070 (`v1.0-release`):** Tổng duyệt mới 4 trụ cột (`dotnet build` `0/0`, **`407/407` xUnit PASS**, `tsc` `0` lỗi, `next build` `25/25`, Live Cloud `5/5` PASS, `0` secret leaks), ban hành `FINAL_HANDOVER_PACKAGE_v1.0.md` xác nhận **`16/16` Deliverables** & **`8/8` AC**, đồng bộ `SRS.md`, `RTM.md v2.0`, `PROJECT_STATE.md` & `DEVELOPMENT_LOG.md`.
+
+</details>
 
 ---
 
-## 12. Tổng kết Mốc Giai đoạn 6 — Tích hợp, Cloud Deploy & Nghiệm thu UAT (`v0.6-phase6`)
-
-| Cụm Ngày | Trọng Tâm Kiểm Thử & Triển Khai | Nội dung hoàn thành | Trạng thái |
-| :---: | :--- | :--- | :---: |
-| **DAY-056 → 057** | Test Plan `104` TC & Full-System E2E | Ban hành `TEST_PLAN_AND_CASES.md` (5 chương, 104 TC), xây dựng `FullSystemEndToEndTests.cs` (`5/5` kịch bản E2E xuyên 3 Sprint + SePay VietQR & Webhook — `375/375` PASS) | ✅ COMPLETED |
-| **DAY-058 → 060** | Bảo mật `BR-14`, Scale 64 phòng & Zero-Bug Gate | `CrossBuildingSecurityAndOfflineAuditTests.cs` (`14` tests `AC-03`/`AC-06`), `ScalePerformanceBenchmarkTests.cs` (`6` tests 64 phòng / 768 HĐ `< 3s`/`< 30s`), Brotli/Gzip, xử lý sạch `DEF-001`..`DEF-003` (`395/395` PASS) | ✅ COMPLETED |
-| **DAY-061 → 062** | Seed Data 64 Phòng & Deploy Cloud Free Tier | `DbInitializer.SeedDemoDatasetAsync` (`1` Owner, `2` Manager, `10` Tenant, `3` Dãy, `64` Phòng), `render.yaml`, `CLOUD_DEPLOYMENT_GUIDE.md`, deploy thực tế lên Render + Vercel + Supabase (`6/6` Smoke-Test PASS) & vá `DEF-004`..`DEF-008` (`407/407` PASS) | ✅ COMPLETED |
-| **DAY-063 → 064** | Phiên UAT Vai Chị Lan & UI Polish | Chạy `uat-cloud-walkthrough.ps1` (`13/13` Live Cloud UAT PASS), duyệt 4 vai trò Desktop/Mobile (`UAT_SESSION_REPORT_DAY63.md`), khắc phục `UAT-01`..`UAT-06`, chốt **`104/104` TC (`100%`) PASS** | ✅ COMPLETED |
-| **DAY-065** | **Nghiệm thu MVP (`v0.6-phase6`)** | Tổng duyệt 4 trụ cột (`0/0` Backend, **`407/407` xUnit**, `25/25` Frontend, `13/13` Cloud UAT, `0` secret leaks), ban hành `MVP_ACCEPTANCE_REPORT_PHASE6.md` xác nhận **`8/8` AC PASS** | ✅ COMPLETED |
-
----
-
-*Dự án phát triển theo phương pháp **Daily Plan-Driven Development** với sự hỗ trợ của Antigravity AI Agent.*
+*Dự án được xây dựng theo quy trình **Daily Plan-Driven Development** (xem [AGENTS.md](./AGENTS.md)) — Phát hành bàn giao chính thức **`v1.0-release`** (Ngày 70/70).*
