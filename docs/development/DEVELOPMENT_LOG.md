@@ -3130,3 +3130,43 @@ Toàn bộ hạ tầng kỹ thuật, quy chuẩn thiết kế, CI/CD và khung m
   - Frontend Production Build (`npm --prefix frontend run build` — Turbopack): **PASS (`25/25` static pages, `0` errors)**.
   - Live Browser Test (`http://localhost:3000`, Desktop `1280×800` & Mobile `390×844` — 6/6 scenarios across Owner, Manager `BR-14`, Tenant): **PASS (`6/6` PASS, `0` Console errors, `0` HTTP 5xx, `0px` mobile horizontal overflow, `0` truncation/overflow after polish)**.
   - Scope Audit (`scripts/verify-scope.ps1 -PlanFile docs/planning/daily-plans/ADHOC-UX-01.md`): xác nhận ngay sau bước ghi nhật ký.
+
+
+---
+
+## [DAY-067] - 2027-01-25: Sửa lỗi Swagger HTTP 500, Xuất OpenAPI 3.0.4 (`mbhms.openapi.json`) & Bộ Postman Collection (`86/86` Endpoints)
+- **Plan Reference:** `docs/planning/daily-plans/DAY-067.md` *(được người dùng phê duyệt mở rộng phạm vi thêm 5 Controller upload để vá lỗi Swashbuckle HTTP 500)*
+- **Status:** `COMPLETED`
+- **Branch:** `release/phase7-packaging-handover`
+- **Summary:**
+  - Phát hiện và khắc phục triệt để lỗi **`SwaggerGeneratorException` (HTTP 500 trên `/swagger/v1/swagger.json`)** do gắn trực tiếp `[FromForm]` lên `IFormFile`/`List<IFormFile>` tại 5 Controller (`ContractsController`, `ElectricityReadingsController`, `RoomsController`, `TenantsController`, `TicketsController`) bằng cách bọc vào các `FormRequest` model nội bộ tương thích ngược 100% `multipart/form-data`.
+  - Xuất trực tiếp đặc tả **`mbhms.openapi.json`** (`359.8 KB`, OpenAPI `3.0.4`, `71` paths, **`86` operations**, `179` schemas, Bearer JWT) từ Backend `.NET 10` (`GET /swagger/v1/swagger.json` -> `HTTP 200`).
+  - Xây dựng bộ **`MBHMS.postman_collection.json`** (Postman Schema v2.1.0) tổ chức thành **10 thư mục nghiệp vụ** khớp 1–1 **`86/86` endpoints** với `mbhms.openapi.json`, kèm Example JSON/form-data bodies, Bearer Auth kế thừa, SePay Webhook header `Authorization: Apikey {{sepayWebhookSecret}}` và Postman Test Scripts tự động lưu `{{accessToken}}` & IDs.
+  - Tạo 2 tệp Postman Environment sẵn sàng Import: **`MBHMS.local.postman_environment.json`** (`http://localhost:5143`, `21` biến) và **`MBHMS.cloud.postman_environment.json`** (`https://mbhms-api.onrender.com`, `21` biến) với `0` secrets thật.
+  - Cập nhật `README.md` (cây thư mục, bảng tài liệu & mục 7.3 hướng dẫn Import 3 bước) và đồng bộ `docs/PROJECT_STATE.md`.
+- **Files Changed:**
+  - **Created:**
+    - `docs/planning/daily-plans/DAY-067.md`
+    - `mbhms.openapi.json`
+    - `MBHMS.postman_collection.json`
+    - `MBHMS.local.postman_environment.json`
+    - `MBHMS.cloud.postman_environment.json`
+  - **Modified:**
+    - `backend/src/MBHMS.WebApi/Controllers/ContractsController.cs`
+    - `backend/src/MBHMS.WebApi/Controllers/ElectricityReadingsController.cs`
+    - `backend/src/MBHMS.WebApi/Controllers/RoomsController.cs`
+    - `backend/src/MBHMS.WebApi/Controllers/TenantsController.cs`
+    - `backend/src/MBHMS.WebApi/Controllers/TicketsController.cs`
+    - `README.md`
+    - `docs/PROJECT_STATE.md`
+    - `docs/development/DEVELOPMENT_LOG.md`
+- **Verification Results:**
+  - Backend Build (`dotnet build backend/MBHMS.sln --no-restore -m:1`): **PASS (`0 Warning(s), 0 Error(s)`)**.
+  - Backend xUnit Suite (`dotnet test ... --no-build`): **PASS (`407/407 Passed, 0 Failed, 0 Skipped, 37s`)**.
+  - Live Swagger Export (`GET /swagger/v1/swagger.json`): **PASS (`HTTP 200`, `359,813 bytes`, OpenAPI `3.0.4`, `71` paths / `86` ops / `179` schemas)**.
+  - OpenAPI vs Postman 1-to-1 Cross-Validation: **PASS (`86/86` exact match, `0` missing, `0` extra)**.
+  - Live Cloud Smoke-Test using Postman Collection + Cloud Env (`https://mbhms-api.onrender.com`): **PASS (`Health: Healthy`, `Login: True`, `Buildings: 3`, `Dashboard: 200 OK`, `Rooms page1: 5`)**.
+  - Static Secret Scan (`4` JSON files): **PASS (`Secret leak hits: 0`)**.
+  - `README.md` Relative Link Check & `scripts/verify-scope.ps1`: xác nhận ngay sau bước ghi nhật ký.
+- **Next Steps:**
+  - Commit **Ngày 67** lên nhánh `release/phase7-packaging-handover` và chuyển sang **Ngày 68**: Lập kịch bản & hướng dẫn quay dựng **Video Demo ngắn gọn (<= 5 phút)** trình bày các tính năng nổi bật.

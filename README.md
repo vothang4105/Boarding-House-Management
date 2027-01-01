@@ -191,7 +191,7 @@ Boarding-House-Management/
 │   ├── design/                     # Low-fi Wireframes SVG & 13 Mockups Hi-Fi v2.0 (PNG 2x)
 │   ├── use-cases/                  # 10 đặc tả Use Cases cốt lõi (UC-01 -> UC-10)
 │   ├── requirements/               # RTM.md (100% truy vết), SRS.md & IMPLEMENTATION_NOTES.md
-│   ├── planning/                   # MASTER_PLAN.md (70 ngày + 10 ngày Buffer) & Daily Plans (DAY-001 -> DAY-066)
+│   ├── planning/                   # MASTER_PLAN.md (70 ngày + 10 ngày Buffer) & Daily Plans (DAY-001 -> DAY-067)
 │   ├── development/                # DEVELOPMENT_LOG.md (Nhật ký phát triển Append-Only)
 │   ├── MBHMS_SRS_v1.0.md           # Tài liệu Đặc tả Yêu cầu Phần mềm Baseline v1.0
 │   ├── 03_data_dictionary.md       # Từ điển dữ liệu 16 bảng
@@ -202,6 +202,10 @@ Boarding-House-Management/
 │   ├── backup-db.ps1               # Script sao lưu PostgreSQL cục bộ
 │   ├── smoke-test-cloud.ps1        # Smoke-test 6 bước hạ tầng Cloud
 │   └── uat-cloud-walkthrough.ps1   # Kiểm thử tự động 13 luồng UAT 4 vai trò trên Cloud Live
+├── mbhms.openapi.json              # Đặc tả OpenAPI 3.0.4 xuất từ Swashbuckle (15 Controllers / 86 Endpoints)
+├── MBHMS.postman_collection.json   # Bộ Postman Collection v2.1 (10 thư mục / 86 Endpoints + Test Scripts)
+├── MBHMS.local.postman_environment.json  # Postman Environment cục bộ (http://localhost:5143)
+├── MBHMS.cloud.postman_environment.json  # Postman Environment Cloud Live (https://mbhms-api.onrender.com)
 ├── docker-compose.yml              # Khởi chạy PostgreSQL 16 + Backend .NET 10 cục bộ
 ├── render.yaml                     # Render Infrastructure-as-Code Blueprint
 ├── .env.example                    # Mẫu cấu hình biến môi trường Backend
@@ -215,6 +219,7 @@ Boarding-House-Management/
 
 | Nhóm Tài liệu | Đường dẫn Chính thức | Trạng thái |
 | :--- | :--- | :---: |
+| **Tài liệu API (OpenAPI 3.0 & Postman `86` Endpoints)** | [mbhms.openapi.json](./mbhms.openapi.json) · [MBHMS.postman_collection.json](./MBHMS.postman_collection.json) · [Local Env](./MBHMS.local.postman_environment.json) · [Cloud Env](./MBHMS.cloud.postman_environment.json) | `86/86 Verified` |
 | **Biên bản Nghiệm thu MVP & Test Plan (`104` TC)** | [MVP_ACCEPTANCE_REPORT_PHASE6.md](./docs/testing/MVP_ACCEPTANCE_REPORT_PHASE6.md) · [TEST_PLAN_AND_CASES.md](./docs/testing/TEST_PLAN_AND_CASES.md) · [UAT Day 63](./docs/testing/UAT_SESSION_REPORT_DAY63.md) | `v0.6-phase6` |
 | **Hướng dẫn Deploy Cloud & Tài khoản Demo** | [CLOUD_DEPLOYMENT_GUIDE.md](./docs/deployment/CLOUD_DEPLOYMENT_GUIDE.md) · [DEMO_SEED_CREDENTIALS.md](./docs/database/DEMO_SEED_CREDENTIALS.md) · [render.yaml](./render.yaml) | `Live Verified` |
 | **Đặc tả Yêu cầu (SRS v1.0) & Ma trận RTM** | [MBHMS_SRS_v1.0.md](./docs/MBHMS_SRS_v1.0.md) · [RTM.md](./docs/requirements/RTM.md) · [IMPLEMENTATION_NOTES.md](./docs/requirements/IMPLEMENTATION_NOTES.md) | `100% Sync` |
@@ -351,8 +356,16 @@ powershell -ExecutionPolicy Bypass -File scripts/uat-cloud-walkthrough.ps1 `
 
 # 5. Kiểm toán phạm vi tệp Daily Plan
 powershell -ExecutionPolicy Bypass -File scripts/verify-scope.ps1 `
-  -PlanFile docs/planning/daily-plans/DAY-066.md
+  -PlanFile docs/planning/daily-plans/DAY-067.md
 ```
+
+### 7.3. Tài liệu API Swagger & Hướng dẫn Import Postman (`86/86` Endpoints)
+
+1. **Swagger OpenAPI 3.0.4:** Mở trực tiếp `http://localhost:5143/swagger` (hoặc `https://mbhms-api.onrender.com/swagger`), hoặc import tệp [mbhms.openapi.json](./mbhms.openapi.json) vào Swagger Editor / Insomnia / Postman.
+2. **Import vào Postman (3 bước):**
+   - Chọn **Import** trong Postman và kéo thả tệp [MBHMS.postman_collection.json](./MBHMS.postman_collection.json) cùng [MBHMS.local.postman_environment.json](./MBHMS.local.postman_environment.json) (hoặc [MBHMS.cloud.postman_environment.json](./MBHMS.cloud.postman_environment.json)).
+   - Chọn Environment tương ứng ở góc trên phải Postman.
+   - Chạy request `02. Authentication & Security -> Đăng nhập (Tự lưu accessToken)`: script tự động lưu Bearer JWT vào `{{accessToken}}` để gọi ngay toàn bộ `86` endpoints (riêng `POST /api/webhooks/sepay` dùng header `Authorization: Apikey {{sepayWebhookSecret}}`).
 
 ---
 
@@ -378,7 +391,7 @@ powershell -ExecutionPolicy Bypass -File scripts/verify-scope.ps1 `
 | **Giai đoạn 4** | Ngày 36 – 45 | `v0.4-phase4` | Sprint 2: Điện Offline-First `Dexie.js`, Hóa đơn tự động ngày 28, SePay VietQR/Webhook, PDF A4 (`262` tests) | ✅ Hoàn tất |
 | **Giai đoạn 5** | Ngày 46 – 55 | `v0.5-phase5` | Sprint 3: Tickets, Thông báo In-app/Email/Broadcast, Dashboard, Recharts/Excel, Backup 30d, Feature Freeze (`370` tests) | ✅ Hoàn tất |
 | **Giai đoạn 6** | Ngày 56 – 65 | `v0.6-phase6` | Test Plan `104` TC, E2E, Security `BR-14`, Scale 64 phòng, Cloud Deploy Live & Nghiệm thu UAT (`407` tests, `8/8` AC) | ✅ Hoàn tất |
-| **Giai đoạn 7** | Ngày 66 – 70 | `v1.0-release` | Đóng gói README chuẩn GitHub, Swagger/Postman Collection, Video Demo, Slide & Bàn giao sản phẩm | 🔄 Đang thực hiện (Ngày 66) |
+| **Giai đoạn 7** | Ngày 66 – 70 | `v1.0-release` | Đóng gói README chuẩn GitHub, Swagger/Postman Collection, Video Demo, Slide & Bàn giao sản phẩm | 🔄 Đang thực hiện (Ngày 67/70) |
 | **Dự phòng (Buffer)** | Ngày 71 – 80 | *Final Defense* | Regression Testing, Audit UI/UX chuyên sâu bằng `impeccable` & Tổng duyệt kịch bản bảo vệ | ⏳ Kế hoạch |
 
 <details>
