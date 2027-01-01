@@ -167,16 +167,18 @@ public class RoomsController : BaseApiController
     [HttpPost("{id:guid}/images")]
     [Authorize(Policy = "OwnerOrManager")]
     [RequestSizeLimit(30_000_000)]
+    [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<RoomImageDto>>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UploadRoomImages(
         Guid id,
-        [FromForm] List<IFormFile> files,
-        [FromForm] int? primaryIndex,
+        [FromForm] UploadRoomImagesFormRequest request,
         CancellationToken cancellationToken)
     {
+        var files = request.Files ?? [];
+        var primaryIndex = request.PrimaryIndex;
         var items = new List<RoomImageUploadItem>(files.Count);
         var openedStreams = new List<Stream>(files.Count);
 
@@ -263,4 +265,10 @@ public class RoomsController : BaseApiController
         await _roomService.DeleteRoomAsync(id, cancellationToken);
         return Ok(ApiResponse.SuccessResult("Xóa phòng trọ thành công."));
     }
+}
+
+public sealed class UploadRoomImagesFormRequest
+{
+    public List<IFormFile> Files { get; set; } = [];
+    public int? PrimaryIndex { get; set; }
 }

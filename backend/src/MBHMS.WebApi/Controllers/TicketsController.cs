@@ -76,12 +76,13 @@ public class TicketsController : BaseApiController
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> CreateTicket(
-        [FromForm] string title,
-        [FromForm] string description,
-        [FromForm] string? severity,
-        [FromForm] List<IFormFile>? images,
+        [FromForm] CreateTicketFormRequest request,
         CancellationToken cancellationToken = default)
     {
+        var title = request.Title;
+        var description = request.Description;
+        var severity = request.Severity;
+        var images = request.Images;
         var openStreams = new List<Stream>();
         try
         {
@@ -186,4 +187,12 @@ public class TicketsController : BaseApiController
             rated,
             $"Cảm ơn bạn đã đánh giá {rated.Rating}/5 sao cho phiếu {rated.TicketCode}."));
     }
+}
+
+public sealed class CreateTicketFormRequest
+{
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string? Severity { get; set; }
+    public List<IFormFile>? Images { get; set; }
 }

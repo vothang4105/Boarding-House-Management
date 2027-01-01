@@ -107,10 +107,11 @@ public class TenantsController : BaseApiController
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UploadIdCard(
         Guid id,
-        [FromForm] IFormFile? frontImage,
-        [FromForm] IFormFile? backImage,
+        [FromForm] UploadTenantIdCardFormRequest request,
         CancellationToken cancellationToken)
     {
+        var frontImage = request.FrontImage;
+        var backImage = request.BackImage;
         await using var frontStream = frontImage?.OpenReadStream();
         await using var backStream = backImage?.OpenReadStream();
 
@@ -152,4 +153,10 @@ public class TenantsController : BaseApiController
             urls,
             "Tạo liên kết bảo mật xem ảnh CCCD thành công."));
     }
+}
+
+public sealed class UploadTenantIdCardFormRequest
+{
+    public IFormFile? FrontImage { get; set; }
+    public IFormFile? BackImage { get; set; }
 }

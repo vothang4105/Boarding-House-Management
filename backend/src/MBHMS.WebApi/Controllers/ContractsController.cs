@@ -122,9 +122,10 @@ public class ContractsController : BaseApiController
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UploadContractPdf(
         Guid id,
-        [FromForm] IFormFile? file,
+        [FromForm] UploadContractPdfFormRequest request,
         CancellationToken cancellationToken)
     {
+        var file = request.File;
         await using var stream = file?.OpenReadStream();
         var uploadItem = file is not null && stream is not null
             ? new ContractPdfUploadItem
@@ -235,4 +236,9 @@ public class ContractsController : BaseApiController
 
         return Ok(ApiResponse<ContractExpiryReminderRunResultDto>.SuccessResult(result, message));
     }
+}
+
+public sealed class UploadContractPdfFormRequest
+{
+    public IFormFile? File { get; set; }
 }

@@ -1,0 +1,2922 @@
+{
+  "info": {
+    "_postman_id": "mbhms-api-collection-v1-day67",
+    "name": "MBHMS API Collection (86 Endpoints — .NET 10)",
+    "description": "Bộ Postman Collection chính thức cho Hệ thống Quản lý Nhà trọ Mini (MBHMS v1.0).\n- Bao phủ trọn bộ 15 Controllers / 86 REST API Endpoints khớp 100% với mbhms.openapi.json.\n- Hướng dẫn nhanh: Import MBHMS.postman_collection.json kèm MBHMS.local.postman_environment.json (hoặc MBHMS.cloud.postman_environment.json), chạy '02. Authentication & Security -> Đăng nhập' để tự động lưu Bearer {{accessToken}} cho toàn bộ Collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5143",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "billingMonth",
+      "value": "2026-12",
+      "type": "string"
+    },
+    {
+      "key": "sepayWebhookSecret",
+      "value": "YOUR_SEPAY_WEBHOOK_SECRET",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Health & System",
+      "description": "Kiểm tra trạng thái hệ thống, kết nối PostgreSQL và múi giờ UTC+7.",
+      "item": [
+        {
+          "name": "Kiểm tra Health Check & Múi giờ UTC+7",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Health"
+              ]
+            },
+            "description": "GET /api/Health — Kiểm tra Health Check & Múi giờ UTC+7",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 2xx\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. Authentication & Security",
+      "description": "Đăng nhập JWT, Refresh Cookie, Kích hoạt tài khoản, Quên/Đặt lại mật khẩu & Đăng xuất.",
+      "item": [
+        {
+          "name": "Đăng nhập (Tự lưu accessToken)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "login"
+              ]
+            },
+            "description": "POST /api/Auth/login — Đăng nhập (Tự lưu accessToken)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\",\n  \"rememberMe\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 2xx\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.accessToken) {",
+                  "    pm.environment.set(\"accessToken\", res.data.accessToken);",
+                  "    pm.collectionVariables.set(\"accessToken\", res.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kích hoạt tài khoản Khách thuê lần đầu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Auth/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "activate"
+              ]
+            },
+            "description": "POST /api/Auth/activate — Kích hoạt tài khoản Khách thuê lần đầu",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activationToken\": \"\",\n  \"newPassword\": \"Demo@2026!\",\n  \"confirmPassword\": \"Demo@2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Yêu cầu gửi Email đặt lại mật khẩu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Auth/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "forgot-password"
+              ]
+            },
+            "description": "POST /api/Auth/forgot-password — Yêu cầu gửi Email đặt lại mật khẩu",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@mbhms.vn\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Đăng xuất & thu hồi Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "logout"
+              ]
+            },
+            "description": "POST /api/Auth/logout — Đăng xuất & thu hồi Refresh Token"
+          },
+          "response": []
+        },
+        {
+          "name": "Lấy thông tin phiên đăng nhập hiện tại",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "me"
+              ]
+            },
+            "description": "GET /api/Auth/me — Lấy thông tin phiên đăng nhập hiện tại"
+          },
+          "response": []
+        },
+        {
+          "name": "Làm mới Access Token (Refresh Cookie)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "refresh"
+              ]
+            },
+            "description": "POST /api/Auth/refresh — Làm mới Access Token (Refresh Cookie)",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Đặt lại mật khẩu bằng Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Auth/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "reset-password"
+              ]
+            },
+            "description": "POST /api/Auth/reset-password — Đặt lại mật khẩu bằng Token",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@mbhms.vn\",\n  \"resetToken\": \"\",\n  \"newPassword\": \"Demo@2026!\",\n  \"confirmPassword\": \"Demo@2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Users & RBAC (BR-14)",
+      "description": "Quản lý tài khoản Quản lý dãy (phân quyền BR-14), Khách thuê và Hồ sơ cá nhân.",
+      "item": [
+        {
+          "name": "Danh sách Quản lý dãy (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Users/managers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Users",
+                "managers"
+              ]
+            },
+            "description": "GET /api/Users/managers — Danh sách Quản lý dãy (Owner)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 2xx\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && Array.isArray(res.data.managers) && res.data.managers.length > 0) {",
+                  "    pm.environment.set(\"managerId\", res.data.managers[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo tài khoản Quản lý dãy (Owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Users/managers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Users",
+                "managers"
+              ]
+            },
+            "description": "POST /api/Users/managers — Tạo tài khoản Quản lý dãy (Owner)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"\",\n  \"email\": \"demo@mbhms.vn\",\n  \"phoneNumber\": \"0909123456\",\n  \"initialPassword\": \"Demo@2026!\",\n  \"buildingIds\": [\n    \"{{buildingId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xem hồ sơ cá nhân",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Users",
+                "me"
+              ]
+            },
+            "description": "GET /api/Users/me — Xem hồ sơ cá nhân"
+          },
+          "response": []
+        },
+        {
+          "name": "Cập nhật hồ sơ cá nhân",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Users",
+                "me"
+              ]
+            },
+            "description": "PUT /api/Users/me — Cập nhật hồ sơ cá nhân",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"\",\n  \"phoneNumber\": \"0909123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Đổi mật khẩu cá nhân",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Users/me/password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Users",
+                "me",
+                "password"
+              ]
+            },
+            "description": "PUT /api/Users/me/password — Đổi mật khẩu cá nhân",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Demo@2026!\",\n  \"newPassword\": \"Demo@2026!\",\n  \"confirmPassword\": \"Demo@2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tạo tài khoản Khách thuê & gửi Email kích hoạt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Users/tenants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Users",
+                "tenants"
+              ]
+            },
+            "description": "POST /api/Users/tenants — Tạo tài khoản Khách thuê & gửi Email kích hoạt",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantId\": \"{{tenantId}}\",\n  \"email\": \"demo@mbhms.vn\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cập nhật / Khóa Quản lý dãy (Owner)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Users/managers/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Users",
+                "managers",
+                "{{managerId}}"
+              ]
+            },
+            "description": "PUT /api/Users/managers/{id} — Cập nhật / Khóa Quản lý dãy (Owner)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"\",\n  \"phoneNumber\": \"0909123456\",\n  \"isActive\": false,\n  \"buildingIds\": [\n    \"{{buildingId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Phân công Dãy phụ trách BR-14 (Owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Users/managers/{{managerId}}/buildings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Users",
+                "managers",
+                "{{managerId}}",
+                "buildings"
+              ]
+            },
+            "description": "PATCH /api/Users/managers/{id}/buildings — Phân công Dãy phụ trách BR-14 (Owner)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"buildingIds\": [\n    \"{{buildingId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Buildings & Rooms",
+      "description": "Quản lý 3 Dãy trọ, 64 Phòng trọ, Sơ đồ Grid 4 trạng thái, Ảnh phòng (<= 5 ảnh) & Sinh mã phòng tự động.",
+      "item": [
+        {
+          "name": "Danh sách Dãy trọ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Buildings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Buildings"
+              ]
+            },
+            "description": "GET /api/Buildings — Danh sách Dãy trọ"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 2xx\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "const res = pm.response.json();",
+                  "if (res && Array.isArray(res.data) && res.data.length > 0) {",
+                  "    pm.environment.set(\"buildingId\", res.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo Dãy trọ mới (Owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Buildings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Buildings"
+              ]
+            },
+            "description": "POST /api/Buildings — Tạo Dãy trọ mới (Owner)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dãy D - Khu Nhà Trọ Lan Anh\",\n  \"address\": \"18 Đường 6, Linh Trung, TP. Thủ Đức, TP.HCM\",\n  \"totalRooms\": 16,\n  \"managerId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết Dãy trọ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Buildings/{{buildingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Buildings",
+                "{{buildingId}}"
+              ]
+            },
+            "description": "GET /api/Buildings/{id} — Chi tiết Dãy trọ"
+          },
+          "response": []
+        },
+        {
+          "name": "Cập nhật Dãy trọ (Owner)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Buildings/{{buildingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Buildings",
+                "{{buildingId}}"
+              ]
+            },
+            "description": "PUT /api/Buildings/{id} — Cập nhật Dãy trọ (Owner)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"address\": \"\",\n  \"totalRooms\": 1,\n  \"managerId\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xóa mềm Dãy trọ (Owner)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Buildings/{{buildingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Buildings",
+                "{{buildingId}}"
+              ]
+            },
+            "description": "DELETE /api/Buildings/{id} — Xóa mềm Dãy trọ (Owner)"
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách Phòng trọ (Phân trang & Bộ lọc)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "roomType",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/Rooms — Danh sách Phòng trọ (Phân trang & Bộ lọc)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 2xx\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && Array.isArray(res.data.items) && res.data.items.length > 0) {",
+                  "    pm.environment.set(\"roomId\", res.data.items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo Phòng trọ mới (Tự sinh mã phòng)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms"
+              ]
+            },
+            "description": "POST /api/Rooms — Tạo Phòng trọ mới (Tự sinh mã phòng)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"buildingId\": \"{{buildingId}}\",\n  \"floor\": 1,\n  \"roomType\": \"DOUBLE\",\n  \"areaSquareMeters\": 24,\n  \"basePrice\": 2600000,\n  \"maxOccupants\": 2,\n  \"status\": \"EMPTY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sơ đồ Phòng dạng Grid 4 trạng thái",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms/grid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms",
+                "grid"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/Rooms/grid — Sơ đồ Phòng dạng Grid 4 trạng thái"
+          },
+          "response": []
+        },
+        {
+          "name": "Gợi ý mã phòng kế tiếp theo Dãy & Tầng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms/next-code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms",
+                "next-code"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "floor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/Rooms/next-code — Gợi ý mã phòng kế tiếp theo Dãy & Tầng"
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết Phòng trọ & Thư viện ảnh",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms/{{roomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms",
+                "{{roomId}}"
+              ]
+            },
+            "description": "GET /api/Rooms/{id} — Chi tiết Phòng trọ & Thư viện ảnh"
+          },
+          "response": []
+        },
+        {
+          "name": "Cập nhật thông tin Phòng trọ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms/{{roomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms",
+                "{{roomId}}"
+              ]
+            },
+            "description": "PUT /api/Rooms/{id} — Cập nhật thông tin Phòng trọ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"buildingId\": \"{{buildingId}}\",\n  \"roomNumber\": \"\",\n  \"roomType\": \"\",\n  \"areaSquareMeters\": 0,\n  \"basePrice\": 0,\n  \"maxOccupants\": 1,\n  \"status\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xóa mềm Phòng trọ",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms/{{roomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms",
+                "{{roomId}}"
+              ]
+            },
+            "description": "DELETE /api/Rooms/{id} — Xóa mềm Phòng trọ"
+          },
+          "response": []
+        },
+        {
+          "name": "Upload ảnh phòng (multipart/form-data, tối đa 5 ảnh)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms/{{roomId}}/images",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms",
+                "{{roomId}}",
+                "images"
+              ]
+            },
+            "description": "POST /api/Rooms/{id}/images — Upload ảnh phòng (multipart/form-data, tối đa 5 ảnh)",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Files",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "PrimaryIndex",
+                  "value": "",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xóa một ảnh phòng",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms/{{roomId}}/images/{{imageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms",
+                "{{roomId}}",
+                "images",
+                "{{imageId}}"
+              ]
+            },
+            "description": "DELETE /api/Rooms/{id}/images/{imageId} — Xóa một ảnh phòng"
+          },
+          "response": []
+        },
+        {
+          "name": "Đặt ảnh đại diện chính của phòng",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms/{{roomId}}/images/{{imageId}}/primary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms",
+                "{{roomId}}",
+                "images",
+                "{{imageId}}",
+                "primary"
+              ]
+            },
+            "description": "PATCH /api/Rooms/{id}/images/{imageId}/primary — Đặt ảnh đại diện chính của phòng"
+          },
+          "response": []
+        },
+        {
+          "name": "Đổi trạng thái Phòng trọ",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Rooms/{{roomId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Rooms",
+                "{{roomId}}",
+                "status"
+              ]
+            },
+            "description": "PATCH /api/Rooms/{id}/status — Đổi trạng thái Phòng trọ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"MAINTENANCE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Tenants & Contracts",
+      "description": "Hồ sơ Khách thuê (CCCD 12 số duy nhất, ảnh CCCD Signed URL) & Vòng đời Hợp đồng (PDF, Kích hoạt, Gia hạn, Chấm dứt phạt cọc 50%).",
+      "item": [
+        {
+          "name": "Danh sách Khách thuê",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Tenants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Tenants"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "hasUserAccount",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/Tenants — Danh sách Khách thuê"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 2xx\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && Array.isArray(res.data.items) && res.data.items.length > 0) {",
+                  "    pm.environment.set(\"tenantId\", res.data.items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo hồ sơ Khách thuê (CCCD 12 số duy nhất)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Tenants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Tenants"
+              ]
+            },
+            "description": "POST /api/Tenants — Tạo hồ sơ Khách thuê (CCCD 12 số duy nhất)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nguyễn Minh Quân\",\n  \"phone\": \"0909123456\",\n  \"email\": \"quan.demo@sv.vn\",\n  \"identityNumber\": \"079204009988\",\n  \"permanentAddress\": \"TP. Thủ Đức, TP.HCM\",\n  \"emergencyContactName\": \"Nguyễn Văn Hùng\",\n  \"emergencyContactPhone\": \"0908111222\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết hồ sơ Khách thuê",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Tenants/{{tenantId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Tenants",
+                "{{tenantId}}"
+              ]
+            },
+            "description": "GET /api/Tenants/{id} — Chi tiết hồ sơ Khách thuê"
+          },
+          "response": []
+        },
+        {
+          "name": "Cập nhật hồ sơ Khách thuê",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Tenants/{{tenantId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Tenants",
+                "{{tenantId}}"
+              ]
+            },
+            "description": "PUT /api/Tenants/{id} — Cập nhật hồ sơ Khách thuê",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"\",\n  \"identityNumber\": \"\",\n  \"phoneNumber\": \"0909123456\",\n  \"email\": \"demo@mbhms.vn\",\n  \"dateOfBirth\": \"2027-01-01\",\n  \"permanentAddress\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upload ảnh CCCD 2 mặt (multipart/form-data)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Tenants/{{tenantId}}/id-card",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Tenants",
+                "{{tenantId}}",
+                "id-card"
+              ]
+            },
+            "description": "POST /api/Tenants/{id}/id-card — Upload ảnh CCCD 2 mặt (multipart/form-data)",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "FrontImage",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "BackImage",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lấy Signed URL xem ảnh CCCD (15 phút)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Tenants/{{tenantId}}/id-card-url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Tenants",
+                "{{tenantId}}",
+                "id-card-url"
+              ]
+            },
+            "description": "GET /api/Tenants/{id}/id-card-url — Lấy Signed URL xem ảnh CCCD (15 phút)"
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách Hợp đồng thuê phòng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Contracts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Contracts"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "roomId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/Contracts — Danh sách Hợp đồng thuê phòng"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 2xx\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && Array.isArray(res.data.items) && res.data.items.length > 0) {",
+                  "    pm.environment.set(\"contractId\", res.data.items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lập Hợp đồng thuê mới",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Contracts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Contracts"
+              ]
+            },
+            "description": "POST /api/Contracts — Lập Hợp đồng thuê mới",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": \"{{roomId}}\",\n  \"representativeTenantId\": \"{{tenantId}}\",\n  \"startDate\": \"2027-01-01\",\n  \"endDate\": \"2027-01-01\",\n  \"monthlyRent\": 0,\n  \"depositAmount\": 0,\n  \"vehicleCount\": 1,\n  \"activateImmediately\": false,\n  \"members\": [\n    {\n      \"tenantId\": \"{{tenantId}}\",\n      \"fullName\": \"\",\n      \"identityNumber\": \"\",\n      \"phoneNumber\": \"0909123456\",\n      \"relationship\": \"\",\n      \"joinedAt\": \"2027-01-01\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách Hợp đồng sắp hết hạn (<= 30 ngày)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Contracts/expiring-soon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Contracts",
+                "expiring-soon"
+              ],
+              "query": [
+                {
+                  "key": "withinDays",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/Contracts/expiring-soon — Danh sách Hợp đồng sắp hết hạn (<= 30 ngày)"
+          },
+          "response": []
+        },
+        {
+          "name": "Chạy Job nhắc Hợp đồng sắp hết hạn (Owner)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Contracts/run-expiry-reminders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Contracts",
+                "run-expiry-reminders"
+              ]
+            },
+            "description": "POST /api/Contracts/run-expiry-reminders — Chạy Job nhắc Hợp đồng sắp hết hạn (Owner)"
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết Hợp đồng thuê",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Contracts/{{contractId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Contracts",
+                "{{contractId}}"
+              ]
+            },
+            "description": "GET /api/Contracts/{id} — Chi tiết Hợp đồng thuê"
+          },
+          "response": []
+        },
+        {
+          "name": "Kích hoạt Hợp đồng (Đổi phòng sang Đang thuê)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Contracts/{{contractId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Contracts",
+                "{{contractId}}",
+                "activate"
+              ]
+            },
+            "description": "POST /api/Contracts/{id}/activate — Kích hoạt Hợp đồng (Đổi phòng sang Đang thuê)"
+          },
+          "response": []
+        },
+        {
+          "name": "Lấy Signed URL xem trực tiếp PDF Hợp đồng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Contracts/{{contractId}}/pdf-url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Contracts",
+                "{{contractId}}",
+                "pdf-url"
+              ]
+            },
+            "description": "GET /api/Contracts/{id}/pdf-url — Lấy Signed URL xem trực tiếp PDF Hợp đồng"
+          },
+          "response": []
+        },
+        {
+          "name": "Gia hạn Hợp đồng nối tiếp",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Contracts/{{contractId}}/renew",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Contracts",
+                "{{contractId}}",
+                "renew"
+              ]
+            },
+            "description": "POST /api/Contracts/{id}/renew — Gia hạn Hợp đồng nối tiếp",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStartDate\": \"2027-01-01\",\n  \"newEndDate\": \"2027-01-01\",\n  \"newMonthlyRent\": 0,\n  \"newDepositAmount\": 0,\n  \"vehicleCount\": 1,\n  \"copyMembers\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chấm dứt Hợp đồng (Tính phạt cọc 50% nếu < 30 ngày)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/Contracts/{{contractId}}/terminate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Contracts",
+                "{{contractId}}",
+                "terminate"
+              ]
+            },
+            "description": "POST /api/Contracts/{id}/terminate — Chấm dứt Hợp đồng (Tính phạt cọc 50% nếu < 30 ngày)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noticeDate\": \"2027-01-01\",\n  \"actualEndDate\": \"2027-01-01\",\n  \"terminationReason\": \"\",\n  \"nextRoomStatus\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upload bản PDF Hợp đồng đã ký (<= 10MB)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Contracts/{{contractId}}/upload-pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Contracts",
+                "{{contractId}}",
+                "upload-pdf"
+              ]
+            },
+            "description": "POST /api/Contracts/{id}/upload-pdf — Upload bản PDF Hợp đồng đã ký (<= 10MB)",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "File",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06. Utility Prices & Electricity (Offline Sync)",
+      "description": "Tùy chỉnh 5 đơn giá dịch vụ, Ghi chỉ số điện có/không ảnh công tơ, Cảnh báo > 200%, Lịch sử 12 tháng & Đồng bộ Offline-First (ClientSyncId).",
+      "item": [
+        {
+          "name": "Xem bảng 5 đơn giá dịch vụ hiện hành",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/utility-prices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "utility-prices"
+              ]
+            },
+            "description": "GET /api/utility-prices — Xem bảng 5 đơn giá dịch vụ hiện hành"
+          },
+          "response": []
+        },
+        {
+          "name": "Cập nhật 5 đơn giá dịch vụ (Owner)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/utility-prices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "utility-prices"
+              ]
+            },
+            "description": "PUT /api/utility-prices — Cập nhật 5 đơn giá dịch vụ (Owner)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"electricityPricePerKwh\": 3500,\n  \"waterPricePerPerson\": 100000,\n  \"internetPricePerPerson\": 50000,\n  \"garbageFeePerRoom\": 20000,\n  \"parkingFeePerVehicle\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách Chỉ số điện theo tháng & dãy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/electricity-readings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "electricity-readings"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "billingMonth",
+                  "value": "{{billingMonth}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/electricity-readings — Danh sách Chỉ số điện theo tháng & dãy"
+          },
+          "response": []
+        },
+        {
+          "name": "Ghi / Cập nhật Chỉ số điện (JSON)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/electricity-readings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "electricity-readings"
+              ]
+            },
+            "description": "POST /api/electricity-readings — Ghi / Cập nhật Chỉ số điện (JSON)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": \"{{roomId}}\",\n  \"billingMonth\": \"{{billingMonth}}\",\n  \"newIndex\": 1450,\n  \"oldIndexOverride\": 1360,\n  \"clientSyncId\": \"11111111-2222-3333-4444-555555555555\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Đồng bộ hàng loạt Chỉ số điện Offline (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/electricity-readings/sync-batch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "electricity-readings",
+                "sync-batch"
+              ]
+            },
+            "description": "POST /api/electricity-readings/sync-batch — Đồng bộ hàng loạt Chỉ số điện Offline (Idempotent)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"readings\": [\n    {\n      \"roomId\": \"{{roomId}}\",\n      \"billingMonth\": \"{{billingMonth}}\",\n      \"newIndex\": 1465,\n      \"oldIndexOverride\": 1360,\n      \"clientSyncId\": \"11111111-2222-3333-4444-666666666666\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ghi Chỉ số điện kèm ảnh công tơ (multipart/form-data)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/electricity-readings/with-photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "electricity-readings",
+                "with-photo"
+              ]
+            },
+            "description": "POST /api/electricity-readings/with-photo — Ghi Chỉ số điện kèm ảnh công tơ (multipart/form-data)",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "RoomId",
+                  "value": "{{roomId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "BillingMonth",
+                  "value": "{{billingMonth}}",
+                  "type": "text"
+                },
+                {
+                  "key": "NewIndex",
+                  "value": "1450",
+                  "type": "text"
+                },
+                {
+                  "key": "OldIndexOverride",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "ClientSyncId",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "RecordedAt",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "MeterPhoto",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Dự toán tiền điện nước & dịch vụ của phòng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/electricity-readings/rooms/{{roomId}}/utility-preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "electricity-readings",
+                "rooms",
+                "{{roomId}}",
+                "utility-preview"
+              ],
+              "query": [
+                {
+                  "key": "billingMonth",
+                  "value": "{{billingMonth}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/electricity-readings/rooms/{roomId}/utility-preview — Dự toán tiền điện nước & dịch vụ của phòng"
+          },
+          "response": []
+        },
+        {
+          "name": "Lấy Signed URL xem ảnh công tơ điện",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/electricity-readings/{{readingId}}/photo-url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "electricity-readings",
+                "{{readingId}}",
+                "photo-url"
+              ]
+            },
+            "description": "GET /api/electricity-readings/{id}/photo-url — Lấy Signed URL xem ảnh công tơ điện"
+          },
+          "response": []
+        },
+        {
+          "name": "Lịch sử tiêu thụ điện 12 tháng của phòng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{roomId}}/electricity-history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{roomId}}",
+                "electricity-history"
+              ],
+              "query": [
+                {
+                  "key": "months",
+                  "value": "{{billingMonth}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/rooms/{id}/electricity-history — Lịch sử tiêu thụ điện 12 tháng của phòng"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07. Invoices, SePay VietQR & Webhook",
+      "description": "Sinh hóa đơn hàng loạt ngày 28, Phụ thu/Giảm trừ, Phát hành Email/In-app, SePay VietQR động, Thu tiền mặt, PDF Hóa đơn & SePay Webhook đối soát tự động.",
+      "item": [
+        {
+          "name": "Danh sách Hóa đơn (Phân trang & Bộ lọc)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices"
+              ],
+              "query": [
+                {
+                  "key": "billingMonth",
+                  "value": "{{billingMonth}}",
+                  "disabled": true
+                },
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/invoices — Danh sách Hóa đơn (Phân trang & Bộ lọc)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 2xx\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && Array.isArray(res.data.items) && res.data.items.length > 0) {",
+                  "    pm.environment.set(\"invoiceId\", res.data.items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sinh Hóa đơn hàng loạt cho kỳ tháng (64 phòng < 30s)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/generate-monthly",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "generate-monthly"
+              ]
+            },
+            "description": "POST /api/invoices/generate-monthly — Sinh Hóa đơn hàng loạt cho kỳ tháng (64 phòng < 30s)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billingMonth\": \"{{billingMonth}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Danh sách Hóa đơn quá hạn",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/overdue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "overdue"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/invoices/overdue — Danh sách Hóa đơn quá hạn"
+          },
+          "response": []
+        },
+        {
+          "name": "Chạy Job quét Hóa đơn quá hạn & nhắc nợ",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/run-overdue-check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "run-overdue-check"
+              ]
+            },
+            "description": "POST /api/invoices/run-overdue-check — Chạy Job quét Hóa đơn quá hạn & nhắc nợ"
+          },
+          "response": []
+        },
+        {
+          "name": "Phát hành Hóa đơn hàng loạt (DRAFT -> SENT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/send-batch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "send-batch"
+              ]
+            },
+            "description": "POST /api/invoices/send-batch — Phát hành Hóa đơn hàng loạt (DRAFT -> SENT)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billingMonth\": \"{{billingMonth}}\",\n  \"buildingId\": \"{{buildingId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết Hóa đơn & Bảng phân rã 7 khoản mục",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/{{invoiceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "{{invoiceId}}"
+              ]
+            },
+            "description": "GET /api/invoices/{id} — Chi tiết Hóa đơn & Bảng phân rã 7 khoản mục"
+          },
+          "response": []
+        },
+        {
+          "name": "Thêm khoản phụ thu / giảm trừ vào Hóa đơn nháp",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/{{invoiceId}}/extra-fees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "{{invoiceId}}",
+                "extra-fees"
+              ]
+            },
+            "description": "POST /api/invoices/{id}/extra-fees — Thêm khoản phụ thu / giảm trừ vào Hóa đơn nháp",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Phí sửa khóa cửa phòng\",\n  \"amount\": 150000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sửa khoản phụ thu / giảm trừ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/{{invoiceId}}/extra-fees/{{feeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "{{invoiceId}}",
+                "extra-fees",
+                "{{feeId}}"
+              ]
+            },
+            "description": "PUT /api/invoices/{id}/extra-fees/{feeId} — Sửa khoản phụ thu / giảm trừ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"feeName\": \"\",\n  \"amount\": 0,\n  \"description\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xóa khoản phụ thu / giảm trừ",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/{{invoiceId}}/extra-fees/{{feeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "{{invoiceId}}",
+                "extra-fees",
+                "{{feeId}}"
+              ]
+            },
+            "description": "DELETE /api/invoices/{id}/extra-fees/{feeId} — Xóa khoản phụ thu / giảm trừ"
+          },
+          "response": []
+        },
+        {
+          "name": "Xác nhận đã thu tiền mặt (CASH)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/{{invoiceId}}/mark-cash-paid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "{{invoiceId}}",
+                "mark-cash-paid"
+              ]
+            },
+            "description": "POST /api/invoices/{id}/mark-cash-paid — Xác nhận đã thu tiền mặt (CASH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Khách đóng tiền mặt trực tiếp tại văn phòng quản lý\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Xuất & tải file PDF Hóa đơn A4 (QuestPDF)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/{{invoiceId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "{{invoiceId}}",
+                "pdf"
+              ]
+            },
+            "description": "GET /api/invoices/{id}/pdf — Xuất & tải file PDF Hóa đơn A4 (QuestPDF)"
+          },
+          "response": []
+        },
+        {
+          "name": "Tạo mã thanh toán động SePay VietQR (NAPAS247)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/{{invoiceId}}/qr",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "{{invoiceId}}",
+                "qr"
+              ]
+            },
+            "description": "GET /api/invoices/{id}/qr — Tạo mã thanh toán động SePay VietQR (NAPAS247)"
+          },
+          "response": []
+        },
+        {
+          "name": "Phát hành đơn lẻ Hóa đơn (Email + In-app)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/{{invoiceId}}/send",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "{{invoiceId}}",
+                "send"
+              ]
+            },
+            "description": "POST /api/invoices/{id}/send — Phát hành đơn lẻ Hóa đơn (Email + In-app)"
+          },
+          "response": []
+        },
+        {
+          "name": "SePay Webhook đối soát chuyển khoản tự động (Apikey)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Apikey {{sepayWebhookSecret}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/sepay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "sepay"
+              ]
+            },
+            "description": "POST /api/webhooks/sepay — SePay Webhook đối soát chuyển khoản tự động (Apikey)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 990001,\n  \"gateway\": \"Vietcombank\",\n  \"transactionDate\": \"2026-12-28 14:30:00\",\n  \"accountNumber\": \"1037854755\",\n  \"code\": null,\n  \"content\": \"Thanh toan HD202612A102\",\n  \"transferType\": \"in\",\n  \"transferAmount\": 3802500,\n  \"accumulated\": 15000000,\n  \"subAccount\": null,\n  \"referenceCode\": \"MBHMS-DEMO-TX-001\",\n  \"description\": \"Chuyen khoan tien phong thang 12\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08. Tickets & Maintenance",
+      "description": "Báo cáo sự cố kèm tối đa 3 ảnh, 4 trạng thái xử lý, Bình luận 2 chiều & Đánh giá 1–5 sao.",
+      "item": [
+        {
+          "name": "Danh sách Phiếu sự cố / Bảo trì",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "severity",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/tickets — Danh sách Phiếu sự cố / Bảo trì"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 2xx\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "const res = pm.response.json();",
+                  "if (res && res.data && Array.isArray(res.data.items) && res.data.items.length > 0) {",
+                  "    pm.environment.set(\"ticketId\", res.data.items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách thuê tạo Phiếu sự cố kèm <= 3 ảnh (multipart/form-data)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ]
+            },
+            "description": "POST /api/tickets — Khách thuê tạo Phiếu sự cố kèm <= 3 ảnh (multipart/form-data)",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Title",
+                  "value": "Máy lạnh không mát",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Máy lạnh phòng A102 chạy nhưng không lạnh từ tối qua.",
+                  "type": "text"
+                },
+                {
+                  "key": "Severity",
+                  "value": "HIGH",
+                  "type": "text"
+                },
+                {
+                  "key": "Images",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chi tiết Phiếu sự cố, ảnh & bình luận",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "description": "GET /api/tickets/{id} — Chi tiết Phiếu sự cố, ảnh & bình luận"
+          },
+          "response": []
+        },
+        {
+          "name": "Gửi bình luận 2 chiều trên Phiếu sự cố",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "comments"
+              ]
+            },
+            "description": "POST /api/tickets/{id}/comments — Gửi bình luận 2 chiều trên Phiếu sự cố",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Kỹ thuật viên sẽ ghé phòng kiểm tra lúc 15:00 chiều nay.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Khách thuê đánh giá 1–5 sao sau khi đóng Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/rating",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "rating"
+              ]
+            },
+            "description": "POST /api/tickets/{id}/rating — Khách thuê đánh giá 1–5 sao sau khi đóng Ticket",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Xử lý rất nhanh và nhiệt tình.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cập nhật trạng thái Phiếu sự cố (4 trạng thái)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "description": "PATCH /api/tickets/{id}/status — Cập nhật trạng thái Phiếu sự cố (4 trạng thái)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"note\": \"Thợ kỹ thuật đã tiếp nhận và hẹn kiểm tra trong hôm nay.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "09. Notifications & Broadcast",
+      "description": "Hộp thông báo In-app, đánh dấu đã đọc & Chủ trọ gửi thông báo toàn dãy (Broadcast).",
+      "item": [
+        {
+          "name": "Danh sách Thông báo In-app & số lượng chưa đọc",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "unreadOnly",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/notifications — Danh sách Thông báo In-app & số lượng chưa đọc"
+          },
+          "response": []
+        },
+        {
+          "name": "Chủ trọ gửi thông báo toàn dãy (In-app + Email)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/broadcast",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "broadcast"
+              ]
+            },
+            "description": "POST /api/notifications/broadcast — Chủ trọ gửi thông báo toàn dãy (In-app + Email)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"buildingId\": \"{{buildingId}}\",\n  \"title\": \"Thông báo bảo trì đường ống nước\",\n  \"content\": \"Ban quản lý sẽ bảo trì đường ống nước từ 09:00 đến 11:00 sáng Chủ Nhật.\",\n  \"sendEmail\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Đánh dấu tất cả thông báo đã đọc",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "description": "PATCH /api/notifications/read-all — Đánh dấu tất cả thông báo đã đọc"
+          },
+          "response": []
+        },
+        {
+          "name": "Đánh dấu 1 thông báo đã đọc",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "description": "PATCH /api/notifications/{id}/read — Đánh dấu 1 thông báo đã đọc"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Dashboard & Reports (.xlsx)",
+      "description": "Dashboard 4 KPI (< 3s), Báo cáo Doanh thu 12 tháng, Công nợ quá hạn, Tỷ lệ lấp đầy & Xuất Excel (.xlsx).",
+      "item": [
+        {
+          "name": "Dashboard tổng quan 4 KPI & biểu đồ (< 3s)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dashboard",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "billingMonth",
+                  "value": "{{billingMonth}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/dashboard/summary — Dashboard tổng quan 4 KPI & biểu đồ (< 3s)"
+          },
+          "response": []
+        },
+        {
+          "name": "Xuất Báo cáo ra tệp Excel (.xlsx)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/export-excel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "export-excel"
+              ],
+              "query": [
+                {
+                  "key": "reportType",
+                  "value": "revenue",
+                  "disabled": true
+                },
+                {
+                  "key": "months",
+                  "value": "{{billingMonth}}",
+                  "disabled": true
+                },
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/reports/export-excel — Xuất Báo cáo ra tệp Excel (.xlsx)"
+          },
+          "response": []
+        },
+        {
+          "name": "Báo cáo Tỷ lệ lấp đầy theo dãy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/occupancy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "occupancy"
+              ],
+              "query": [
+                {
+                  "key": "months",
+                  "value": "{{billingMonth}}",
+                  "disabled": true
+                },
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/reports/occupancy — Báo cáo Tỷ lệ lấp đầy theo dãy"
+          },
+          "response": []
+        },
+        {
+          "name": "Báo cáo Công nợ quá hạn & số ngày trễ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/overdue-debts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "overdue-debts"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/reports/overdue-debts — Báo cáo Công nợ quá hạn & số ngày trễ"
+          },
+          "response": []
+        },
+        {
+          "name": "Báo cáo Doanh thu 6 / 12 tháng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/revenue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "revenue"
+              ],
+              "query": [
+                {
+                  "key": "months",
+                  "value": "{{billingMonth}}",
+                  "disabled": true
+                },
+                {
+                  "key": "buildingId",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "GET /api/reports/revenue — Báo cáo Doanh thu 6 / 12 tháng"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

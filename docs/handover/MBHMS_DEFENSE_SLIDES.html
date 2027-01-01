@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MBHMS v1.0 — Slide Thuyết Trình Bảo Vệ Dự Án</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #0F766E;
+      --primary-hover: #0D5F59;
+      --primary-soft: #E6F4F1;
+      --primary-mint: #99F6E4;
+      --accent-ocean: #0369A1;
+      --ocean-soft: #E0F2FE;
+      --pine-dark: #0B2524;
+      --pine-deep: #071918;
+      --pine-mid: #123735;
+      --canvas: #F4F7F6;
+      --surface: #FFFFFF;
+      --muted-surface: #EBF1F0;
+      --ink: #0D2422;
+      --ink-secondary: #3E5A57;
+      --ink-muted: #5A7572;
+      --border: #D4E2DF;
+      --border-strong: #B7CCC8;
+      --success-bg: #ECFDF5;
+      --success-fg: #047857;
+      --warn-bg: #FFFBEB;
+      --warn-fg: #B45309;
+      --danger-bg: #FEF2F2;
+      --danger-fg: #B91C1C;
+      --info-bg: #EFF6FF;
+      --info-fg: #1D4ED8;
+      --font-sans: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+      --slide-w: 1280px;
+      --slide-h: 720px;
+      --shadow-card: 0 12px 32px -12px rgba(11, 37, 36, 0.12);
+      --shadow-frame: 0 20px 44px -16px rgba(11, 37, 36, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: var(--primary); color: #FFFFFF; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #071514;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Viewport & 16:9 Stage */
+    .deck-viewport {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 16px 64px;
+      transition: padding-right 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    body.notes-open .deck-viewport {
+      padding-right: 376px;
+    }
+
+    .stage-wrapper {
+      position: relative;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      transform-origin: center center;
+      flex-shrink: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(153, 246, 228, 0.12);
+      background: var(--canvas);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      padding: 46px 56px 44px;
+      background: var(--canvas);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(18px);
+      transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+    }
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+      z-index: 2;
+    }
+
+    /* Dark Cover & Closing Slides */
+    .slide-dark {
+      background: radial-gradient(circle at 82% 24%, rgba(20, 184, 166, 0.18), transparent 46%),
+                  linear-gradient(145deg, var(--pine-deep) 0%, var(--pine-dark) 52%, #0F3734 100%);
+      color: #FFFFFF;
+    }
+    .slide-dark::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(153, 246, 228, 0.045) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(153, 246, 228, 0.045) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+    .slide-dark > * { position: relative; z-index: 1; }
+
+    /* Consistent Slide Header & Footer */
+    .slide-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .slide-head h2 {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+    .slide-head .head-meta {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      white-space: nowrap;
+      padding-bottom: 3px;
+    }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide-foot {
+      margin-top: auto;
+      padding-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+    .slide-dark .slide-foot {
+      color: rgba(204, 251, 241, 0.65);
+    }
+    .foot-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -0.02em;
+    }
+    .foot-num {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .slide-dark .foot-num { color: var(--primary-mint); }
+
+    /* Shared Components */
+    .icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .icon-lg { width: 22px; height: 22px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .pill-teal { background: var(--primary-soft); border-color: #99F6E4; color: var(--primary); }
+    .pill-dark { background: rgba(255, 255, 255, 0.08); border-color: rgba(153, 246, 228, 0.25); color: #CCFBF1; }
+    .pill-success { background: var(--success-bg); border-color: #A7F3D0; color: var(--success-fg); }
+    .pill-info { background: var(--info-bg); border-color: #BFDBFE; color: var(--info-fg); }
+    .pill-warn { background: var(--warn-bg); border-color: #FDE68A; color: var(--warn-fg); }
+    .pill-danger { background: var(--danger-bg); border-color: #FECACA; color: var(--danger-fg); }
+
+    .surface-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .browser-frame {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow-frame);
+      display: flex;
+      flex-direction: column;
+    }
+    .browser-bar {
+      height: 28px;
+      background: var(--pine-dark);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot-r { background: #EF4444; }
+    .dot-y { background: #F59E0B; }
+    .dot-g { background: #10B981; }
+    .browser-url {
+      margin-left: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #99F6E4;
+      opacity: 0.85;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .browser-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top left;
+      display: block;
+    }
+
+    /* Typography Helpers */
+    .mono { font-family: var(--font-mono); }
+    code { font-family: var(--font-mono); font-size: 0.9em; padding: 1px 5px; border-radius: 5px; background: rgba(15, 118, 110, 0.09); color: var(--primary); font-weight: 600; }
+    .slide-dark code { background: rgba(153, 246, 228, 0.14); color: #99F6E4; }
+    .lead {
+      font-size: 16.5px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+    }
+    .muted { color: var(--ink-muted); }
+
+    /* Tables */
+    table.swiss-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+    .swiss-table th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--muted-surface);
+      color: var(--ink-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .swiss-table td {
+      padding: 10px 14px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      border-bottom: 1px solid #E7EFED;
+      vertical-align: top;
+    }
+    .swiss-table tr:last-child td { border-bottom: none; }
+
+    /* Slide-specific Layouts */
+    /* Slide 1: Cover */
+    .cover-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+    }
+    .cover-logo-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .cover-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--primary);
+      border: 1px solid rgba(153, 246, 228, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+    .cover-title {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.14;
+      color: #FFFFFF;
+      margin-bottom: 16px;
+    }
+    .cover-sub {
+      font-size: 18px;
+      line-height: 1.5;
+      color: #CCFBF1;
+      margin-bottom: 26px;
+      max-width: 580px;
+    }
+    .cover-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 30px;
+    }
+    .cover-meta-strip {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: 28px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(153, 246, 228, 0.18);
+      width: fit-content;
+    }
+    .cover-meta-strip dt {
+      font-size: 11.5px;
+      color: rgba(204, 251, 241, 0.65);
+      margin-bottom: 4px;
+    }
+    .cover-meta-strip dd {
+      font-size: 14px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+    .cover-visual {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .cover-shot {
+      height: 330px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(153, 246, 228, 0.25);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .cover-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+    .cover-stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .cover-stat {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(153, 246, 228, 0.18);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .cover-stat strong { display: block; font-size: 20px; font-weight: 800; color: #5EEAD4; }
+    .cover-stat span { font-size: 12px; color: #CCFBF1; }
+
+    /* Slide 2: Problem Statement */
+    .editorial-split {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .context-panel {
+      background: var(--pine-dark);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 30px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .context-panel h3 {
+      font-size: 23px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #FFFFFF;
+      margin-bottom: 14px;
+    }
+    .context-panel p {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: #CCFBF1;
+    }
+    .context-figures {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .ctx-fig {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(153, 246, 228, 0.16);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .ctx-fig strong { display: block; font-size: 24px; color: #5EEAD4; font-weight: 800; }
+    .ctx-fig span { font-size: 12px; color: #CCFBF1; }
+
+    .pain-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .pain-row {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      gap: 16px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      align-items: start;
+    }
+    .pain-row:first-child { padding-top: 4px; }
+    .pain-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .pain-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pain-row h4 { font-size: 16px; font-weight: 700; margin-bottom: 4px; color: var(--ink); }
+    .pain-row p { font-size: 13.8px; line-height: 1.5; color: var(--ink-secondary); }
+
+    /* Slide 3: Scope & 4 Actors */
+    .scope-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .scope-metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .scope-metric strong { font-size: 26px; font-weight: 800; color: var(--primary); }
+    .scope-metric span { font-size: 12.5px; font-weight: 600; color: var(--ink-secondary); }
+
+    /* Slide 4: BA Deliverables */
+    .two-col-asymmetric {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 28px;
+      min-height: 0;
+      align-items: stretch;
+    }
+    .ledger {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-card);
+    }
+    .ledger-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #EAF1EF;
+      font-size: 13.5px;
+    }
+    .ledger-row:last-child { border-bottom: none; }
+    .ledger-left strong { display: block; font-size: 14px; color: var(--ink); }
+    .ledger-left span { font-size: 12.5px; color: var(--ink-muted); }
+    .diagram-stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    .diagram-stage .img-wrap {
+      flex: 1;
+      min-height: 0;
+      background: #FAFCFB;
+      border: 1px solid #E7EFED;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+    }
+    .diagram-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .diagram-caption {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Slide 5: Architecture */
+    .arch-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-height: 0;
+    }
+    .arch-svg-box {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .arch-stack-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .arch-col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .arch-col h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+    .arch-col p {
+      font-size: 12.8px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    /* Slide 6: Database & Security */
+    .sec-list {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: var(--shadow-card);
+    }
+    .sec-item {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #EAF1EF;
+      align-items: start;
+    }
+    .sec-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .sec-item:first-child { padding-top: 0; }
+    .sec-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sec-item strong { font-size: 14px; color: var(--ink); display: block; margin-bottom: 2px; }
+    .sec-item p { font-size: 12.8px; line-height: 1.45; color: var(--ink-secondary); }
+
+    /* Feature Showcase Slides (7, 8, 9, 10) */
+    .feature-split {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 0.43fr 0.57fr;
+      gap: 28px;
+      min-height: 0;
+      align-items: stretch;
+    }
+    .feature-split-rev {
+      grid-template-columns: 0.57fr 0.43fr;
+    }
+    .feature-points {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .fp-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+    .fp-item h4 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .fp-item p {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--ink-secondary);
+    }
+
+    /* Slide 7 stacked dual shots */
+    .dual-shots {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    /* Slide 9 Desktop + Mobile overlay */
+    .combo-stage {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      height: 100%;
+    }
+    .combo-desktop {
+      width: 82%;
+      height: 410px;
+    }
+    .combo-phone {
+      position: absolute;
+      right: 0;
+      bottom: 4px;
+      width: 215px;
+      height: 428px;
+      border-radius: 26px;
+      background: #0F172A;
+      padding: 8px;
+      border: 2px solid #99F6E4;
+      box-shadow: 0 22px 48px rgba(7, 25, 24, 0.38);
+      overflow: hidden;
+    }
+    .combo-phone img {
+      width: 100%;
+      height: 100%;
+      border-radius: 19px;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    /* Slide 11 QA Metrics */
+    .qa-top-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .qa-kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+    }
+    .qa-kpi.highlight {
+      background: var(--pine-dark);
+      border-color: var(--pine-mid);
+      color: #FFFFFF;
+    }
+    .qa-kpi strong {
+      display: block;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.15;
+      margin-bottom: 4px;
+    }
+    .qa-kpi.highlight strong { color: #5EEAD4; }
+    .qa-kpi span { font-size: 12px; color: var(--ink-secondary); font-weight: 600; }
+    .qa-kpi.highlight span { color: #CCFBF1; }
+
+    /* Slide 12 Cloud & Demo */
+    .demo-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      min-height: 0;
+    }
+    .demo-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .demo-panel h3 { font-size: 17px; font-weight: 700; color: var(--ink); }
+    .url-box {
+      background: var(--muted-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--primary);
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .demo-banner {
+      margin-top: auto;
+      background: var(--pine-dark);
+      color: #FFFFFF;
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .demo-banner strong { display: block; font-size: 14.5px; color: #5EEAD4; }
+    .demo-banner span { font-size: 12.5px; color: #CCFBF1; }
+
+    /* Slide 13 Timeline & Roadmap */
+    .timeline-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .tl-node {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .tl-node.final {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+    .tl-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+      display: block;
+    }
+    .tl-node strong { font-size: 13.5px; display: block; margin-bottom: 4px; color: var(--ink); }
+    .tl-node p { font-size: 12px; line-height: 1.4; color: var(--ink-secondary); }
+    .roadmap-cols {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    /* Slide 14 Closing */
+    .closing-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      max-width: 1040px;
+    }
+    .closing-title {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: #FFFFFF;
+      margin-bottom: 14px;
+    }
+    .closing-sub {
+      font-size: 19px;
+      color: #CCFBF1;
+      margin-bottom: 32px;
+      line-height: 1.5;
+    }
+    .handover-strip {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .ho-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(153, 246, 228, 0.2);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .ho-card dt {
+      font-size: 12px;
+      color: #5EEAD4;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .ho-card dd {
+      font-size: 13.5px;
+      color: #FFFFFF;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    /* Presentation Controls Bar */
+    .deck-controls {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      background: rgba(11, 37, 36, 0.94);
+      border: 1px solid rgba(153, 246, 228, 0.22);
+      backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 6px;
+      z-index: 50;
+      color: #FFFFFF;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: left 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow-x: auto;
+    }
+    body.notes-open .deck-controls {
+      left: calc((100vw - 360px) / 2);
+      max-width: calc(100vw - 384px);
+    }
+    .ctrl-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #CCFBF1;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .ctrl-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+    }
+    .ctrl-btn.active-toggle {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+    .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .ctrl-counter {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 0 8px;
+      color: #5EEAD4;
+      min-width: 64px;
+      text-align: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ctrl-sep { width: 1px; height: 18px; background: rgba(153, 246, 228, 0.2); flex-shrink: 0; }
+
+    /* Progress Bar on Stage Bottom */
+    .stage-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(15, 118, 110, 0.16);
+      z-index: 10;
+    }
+    .stage-progress-fill {
+      height: 100%;
+      width: 7.14%;
+      background: #14B8A6;
+      transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 360px;
+      background: #0B1F1E;
+      border-left: 1px solid rgba(153, 246, 228, 0.18);
+      color: #E2F4F1;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 60;
+      overflow-y: auto;
+    }
+    body.notes-open .notes-drawer { transform: translateX(0); }
+    .notes-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(153, 246, 228, 0.16);
+    }
+    .notes-header h3 { font-size: 14.5px; color: #5EEAD4; font-weight: 700; }
+    .notes-timing {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(20, 184, 166, 0.18);
+      color: #99F6E4;
+    }
+    .notes-content {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #E2F4F1;
+      white-space: pre-line;
+    }
+    .notes-tip {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid rgba(153, 246, 228, 0.14);
+      font-size: 12px;
+      color: #88B5AF;
+      line-height: 1.5;
+    }
+
+    /* Print / Save as PDF: 1 Full-Bleed 16:9 Slide Per Page */
+    @media print {
+      @page { size: 1280px 720px; margin: 0; }
+      html, body {
+        width: 1280px;
+        height: auto;
+        overflow: visible;
+        background: #FFFFFF;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .deck-controls, .notes-drawer, .stage-progress { display: none !important; }
+      .deck-viewport {
+        position: static;
+        padding: 0 !important;
+        display: block;
+      }
+      .stage-wrapper {
+        width: 1280px;
+        height: auto;
+        transform: none !important;
+        box-shadow: none;
+        border-radius: 0;
+        overflow: visible;
+      }
+      .slide {
+        position: relative !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        transform: none !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck-viewport">
+    <div class="stage-wrapper" id="stage">
+
+      <!-- SLIDE 01: COVER -->
+      <section class="slide slide-dark active" data-time="00:00 – 00:40 (40s)" data-notes="Kính chào quý Thầy Cô trong Hội đồng bảo vệ đồ án. Em xin trình bày sản phẩm Mini Boarding House Management System (MBHMS v1.0) — hệ thống quản lý nhà trọ mini quy mô 3 dãy, 64 phòng tại khu vực Làng Đại học Thủ Đức. Dự án được xây dựng trọn vẹn bằng .NET 10, Next.js 16, PostgreSQL Supabase và tích hợp thanh toán tự động SePay VietQR, hiện đã triển khai công khai trên Cloud.">
+        <div class="cover-grid">
+          <div>
+            <div class="cover-logo-row">
+              <div class="cover-logo">MB</div>
+              <div>
+                <div style="font-size:15px;font-weight:700;color:#FFFFFF;">MBHMS v1.0</div>
+                <div style="font-size:12.5px;color:#99F6E4;">Đồ án Phát triển Phần mềm Toàn trình (BA + Dev)</div>
+              </div>
+            </div>
+            <h1 class="cover-title">Hệ Thống Quản Lý<br />Nhà Trọ Mini (MBHMS)</h1>
+            <p class="cover-sub">
+              Số hóa khép kín quy trình vận hành 3 dãy / 64 phòng: từ đăng phòng, lập hợp đồng, ghi điện ngoại tuyến đến chốt hóa đơn tự động và đối soát SePay VietQR tức thì.
+            </p>
+            <div class="cover-stack">
+              <span class="pill pill-dark">.NET 10 Clean Architecture</span>
+              <span class="pill pill-dark">Next.js 16 · TypeScript</span>
+              <span class="pill pill-dark">PostgreSQL · Supabase</span>
+              <span class="pill pill-dark">Dexie.js Offline-First</span>
+              <span class="pill pill-dark">SePay VietQR · Webhook</span>
+            </div>
+            <dl class="cover-meta-strip">
+              <div>
+                <dt>Quy mô mục tiêu</dt>
+                <dd>3 Dãy · 64 Phòng</dd>
+              </div>
+              <div>
+                <dt>Lộ trình triển khai</dt>
+                <dd>16 Tuần · 70 Ngày</dd>
+              </div>
+              <div>
+                <dt>Mốc phát hành</dt>
+                <dd class="mono">v1.0-release</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="cover-visual">
+            <div class="cover-shot">
+              <img src="../screenshots/03_owner_dashboard.png" alt="Giao diện Tổng quan MBHMS" />
+            </div>
+            <div class="cover-stats-bar">
+              <div class="cover-stat">
+                <strong>48 / 48</strong>
+                <span>Yêu cầu FR đạt 100%</span>
+              </div>
+              <div class="cover-stat">
+                <strong>407 / 407</strong>
+                <span>Kiểm thử tự động PASS</span>
+              </div>
+              <div class="cover-stat">
+                <strong>86 / 86</strong>
+                <span>REST API OpenAPI 3.0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> Mini Boarding House Management System</span>
+          <span class="mono" style="font-size:12px;color:#99F6E4;">boarding-house-management-xi.vercel.app</span>
+          <span class="foot-num">01 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 02: PROBLEM STATEMENT -->
+      <section class="slide" data-time="00:40 – 01:30 (50s)" data-notes="Bắt đầu từ bài toán thực tế tại khu vực Làng Đại học Thủ Đức: chủ trọ vận hành 3 dãy với 64 phòng nhưng quản lý rời rạc bằng sổ giấy, Excel và Zalo. Bốn nỗi đau lớn nhất gồm: khó nắm nhanh tình trạng trống/cọc; ghi chỉ số điện hay mất sóng Wi-Fi và nhầm số; dò sao kê chuyển khoản cuối tháng mất hàng giờ; và khi thuê quản lý dãy lại không tách bạch được dữ liệu giữa các dãy.">
+        <div class="slide-head">
+          <h2>Bài toán thực tế &amp; 4 điểm nghẽn vận hành nhà trọ</h2>
+          <span class="head-meta">Bối cảnh nghiệp vụ</span>
+        </div>
+        <div class="slide-body">
+          <div class="editorial-split">
+            <div class="context-panel">
+              <div>
+                <h3>Khi quy mô vượt 50 phòng, quản lý bằng sổ giấy &amp; Zalo bắt đầu quá tải</h3>
+                <p>
+                  Mô hình nhà trọ sinh viên tại Thủ Đức có tần suất biến động khách thuê cao, nhiều dãy nằm ở các hẻm khác nhau và chu kỳ chốt tiền tập trung vào cuối tháng. Chủ trọ cần một công cụ gọn nhẹ, rõ ràng, dùng được ngay trên điện thoại.
+                </p>
+              </div>
+              <div class="context-figures">
+                <div class="ctx-fig">
+                  <strong>64 phòng</strong>
+                  <span>3 dãy trọ vật lý khác địa chỉ</span>
+                </div>
+                <div class="ctx-fig">
+                  <strong>7 khoản phí</strong>
+                  <span>Phòng, điện, nước, mạng, rác, xe, phụ thu</span>
+                </div>
+                <div class="ctx-fig">
+                  <strong>2–3 ngày</strong>
+                  <span>Thất thoát thời gian chốt sổ thủ công</span>
+                </div>
+                <div class="ctx-fig">
+                  <strong>4 vai trò</strong>
+                  <span>Chủ trọ, Quản lý, Khách thuê, Khách xem</span>
+                </div>
+              </div>
+            </div>
+            <div class="pain-list">
+              <div class="pain-row">
+                <div class="pain-icon">
+                  <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                </div>
+                <div>
+                  <h4>Thiếu cái nhìn tổng quan phòng trống &amp; hạn hợp đồng</h4>
+                  <p>Khó kiểm soát ngay phòng trống, phòng đặt cọc hay hợp đồng sắp hết hạn trong 30 ngày dẫn đến bỏ sót khách mới và hụt doanh thu.</p>
+                </div>
+              </div>
+              <div class="pain-row">
+                <div class="pain-icon">
+                  <svg class="icon" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </div>
+                <div>
+                  <h4>Ghi chỉ số điện dễ nhầm lẫn &amp; hay mất mạng tại hành lang</h4>
+                  <p>Ghi giấy rồi nhập lại vào Excel dễ lệch số kWh, không phát hiện sớm công tơ tăng đột biến, và các phần mềm web thường bị gián đoạn khi sóng yếu.</p>
+                </div>
+              </div>
+              <div class="pain-row">
+                <div class="pain-icon">
+                  <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7zM14 14h3v3h-3z"/></svg>
+                </div>
+                <div>
+                  <h4>Tính hóa đơn thủ công &amp; dò sao kê chuyển khoản tốn công</h4>
+                  <p>Phải tự cộng 7 đầu mục cho 64 phòng, nhắn tin Zalo từng người và đối chiếu từng giao dịch ngân hàng để biết phòng nào đã đóng tiền.</p>
+                </div>
+              </div>
+              <div class="pain-row">
+                <div class="pain-icon">
+                  <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div>
+                  <h4>Rủi ro phân quyền khi thuê Quản lý phụ trách từng dãy</h4>
+                  <p>Chủ trọ cần giao Quản lý Dãy A tự ghi điện, xử lý sự cố nhưng tuyệt đối không được xem doanh thu hay dữ liệu khách thuê của Dãy B và Dãy C.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">02 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 03: SOLUTION & 4 ACTORS -->
+      <section class="slide" data-time="01:30 – 02:15 (45s)" data-notes="MBHMS giải quyết trọn vẹn 4 nỗi đau trên bằng mô hình phân quyền 4 vai trò rõ ràng. Chủ trọ toàn quyền quản trị và báo cáo; Quản lý chỉ được thao tác đúng dãy được phân công theo quy tắc BR-14; Khách thuê dùng cổng Mobile tối ưu trong tối đa 3 chạm để quét mã VietQR, xem hợp đồng PDF và gửi báo hỏng; Khách vãng lai tra cứu phòng trống và đặt lịch xem phòng công khai. Toàn bộ 48 yêu cầu chức năng và 7 lưu ý triển khai thực tế đã hoàn thành 100%.">
+        <div class="slide-head">
+          <h2>Giải pháp MBHMS &amp; Phân quyền 4 vai trò người dùng</h2>
+          <span class="head-meta">Phạm vi sản phẩm MVP</span>
+        </div>
+        <div class="slide-body">
+          <table class="swiss-table">
+            <thead>
+              <tr>
+                <th style="width:17%;">Vai trò (Actor)</th>
+                <th style="width:23%;">Phạm vi truy cập</th>
+                <th style="width:42%;">Nghiệp vụ cốt lõi đảm nhiệm</th>
+                <th style="width:18%;">Thiết bị ưu tiên</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Chủ trọ (Owner)</strong><br /><span class="pill pill-teal" style="margin-top:5px;">Toàn quyền</span></td>
+                <td>Tất cả 3 dãy / 64 phòng, cấu hình đơn giá dịch vụ &amp; tài khoản</td>
+                <td>Sơ đồ phòng 4 màu, lập/gia hạn/chấm dứt hợp đồng, duyệt hóa đơn &amp; phụ thu, xem Dashboard 4 KPI, báo cáo doanh thu 12 tháng, xuất Excel <code>.xlsx</code>, gửi Broadcast toàn dãy.</td>
+                <td>Desktop &amp; Mobile Responsive</td>
+              </tr>
+              <tr>
+                <td><strong>Quản lý dãy (Manager)</strong><br /><span class="pill pill-info" style="margin-top:5px;">Cô lập BR-14</span></td>
+                <td>Chỉ các dãy được phân công (chặn chéo dãy HTTP 403)</td>
+                <td>Quản lý phòng &amp; khách thuê trong dãy phụ trách, ghi chỉ số điện nước ngoại tuyến (Offline-First), phát hành hóa đơn dãy, tiếp nhận và phân công xử lý sự cố.</td>
+                <td>Mobile-First (ghi điện tại hành lang)</td>
+              </tr>
+              <tr>
+                <td><strong>Khách thuê (Tenant)</strong><br /><span class="pill pill-success" style="margin-top:5px;">&le; 3 chạm</span></td>
+                <td>Chỉ hợp đồng, hóa đơn &amp; phiếu sự cố của chính mình</td>
+                <td>Xem thông báo nhắc đóng tiền ngay đầu trang, mở mã SePay VietQR thanh toán tự gạch nợ, xem trực tiếp PDF Hợp đồng &amp; Hóa đơn, gửi sự cố kèm 3 ảnh và đánh giá 1–5 sao.</td>
+                <td>Mobile-First (360px+)</td>
+              </tr>
+              <tr>
+                <td><strong>Khách tìm phòng (Guest)</strong><br /><span class="pill" style="margin-top:5px;">Công khai</span></td>
+                <td>Danh sách phòng đang Trống (không cần đăng nhập)</td>
+                <td>Tìm kiếm, lọc phòng theo loại phòng / dãy / khoảng giá, xem bộ ảnh chi tiết phòng và gửi yêu cầu đặt lịch xem phòng trực tuyến.</td>
+                <td>Mobile &amp; Desktop</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="scope-strip">
+            <div class="scope-metric"><span>Yêu cầu chức năng (40M + 8S)</span><strong>48 / 48</strong></div>
+            <div class="scope-metric"><span>Quy tắc nghiệp vụ (BR-01..14)</span><strong>14 / 14</strong></div>
+            <div class="scope-metric"><span>Yêu cầu phi chức năng</span><strong>13 / 13</strong></div>
+            <div class="scope-metric"><span>Lưu ý triển khai (NOTE-01..07)</span><strong>7 / 7</strong></div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">03 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 04: BA DELIVERABLES -->
+      <section class="slide" data-time="02:15 – 03:00 (45s)" data-notes="Trước khi viết dòng code đầu tiên, toàn bộ hồ sơ phân tích nghiệp vụ theo Mục 7.1 của SRS đã được hoàn thiện và đóng băng theo từng Checkpoint: SRS v1.0 gồm 10 chương cập nhật phiếu CR-01 chuyển sang SePay VietQR; sơ đồ ERD 16 bảng với 184 cột trong Data Dictionary; 10 đặc tả Use Case; 5 sơ đồ BPMN 2.0; 3 Sequence Diagram; 13 màn hình thiết kế Hi-Fi chuẩn Swiss Trust Teal và ma trận truy vết RTM phủ đủ 48/48 yêu cầu.">
+        <div class="slide-head">
+          <h2>Hồ sơ Phân tích Nghiệp vụ &amp; Thiết kế (BA Deliverables)</h2>
+          <span class="head-meta">SRS Mục 7.1 · Hoàn tất 100%</span>
+        </div>
+        <div class="slide-body">
+          <div class="two-col-asymmetric">
+            <div class="ledger">
+              <div class="ledger-row">
+                <div class="ledger-left">
+                  <strong>Đặc tả Yêu cầu Phần mềm (SRS v1.0 &amp; CR-01)</strong>
+                  <span>10 chương hoàn chỉnh · Chuyển đổi cổng thanh toán sang SePay VietQR</span>
+                </div>
+                <span class="pill pill-teal">docs/MBHMS_SRS_v1.0.md</span>
+              </div>
+              <div class="ledger-row">
+                <div class="ledger-left">
+                  <strong>Sơ đồ ERD &amp; Từ điển Dữ liệu (Data Dictionary)</strong>
+                  <span>Chuẩn hóa 3NF · 16 bảng, 184 cột, Soft Delete &amp; khóa ngoại chặt chẽ</span>
+                </div>
+                <span class="pill pill-teal">16 Bảng / 184 Cột</span>
+              </div>
+              <div class="ledger-row">
+                <div class="ledger-left">
+                  <strong>Biểu đồ &amp; Đặc tả Use Case chi tiết</strong>
+                  <span>Bao phủ 4 vai trò và các luồng nghiệp vụ trọng tâm + ngoại lệ</span>
+                </div>
+                <span class="pill pill-teal">10+ Use Cases</span>
+              </div>
+              <div class="ledger-row">
+                <div class="ledger-left">
+                  <strong>5 Quy trình Nghiệp vụ chuẩn BPMN 2.0</strong>
+                  <span>Nhận khách mới, Chốt tiền, Xử lý sự cố, Gia hạn HĐ, Chấm dứt HĐ</span>
+                </div>
+                <span class="pill pill-teal">5 BPMN (.svg)</span>
+              </div>
+              <div class="ledger-row">
+                <div class="ledger-left">
+                  <strong>3 Sequence Diagrams &amp; Hợp đồng REST API</strong>
+                  <span>Đăng nhập RBAC, Sinh hóa đơn tự động, SePay VietQR &amp; Webhook</span>
+                </div>
+                <span class="pill pill-teal">3 Seq · 86 APIs</span>
+              </div>
+              <div class="ledger-row">
+                <div class="ledger-left">
+                  <strong>Wireframes Low-Fi, 13 Hi-Fi Mockups &amp; Ma trận RTM</strong>
+                  <span>Hệ thống thiết kế DESIGN.md v2.0 (Trust Teal) · Truy vết 100%</span>
+                </div>
+                <span class="pill pill-success">RTM 48/48 PASS</span>
+              </div>
+            </div>
+            <div class="diagram-stage">
+              <div class="img-wrap">
+                <img src="../diagrams/use-case-overview.svg" alt="Sơ đồ Use Case Tổng quan MBHMS" />
+              </div>
+              <div class="diagram-caption">
+                <strong>Sơ đồ Use Case Tổng quan 4 Vai trò</strong>
+                <span class="mono">docs/diagrams/use-case-overview.svg</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">04 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 05: SYSTEM ARCHITECTURE & TECH STACK -->
+      <section class="slide" data-time="03:00 – 03:50 (50s)" data-notes="Về kiến trúc hệ thống, MBHMS áp dụng mô hình 3 tầng tách bạch. Frontend dùng Next.js 16 App Router, TypeScript, Tailwind CSS v4, shadcn/ui và lưu trữ ngoại tuyến bằng Dexie.js trên IndexedDB. Backend áp dụng Clean Architecture 4 lớp trên .NET 10 gồm Domain, Application, Infrastructure và WebApi, kết hợp các Background Service định kỳ. Lớp dữ liệu và tích hợp dùng PostgreSQL + Private Storage của Supabase, SePay VietQR Webhook và Resend Email.">
+        <div class="slide-head">
+          <h2>Kiến trúc Hệ thống 3 tầng &amp; Ngăn xếp Công nghệ</h2>
+          <span class="head-meta">.NET 10 Clean Architecture · Next.js 16</span>
+        </div>
+        <div class="slide-body">
+          <div class="arch-wrap">
+            <div class="arch-svg-box">
+              <svg viewBox="0 0 1120 310" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="font-family:'Be Vietnam Pro','Segoe UI',sans-serif;">
+                <defs>
+                  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E" />
+                  </marker>
+                </defs>
+                <!-- Tier 1: Client -->
+                <rect x="12" y="20" width="295" height="270" rx="14" fill="#F4F7F6" stroke="#B7CCC8" stroke-width="1.5"/>
+                <rect x="12" y="20" width="295" height="38" rx="14" fill="#0B2524"/>
+                <rect x="12" y="44" width="295" height="14" fill="#0B2524"/>
+                <text x="159" y="44" text-anchor="middle" fill="#99F6E4" font-size="13" font-weight="700">TẦNG TRÌNH DIỄN (VERCEL)</text>
+                <rect x="28" y="74" width="263" height="58" rx="10" fill="#FFFFFF" stroke="#D4E2DF"/>
+                <text x="42" y="97" fill="#0D2422" font-size="13.5" font-weight="700">Next.js 16 App Router · TS</text>
+                <text x="42" y="117" fill="#5A7572" font-size="11.5">Tailwind v4 · shadcn/ui · Recharts</text>
+                <rect x="28" y="146" width="263" height="58" rx="10" fill="#ECFDF5" stroke="#99F6E4"/>
+                <text x="42" y="169" fill="#0F766E" font-size="13.5" font-weight="700">Dexie.js (IndexedDB Offline)</text>
+                <text x="42" y="189" fill="#3E5A57" font-size="11.5">Hàng đợi ghi điện &amp; tự đồng bộ mạng</text>
+                <rect x="28" y="218" width="263" height="54" rx="10" fill="#FFFFFF" stroke="#D4E2DF"/>
+                <text x="42" y="241" fill="#0D2422" font-size="13" font-weight="700">Responsive 360px+ · Inline PDF</text>
+                <text x="42" y="259" fill="#5A7572" font-size="11.5">Desktop Admin · Mobile Tenant Portal</text>
+
+                <!-- Arrows 1->2 -->
+                <line x1="307" y1="125" x2="368" y2="125" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+                <text x="337" y="116" text-anchor="middle" fill="#0F766E" font-size="10.5" font-weight="700">HTTPS</text>
+                <text x="337" y="142" text-anchor="middle" fill="#5A7572" font-size="10">JWT Cookie</text>
+
+                <!-- Tier 2: Backend -->
+                <rect x="372" y="20" width="385" height="270" rx="14" fill="#F4F7F6" stroke="#0F766E" stroke-width="1.8"/>
+                <rect x="372" y="20" width="385" height="38" rx="14" fill="#0F766E"/>
+                <rect x="372" y="44" width="385" height="14" fill="#0F766E"/>
+                <text x="564" y="44" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">TẦNG NGHIỆP VỤ (.NET 10 — RENDER)</text>
+                <rect x="388" y="74" width="170" height="62" rx="10" fill="#FFFFFF" stroke="#D4E2DF"/>
+                <text x="400" y="97" fill="#0D2422" font-size="13" font-weight="700">WebApi (86 APIs)</text>
+                <text x="400" y="116" fill="#5A7572" font-size="11">15 Controllers · Swagger</text>
+                <text x="400" y="130" fill="#5A7572" font-size="11">Rate Limit · Brotli/Gzip</text>
+                <rect x="570" y="74" width="171" height="62" rx="10" fill="#FFFFFF" stroke="#D4E2DF"/>
+                <text x="582" y="97" fill="#0D2422" font-size="13" font-weight="700">Background Jobs</text>
+                <text x="582" y="116" fill="#5A7572" font-size="11">Cronjob Hóa đơn ngày 28</text>
+                <text x="582" y="130" fill="#5A7572" font-size="11">Quá hạn · Nhắc HĐ 30 ngày</text>
+                <rect x="388" y="148" width="353" height="54" rx="10" fill="#FFFFFF" stroke="#D4E2DF"/>
+                <text x="402" y="170" fill="#0D2422" font-size="13" font-weight="700">Application &amp; Domain (Clean Architecture)</text>
+                <text x="402" y="190" fill="#5A7572" font-size="11.5">Services · FluentValidation · QuestPDF · ClosedXML Excel</text>
+                <rect x="388" y="214" width="353" height="58" rx="10" fill="#E6F4F1" stroke="#99F6E4"/>
+                <text x="402" y="237" fill="#0F766E" font-size="13" font-weight="700">Infrastructure (EF Core 10 · Npgsql)</text>
+                <text x="402" y="257" fill="#3E5A57" font-size="11.5">Global Query Filters (BR-14) · AuditLog Interceptor (NFR-11)</text>
+
+                <!-- Arrows 2->3 -->
+                <line x1="757" y1="90" x2="816" y2="90" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+                <line x1="757" y1="168" x2="816" y2="168" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+                <line x1="816" y1="184" x2="757" y2="184" stroke="#0369A1" stroke-width="2" marker-end="url(#arrow)"/>
+                <line x1="757" y1="246" x2="816" y2="246" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
+
+                <!-- Tier 3: Data & External -->
+                <rect x="820" y="20" width="288" height="270" rx="14" fill="#F4F7F6" stroke="#B7CCC8" stroke-width="1.5"/>
+                <rect x="820" y="20" width="288" height="38" rx="14" fill="#0B2524"/>
+                <rect x="820" y="44" width="288" height="14" fill="#0B2524"/>
+                <text x="964" y="44" text-anchor="middle" fill="#99F6E4" font-size="13" font-weight="700">DỮ LIỆU &amp; DỊCH VỤ ĐỐI TÁC</text>
+                <rect x="836" y="70" width="256" height="60" rx="10" fill="#FFFFFF" stroke="#D4E2DF"/>
+                <text x="850" y="93" fill="#0D2422" font-size="13.5" font-weight="700">Supabase Cloud (Singapore)</text>
+                <text x="850" y="113" fill="#5A7572" font-size="11.5">PostgreSQL 16 · Storage Signed URL</text>
+                <rect x="836" y="144" width="256" height="60" rx="10" fill="#EFF6FF" stroke="#BFDBFE"/>
+                <text x="850" y="167" fill="#0369A1" font-size="13.5" font-weight="700">SePay VietQR (CR-01)</text>
+                <text x="850" y="187" fill="#3E5A57" font-size="11.5">QR NAPAS247 · Webhook Apikey Guard</text>
+                <rect x="836" y="218" width="256" height="54" rx="10" fill="#FFFFFF" stroke="#D4E2DF"/>
+                <text x="850" y="241" fill="#0D2422" font-size="13" font-weight="700">Resend Email · GitHub Actions</text>
+                <text x="850" y="259" fill="#5A7572" font-size="11.5">4 mẫu Email HTML · CI Build &amp; Test</text>
+              </svg>
+            </div>
+            <div class="arch-stack-row">
+              <div class="arch-col">
+                <h4>Tách lớp Clean Architecture</h4>
+                <p>Domain không phụ thuộc framework; mọi dịch vụ đều có Interface để dễ dàng viết 407 Unit &amp; Integration Tests độc lập.</p>
+              </div>
+              <div class="arch-col">
+                <h4>Xuất tài liệu nội sinh không lệ thuộc</h4>
+                <p>QuestPDF sinh hóa đơn chuẩn VNĐ &amp; ClosedXML xuất Excel <code>.xlsx</code> trực tiếp phía server, múi giờ khóa cứng UTC+7.</p>
+              </div>
+              <div class="arch-col">
+                <h4>Tối ưu vận hành Cloud Free-Tier</h4>
+                <p>Nén phản hồi Brotli/Gzip, chỉ mục ghép (Composite Index) trên hóa đơn &amp; điện, tự sao lưu DB hàng ngày 30 ngày.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">05 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 06: DATABASE & SECURITY (BR-14) -->
+      <section class="slide" data-time="03:50 – 04:40 (50s)" data-notes="Cơ sở dữ liệu gồm 16 bảng chuẩn hóa, trong đó điểm nhấn bảo mật quan trọng nhất là cơ chế bảo vệ 2 tầng cho quy tắc BR-14: tầng dữ liệu dùng EF Core Global Query Filters tự động gắn điều kiện lọc theo bảng BuildingManagers trong mọi câu truy vấn; tầng nghiệp vụ kiểm tra tường minh để trả mã 403 Forbidden khi có truy cập chéo dãy. Song song là BCrypt cost >= 11, JWT trong Cookie HttpOnly, khóa tạm 15 phút sau 5 lần sai, tự đăng xuất khi không thao tác và Signed URL có thời hạn cho ảnh CCCD/hợp đồng.">
+        <div class="slide-head">
+          <h2>Thiết kế CSDL 16 bảng &amp; Bảo mật đa lớp (BR-14)</h2>
+          <span class="head-meta">Defense in Depth · 100% Kiểm thử chặn 403</span>
+        </div>
+        <div class="slide-body">
+          <div class="two-col-asymmetric">
+            <div class="diagram-stage">
+              <div class="img-wrap">
+                <img src="../diagrams/erd.svg" alt="Sơ đồ ERD 16 bảng MBHMS" />
+              </div>
+              <div class="diagram-caption">
+                <strong>ERD 16 bảng · 184 cột · Soft Delete (<code>IsDeleted</code>)</strong>
+                <span class="mono">docs/diagrams/erd.svg</span>
+              </div>
+            </div>
+            <div class="sec-list">
+              <div class="sec-item">
+                <div class="sec-badge"><svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                <div>
+                  <strong>Bảo vệ 2 tầng cô lập dữ liệu Quản lý (BR-14)</strong>
+                  <p>EF Core Global Query Filters tự lọc theo bảng <code>BuildingManagers</code> + kiểm tra tường minh ở Service chặn truy cập chéo dãy (<code>403 Forbidden</code>).</p>
+                </div>
+              </div>
+              <div class="sec-item">
+                <div class="sec-badge"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                <div>
+                  <strong>Xác thực an toàn: BCrypt &ge; 11 &amp; JWT HttpOnly</strong>
+                  <p>Băm mật khẩu bằng BCrypt WorkFactor 11; hỗ trợ Remember Me 14 ngày (<code>NOTE-01</code>), chống XSS đánh cắp token từ <code>localStorage</code>.</p>
+                </div>
+              </div>
+              <div class="sec-item">
+                <div class="sec-badge"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+                <div>
+                  <strong>Chống dò mật khẩu &amp; Tự đăng xuất phiên rảnh</strong>
+                  <p>Sai 5 lần liên tiếp tự khóa 15 phút (<code>HTTP 423</code>) kèm IP Rate Limit (<code>429</code>); cảnh báo đếm ngược 60s tự đăng xuất khi không thao tác (<code>NOTE-02/03</code>).</p>
+                </div>
+              </div>
+              <div class="sec-item">
+                <div class="sec-badge"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                <div>
+                  <strong>Lưu trữ tài liệu riêng tư &amp; Nhật ký Audit tự động</strong>
+                  <p>Ảnh CCCD &amp; Hợp đồng PDF lưu bucket Private cấp Signed URL có hạn; <code>AuditLogSaveChangesInterceptor</code> tự ghi vết mọi biến động Hợp đồng &amp; Hóa đơn.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">06 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 07: FEATURE 1 — ROOMS & CONTRACTS -->
+      <section class="slide" data-time="04:40 – 05:35 (55s)" data-notes="Đi vào 4 nhóm tính năng nổi bật. Thứ nhất là Quản lý Phòng trọ và Hợp đồng: thanh điều hướng được sắp xếp lại theo 4 nhóm rõ ràng; màn hình Phòng trọ hợp nhất 2 chế độ Sơ đồ 4 màu và Danh sách giúp nhìn 1 giây biết ngay tình trạng cả 64 phòng. Khi lập hợp đồng, hệ thống tự kiểm tra sức chứa, tự đổi trạng thái phòng sang Đang thuê, nhúng trực tiếp PDF hợp đồng ngay trên màn hình, tự tính phạt 50% cọc nếu chấm dứt trước 30 ngày và tự động nhắc sắp hết hạn.">
+        <div class="slide-head">
+          <h2>Tính năng nổi bật 1: Sơ đồ phòng 4 màu &amp; Vòng đời Hợp đồng</h2>
+          <span class="head-meta">Sprint 1 · 19/19 FRs</span>
+        </div>
+        <div class="slide-body">
+          <div class="feature-split">
+            <div class="feature-points">
+              <div class="fp-item">
+                <h4><span class="pill pill-teal">UX</span> Điều hướng 4 nhóm &amp; Hợp nhất Sơ đồ / Danh sách</h4>
+                <p>Phân nhóm rõ <em>Tổng quan · Quản lý · Vận hành · Hệ thống</em>; chuyển 1 chạm giữa Sơ đồ 4 màu trạng thái và bảng Danh sách trên cùng màn hình.</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-success">Phòng</span> Tự sinh mã phòng &amp; Thư viện 5 ảnh</h4>
+                <p>Tự động gợi ý mã phòng theo dãy và tầng (<code>A109</code>), định dạng giá tiền phân cách dấu chấm rõ ràng và kiểm soát sức chứa theo 3 loại phòng.</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-info">HĐ</span> Khóa ràng buộc CCCD &amp; Xem PDF trực tiếp</h4>
+                <p>Chặn trùng số CCCD 12 số (<code>BR-13</code>), kích hoạt hợp đồng tự đổi phòng sang <em>Đang thuê</em>, hiển thị bản ký PDF nhúng trực tiếp (<code>NOTE-06</code>).</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-warn">Tự động</span> Gia hạn nối tiếp, phạt cọc 50% &amp; Nhắc 30 ngày</h4>
+                <p>Hủy trước hạn báo &lt; 30 ngày tự tính khấu trừ 50% cọc (<code>BR-11</code>); Background Job tự nhắc trên màn hình và gửi Email trước khi hết hạn 30 ngày.</p>
+              </div>
+            </div>
+            <div class="dual-shots">
+              <div class="browser-frame">
+                <div class="browser-bar">
+                  <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+                  <span class="browser-url">boarding-house-management-xi.vercel.app/room-grid</span>
+                </div>
+                <img src="../screenshots/04_room_grid.png" alt="Sơ đồ Phòng trọ 4 màu trạng thái" />
+              </div>
+              <div class="browser-frame">
+                <div class="browser-bar">
+                  <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+                  <span class="browser-url">boarding-house-management-xi.vercel.app/rooms</span>
+                </div>
+                <img src="../screenshots/01_guest_public_rooms.png" alt="Cổng Khách tìm phòng công khai" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">07 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 08: FEATURE 2 — OFFLINE-FIRST ELECTRICITY -->
+      <section class="slide" data-time="05:35 – 06:25 (50s)" data-notes="Điểm nhấn thứ hai giải quyết bài toán sóng yếu ở khu nhà trọ: màn hình Ghi chỉ số điện được thiết kế theo kiến trúc Offline-First dùng Dexie.js trên IndexedDB. Khi mất kết nối mạng, huy hiệu chuyển sang màu cam nhưng quản lý vẫn chốt số điện bình thường kèm ảnh công tơ. Ngay khi có mạng trở lại, ứng dụng tự gửi lên endpoint sync-batch có khóa ClientSyncId đảm bảo đồng bộ Idempotent không bao giờ tạo trùng bản ghi. Ngoài ra, nếu tiêu thụ vượt 200% trung bình 3 tháng, hệ thống lập tức tô màu cảnh báo.">
+        <div class="slide-head">
+          <h2>Tính năng nổi bật 2: Ghi điện Offline-First &amp; Cảnh báo &gt;200%</h2>
+          <span class="head-meta">Dexie.js IndexedDB · Idempotent Sync</span>
+        </div>
+        <div class="slide-body">
+          <div class="feature-split feature-split-rev">
+            <div class="browser-frame" style="height:100%;">
+              <div class="browser-bar">
+                <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+                <span class="browser-url">boarding-house-management-xi.vercel.app/electricity</span>
+              </div>
+              <img src="../screenshots/05_electricity_offline.png" alt="Màn hình Ghi điện nước Offline-First và cảnh báo bất thường" />
+            </div>
+            <div class="feature-points">
+              <div class="fp-item">
+                <h4><span class="pill pill-warn">Offline</span> Lưu tạm ngay trên trình duyệt bằng Dexie.js</h4>
+                <p>Phát hiện mất mạng tự động chuyển sang chế độ Ngoại tuyến, lưu trọn bản ghi chờ đồng bộ vào IndexedDB mà không mất dữ liệu đang nhập.</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-teal">Sync</span> Đồng bộ <code>sync-batch</code> Idempotent qua <code>ClientSyncId</code></h4>
+                <p>Khi có mạng lại, hàng đợi tự đẩy lên API theo từng đợt; khóa <code>ClientSyncId</code> đảm bảo gọi lặp lại nhiều lần không sinh trùng bản ghi (<code>FR-18</code>).</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-danger">Cảnh báo</span> Tự phát hiện tiêu thụ vượt 200% trung bình</h4>
+                <p>So sánh tức thì với trung bình 3 tháng gần nhất (ví dụ phòng A102 tăng 286,8%), đánh dấu màu cam để kiểm tra rò điện hoặc gõ nhầm số.</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-info">Linh hoạt</span> Tùy chỉnh đơn giá điện nước &amp; Biểu đồ 12 tháng</h4>
+                <p>Chủ trọ tự điều chỉnh đơn giá dịch vụ (<code>NOTE-07</code>) không cần sửa code; khách thuê theo dõi trực quan lịch sử kWh 12 tháng bằng biểu đồ.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">08 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 09: FEATURE 3 — AUTO BILLING & SEPAY VIETQR -->
+      <section class="slide" data-time="06:25 – 07:30 (65s)" data-notes="Điểm nhấn thứ ba là quy trình tài chính tự động khép kín. Ngày 28 hàng tháng, Cronjob tự tổng hợp hóa đơn cho toàn bộ 64 phòng dưới 30 giây, chụp cứng 17 cột Snapshot đơn giá và chỉ số để bảo toàn lịch sử ngay cả khi sau này đổi giá phòng hay giá điện. Hóa đơn được phát hành qua Email HTML và hiện ngay trên điện thoại khách thuê. Khách chỉ cần 1 chạm mở mã SePay VietQR chuẩn NAPAS247 đã điền sẵn số tiền và mã hóa đơn; khi chuyển khoản thành công, SePay gọi Webhook được xác thực Apikey theo thuật toán so sánh hằng thời gian và tự gạch nợ sang Đã thanh toán.">
+        <div class="slide-head">
+          <h2>Tính năng nổi bật 3: Hóa đơn tự động &amp; Đối soát SePay VietQR</h2>
+          <span class="head-meta">Cronjob ngày 28 · CR-01 SePay Webhook</span>
+        </div>
+        <div class="slide-body">
+          <div class="feature-split">
+            <div class="feature-points">
+              <div class="fp-item">
+                <h4><span class="pill pill-teal">Ngày 28</span> Cronjob 64 phòng &lt; 30s &amp; 17 cột Snapshot</h4>
+                <p>Tự gom đủ 7 đầu mục (phòng, điện, nước, mạng, rác, xe, phụ thu); chụp cứng 17 cột giá trị lịch sử nên đổi đơn giá mới không làm sai hóa đơn cũ.</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-info">VietQR</span> Mã QR động NAPAS247 trên Cổng Cư dân Mobile</h4>
+                <p>Khách mở điện thoại thấy ngay số tiền cần đóng, chạm 1 nút hiện mã QR Vietcombank đã điền sẵn số tiền &amp; nội dung <code>HD202612A102</code>.</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-success">Webhook</span> Tự gạch nợ <code>PAID</code> &amp; Xác thực hằng thời gian</h4>
+                <p>Endpoint SePay Webhook xác thực <code>Apikey</code> bằng <code>FixedTimeEquals</code> (chặn <code>401</code> khi giả mạo), tự gạch nợ tức thì và vẫn hỗ trợ thu tiền mặt.</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-warn">Quá hạn</span> Tự chuyển <code>OVERDUE</code> &amp; Nhúng PDF Hóa đơn</h4>
+                <p>Sau 23:59 ngày 05 tự chuyển quá hạn và gửi Email nhắc nợ; xuất hóa đơn PDF (<code>QuestPDF</code>) chuẩn tiền Việt nhúng xem trực tiếp không cần tải về.</p>
+              </div>
+            </div>
+            <div class="combo-stage">
+              <div class="browser-frame combo-desktop">
+                <div class="browser-bar">
+                  <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+                  <span class="browser-url">boarding-house-management-xi.vercel.app/invoices</span>
+                </div>
+                <img src="../screenshots/06_invoices_sepay_vietqr.png" alt="Quản lý Hóa đơn hàng tháng và VietQR" />
+              </div>
+              <div class="combo-phone">
+                <img src="../screenshots/07_tenant_portal_mobile.png" alt="Cổng Khách thuê Mobile xem hóa đơn và thanh toán VietQR" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">09 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: FEATURE 4 — TICKETS, NOTIFICATIONS & REPORTS -->
+      <section class="slide" data-time="07:30 – 08:20 (50s)" data-notes="Điểm nhấn thứ tư hoàn thiện trải nghiệm vận hành hàng ngày: luồng Sự cố Tickets cho phép khách chụp tối đa 3 ảnh hư hỏng gửi lên, chủ trọ và quản lý cập nhật 4 trạng thái, nhắn lịch hẹn thợ 2 chiều và nhận đánh giá 1 đến 5 sao sau khi đóng phiếu. Hệ thống thông báo kết hợp 3 lớp: chuông In-app, banner nhắc trực tiếp trên màn hình và 4 mẫu Email HTML. Cuối kỳ, chủ trọ theo dõi biểu đồ doanh thu 12 tháng, danh sách nợ quá hạn và bấm xuất Excel lưu sổ sách chỉ trong 1 chạm.">
+        <div class="slide-head">
+          <h2>Tính năng nổi bật 4: Sự cố, Thông báo đa kênh &amp; Báo cáo Excel</h2>
+          <span class="head-meta">Sprint 3 · 14/14 FRs</span>
+        </div>
+        <div class="slide-body">
+          <div class="feature-split feature-split-rev">
+            <div class="browser-frame" style="height:100%;">
+              <div class="browser-bar">
+                <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+                <span class="browser-url">boarding-house-management-xi.vercel.app/reports</span>
+              </div>
+              <img src="../screenshots/08_reports_analytics.png" alt="Báo cáo doanh thu 12 tháng và xuất Excel" />
+            </div>
+            <div class="feature-points">
+              <div class="fp-item">
+                <h4><span class="pill pill-warn">Tickets</span> Vòng đời 4 trạng thái, 3 ảnh &amp; Đánh giá 1–5 sao</h4>
+                <p>Khách gửi sự cố kèm ảnh qua Signed URL; trao đổi bình luận 2 chiều hẹn thợ, áp quy tắc chờ 3 ngày đóng tự động và thu nhận chấm điểm hài lòng.</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-teal">Thông báo</span> Đồng bộ 3 kênh: In-app · Banner · Email HTML</h4>
+                <p>Chuông thông báo đếm chưa đọc, Banner nhắc trực tiếp trên màn hình (<code>NOTE-05</code>), 4 mẫu Email HTML và tính năng Chủ trọ gửi Broadcast theo từng dãy.</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-info">Dashboard</span> 4 chỉ số KPI thời gian thực tải &lt; 3 giây</h4>
+                <p>Theo dõi tỷ lệ lấp đầy, doanh thu thực thu/dự thu, số hóa đơn quá hạn và phiếu sự cố đang mở, lọc nhanh theo dãy và kỳ tháng.</p>
+              </div>
+              <div class="fp-item">
+                <h4><span class="pill pill-success">Báo cáo</span> Biểu đồ 12 tháng, Công nợ &amp; Xuất Excel <code>.xlsx</code></h4>
+                <p>Trực quan hóa doanh thu năm bằng Recharts, danh sách công nợ kèm số ngày trễ lọc chuẩn <code>BR-14</code> và xuất 3 loại báo cáo Excel OpenXML 1 chạm.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">10 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: TESTING, PERFORMANCE & UAT -->
+      <section class="slide" data-time="08:20 – 09:15 (55s)" data-notes="Chất lượng sản phẩm được kiểm chứng bằng số liệu thực thi chứ không chỉ đánh giá cảm tính. Toàn bộ 407 kiểm thử tự động xUnit trải trên 41 tệp đều PASS 100%, bao gồm 5 kịch bản E2E, 14 kiểm thử bảo mật BR-14 & Offline Sync và 6 benchmark tải 64 phòng / 768 hợp đồng. Trên hạ tầng Cloud thực tế, Dashboard tải ấm trong 539 mili-giây và tải lạnh 1,76 giây — đều thấp hơn nhiều ngưỡng 3 giây của NFR-01. Phiên UAT giả lập 4 vai trò đạt 13/13 PASS với 0 lỗi Blocker và 0 lỗi Critical.">
+        <div class="slide-head">
+          <h2>Kiểm thử tự động, Hiệu năng &amp; Nghiệm thu UAT thực tế</h2>
+          <span class="head-meta">Biên bản MVP Giai đoạn 6 · 8/8 AC Đạt</span>
+        </div>
+        <div class="slide-body">
+          <div class="qa-top-strip">
+            <div class="qa-kpi highlight">
+              <strong>407 / 407</strong>
+              <span>xUnit Tests PASS (41 tệp)</span>
+            </div>
+            <div class="qa-kpi">
+              <strong>104 / 104</strong>
+              <span>Test Cases hoàn tất</span>
+            </div>
+            <div class="qa-kpi">
+              <strong>13 / 13</strong>
+              <span>Live Cloud UAT 4 vai trò</span>
+            </div>
+            <div class="qa-kpi">
+              <strong>539 ms</strong>
+              <span>Dashboard warm (&lt; 3s)</span>
+            </div>
+            <div class="qa-kpi">
+              <strong>0 / 0</strong>
+              <span>Blocker &amp; Critical mở</span>
+            </div>
+          </div>
+          <table class="swiss-table">
+            <thead>
+              <tr>
+                <th style="width:24%;">Hạng mục kiểm định</th>
+                <th style="width:48%;">Bằng chứng thực thi thực tế</th>
+                <th style="width:16%;">Tiêu chuẩn SRS</th>
+                <th style="width:12%;">Kết quả</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Build Quality (.NET &amp; Next.js)</strong></td>
+                <td><code>dotnet build</code> đạt 0 Warning, 0 Error; <code>tsc --noEmit</code> &amp; <code>next build</code> sạch 25/25 routes, CSS Tailwind v4 81.8 KB.</td>
+                <td>Clean Build</td>
+                <td><span class="pill pill-success">PASS</span></td>
+              </tr>
+              <tr>
+                <td><strong>E2E &amp; Bảo mật BR-14</strong></td>
+                <td><code>FullSystemEndToEndTests</code> (5/5) + <code>CrossBuildingSecurityTests</code> (14/14); trên Cloud, Manager Dãy A bị chặn 7/7 <code>403</code> khi chạm Dãy B.</td>
+                <td>AC-02, AC-03</td>
+                <td><span class="pill pill-success">PASS</span></td>
+              </tr>
+              <tr>
+                <td><strong>Hiệu năng 64 phòng / 768 HĐ</strong></td>
+                <td><code>ScalePerformanceBenchmarkTests</code> (6/6); Live Cloud Dashboard phản hồi 539ms (warm) / 1.760ms (cold) &lt; 3.000ms.</td>
+                <td>NFR-01, NFR-02</td>
+                <td><span class="pill pill-success">PASS</span></td>
+              </tr>
+              <tr>
+                <td><strong>Tài liệu API &amp; Postman</strong></td>
+                <td>Xuất đặc tả OpenAPI 3.0.4 thật (<code>mbhms.openapi.json</code>: 71 paths, 86 ops, 179 schemas) khớp 1–1 với <code>MBHMS.postman_collection.json</code>.</td>
+                <td>SRS Mục 7.2</td>
+                <td><span class="pill pill-success">86/86</span></td>
+              </tr>
+              <tr>
+                <td><strong>Quyết toán lỗi UAT (14 lỗi)</strong></td>
+                <td>Phát hiện và vá triệt để 1 Critical (<code>DEF-004</code>), 5 Major (<code>DEF-005..008</code>, <code>UAT-01</code>) &amp; 8 Minor (<code>UAT-02..06</code>); quét bảo mật 0 lộ secret.</td>
+                <td>AC-07</td>
+                <td><span class="pill pill-success">100% Đóng</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">11 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: CLOUD LIVE & DEMO TRANSITION -->
+      <section class="slide" data-time="09:15 – 10:00 (45s)" data-notes="Hệ thống hiện đã chạy công khai trên hạ tầng Cloud thật gồm Frontend trên Vercel, Backend .NET 10 Docker trên Render Singapore và cơ sở dữ liệu + lưu trữ tệp trên Supabase với bộ Seed Data đầy đủ 3 dãy, 64 phòng. Ngay sau phần tổng kết ngắn gọn, em xin phép trình chiếu Video Demo trọn quy trình 6 bước dài 2 phút 28 giây và sẵn sàng thao tác trực tiếp trên đường dẫn công khai theo yêu cầu của Hội đồng.">
+        <div class="slide-head">
+          <h2>Triển khai Cloud Công khai &amp; Chuẩn bị Demo Trực tiếp</h2>
+          <span class="head-meta">Public Live URLs · Seed Data 64 phòng</span>
+        </div>
+        <div class="slide-body">
+          <div class="demo-grid">
+            <div class="demo-panel">
+              <h3>Hạ tầng vận hành công khai (Live Cloud)</h3>
+              <div>
+                <div style="font-size:12px;font-weight:700;color:var(--ink-muted);margin-bottom:4px;">Frontend Web App (Vercel · Next.js 16)</div>
+                <div class="url-box">https://boarding-house-management-xi.vercel.app</div>
+              </div>
+              <div>
+                <div style="font-size:12px;font-weight:700;color:var(--ink-muted);margin-bottom:4px;">Backend REST API &amp; Swagger (Render · Singapore)</div>
+                <div class="url-box">https://mbhms-api.onrender.com/api/health</div>
+              </div>
+              <div>
+                <div style="font-size:12px;font-weight:700;color:var(--ink-muted);margin-bottom:4px;">Database &amp; Storage (Supabase Cloud · ap-southeast-1)</div>
+                <div class="url-box">PostgreSQL 16 · Buckets: room-images &amp; private-documents</div>
+              </div>
+              <div class="demo-banner">
+                <div>
+                  <strong>Video Demo Hướng dẫn 6 bước (2 phút 28 giây)</strong>
+                  <span>Full HD 1080p · Phụ đề tiếng Việt · Quy trình trọn vẹn từ Đăng nhập đến Báo cáo Excel</span>
+                </div>
+                <span class="pill pill-dark">Sẵn sàng phát</span>
+              </div>
+            </div>
+            <div class="demo-panel">
+              <h3>Bộ dữ liệu mẫu (Seed Data) &amp; Kịch bản kiểm chứng</h3>
+              <table class="swiss-table" style="box-shadow:none;">
+                <thead>
+                  <tr>
+                    <th>Vai trò</th>
+                    <th>Tài khoản Demo</th>
+                    <th>Điểm trình diễn</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Owner</strong></td>
+                    <td class="mono" style="font-size:12px;">lan.owner@mbhms.vn</td>
+                    <td>Dashboard 64 phòng, Sơ đồ 4 màu, Báo cáo Excel</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Manager</strong></td>
+                    <td class="mono" style="font-size:12px;">bao.manager@mbhms.vn</td>
+                    <td>Cô lập Dãy A (22 phòng), Ghi điện Offline-First</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Tenant</strong></td>
+                    <td class="mono" style="font-size:12px;">anh.a102@sv.vn</td>
+                    <td>Mobile Portal, Mở mã SePay VietQR, Tạo Ticket</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Guest</strong></td>
+                    <td style="font-size:12.5px;">Không cần đăng nhập</td>
+                    <td>Lọc 47 phòng trống tại <code>/rooms</code>, Đặt lịch xem</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style="font-size:12.8px;color:var(--ink-secondary);line-height:1.5;margin-top:auto;">
+                <strong>Tiện ích tổng duyệt trước giờ bảo vệ:</strong> Script <span class="mono">scripts/demo-rehearsal-prep.ps1</span> tự động đánh thức Render API, kiểm tra đủ 4 vai trò và trạng thái hóa đơn <span class="mono">HD202612A102</span> trong 1 lệnh duy nhất.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">12 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 13: ROADMAP, LESSONS & FUTURE WORK -->
+      <section class="slide" data-time="10:00 – 10:50 (50s)" data-notes="Nhìn lại hành trình 16 tuần với phương pháp Daily Plan-Driven, mỗi ngày đều có kế hoạch, ranh giới tệp rõ ràng, tự kiểm toán phạm vi và kiểm thử hồi quy giúp một Solo Developer giữ được kỷ luật như một đội ngũ chuyên nghiệp. Từ nền tảng v1.0 đã nghiệm thu, hướng phát triển v2.0 sẽ tập trung vào ứng dụng di động React Native có Push Notification, mô hình đa chủ nhà SaaS và ứng dụng AI OCR tự đọc số công tơ điện lẫn thẻ CCCD.">
+        <div class="slide-head">
+          <h2>Lộ trình 70 ngày triển khai, Bài học &amp; Hướng phát triển v2.0</h2>
+          <span class="head-meta">Daily Plan-Driven · Solo Developer</span>
+        </div>
+        <div class="slide-body">
+          <div class="timeline-row">
+            <div class="tl-node">
+              <span class="tl-tag">Ngày 1–10 · v0.1</span>
+              <strong>Hạ tầng &amp; CI/CD</strong>
+              <p>Monorepo .NET 10 + Next.js, Docker, GitHub Actions, CR-01 SePay.</p>
+            </div>
+            <div class="tl-node">
+              <span class="tl-tag">Ngày 11–25 · v0.2</span>
+              <strong>Phân tích &amp; Thiết kế</strong>
+              <p>ERD 16 bảng, 5 BPMN, 13 Hi-Fi, SRS v1.0, Global Filters &amp; AuditLog.</p>
+            </div>
+            <div class="tl-node">
+              <span class="tl-tag">Ngày 26–55 · v0.3–0.5</span>
+              <strong>3 Sprint Phát triển</strong>
+              <p>100% 48 FRs: Auth, Phòng/HĐ, Điện Offline, SePay VietQR, Ticket, Excel.</p>
+            </div>
+            <div class="tl-node">
+              <span class="tl-tag">Ngày 56–65 · v0.6</span>
+              <strong>E2E, Cloud &amp; UAT</strong>
+              <p>407 xUnit, 104 TC, Deploy Render + Vercel + Supabase, UAT 13/13.</p>
+            </div>
+            <div class="tl-node final">
+              <span class="tl-tag">Ngày 66–70 · v1.0</span>
+              <strong>Đóng gói &amp; Bàn giao</strong>
+              <p>README Portfolio, OpenAPI/Postman 86/86, Video Demo, Slide bảo vệ.</p>
+            </div>
+          </div>
+          <div class="roadmap-cols">
+            <div class="demo-panel">
+              <h3>Bài học kỹ thuật &amp; Quản trị dự án</h3>
+              <div class="sec-item">
+                <div class="sec-badge"><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+                <div>
+                  <strong>Đóng băng nghiệp vụ &amp; Change Request (CR-01)</strong>
+                  <p>Chuyển sớm từ VNPay sang SePay VietQR ở Ngày 5 giúp tiết kiệm hàng tuần tích hợp và phù hợp thực tế chủ trọ cá nhân.</p>
+                </div>
+              </div>
+              <div class="sec-item">
+                <div class="sec-badge"><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+                <div>
+                  <strong>Kỷ luật Daily Plan &amp; Regression Safety Net</strong>
+                  <p>Bộ 407 kiểm thử tự động + kiểm toán phạm vi tệp giúp phát hiện ngay lỗi hồi quy (như lỗi Swagger upload và Tailwind v4 trên Vercel).</p>
+                </div>
+              </div>
+              <div class="sec-item">
+                <div class="sec-badge"><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+                <div>
+                  <strong>Thiết kế UX thực dụng từ góc nhìn khách hàng</strong>
+                  <p>Rút gọn thanh menu về 4 nhóm và hợp nhất màn hình Phòng trọ sau UAT giúp giảm thao tác chuyển trang cho chủ trọ.</p>
+                </div>
+              </div>
+            </div>
+            <div class="demo-panel">
+              <h3>Định hướng mở rộng phiên bản v2.0</h3>
+              <div class="sec-item">
+                <div class="sec-badge"><svg class="icon" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+                <div>
+                  <strong>Ứng dụng di động &amp; Thông báo đẩy (Push / Zalo OA)</strong>
+                  <p>Đóng gói PWA / React Native kèm nhắc đóng tiền tự động qua Zalo ZNS quen thuộc với người thuê trọ Việt Nam.</p>
+                </div>
+              </div>
+              <div class="sec-item">
+                <div class="sec-badge"><svg class="icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+                <div>
+                  <strong>Tích hợp AI OCR đọc chỉ số công tơ &amp; CCCD gắn chip</strong>
+                  <p>Chụp ảnh đồng hồ điện tự nhận diện số kWh và quét QR trên CCCD tự điền hồ sơ khách thuê trong 2 giây.</p>
+                </div>
+              </div>
+              <div class="sec-item">
+                <div class="sec-badge"><svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                <div>
+                  <strong>Kiến trúc Đa khách hàng (Multi-Tenant SaaS)</strong>
+                  <p>Mở rộng cho nhiều chủ nhà trọ độc lập đăng ký dùng chung nền tảng với cấu hình tài khoản ngân hàng SePay riêng biệt.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> MBHMS v1.0 — Bảo vệ Dự án</span>
+          <span class="foot-num">13 / 14</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 14: CLOSING & Q&A -->
+      <section class="slide slide-dark" data-time="10:50 – 11:30 (40s)" data-notes="Trên đây là toàn bộ phần trình bày dự án Hệ thống Quản lý Nhà Trọ Mini MBHMS v1.0. Toàn bộ mã nguồn, tài liệu BA, bộ Swagger/Postman 86 endpoints, đường dẫn Cloud công khai và Video Demo đã được đóng gói đầy đủ để bàn giao. Em xin chân thành cảm ơn quý Thầy Cô đã lắng nghe và rất mong nhận được các câu hỏi góp ý, phản biện từ Hội đồng ạ.">
+        <div class="closing-center">
+          <div class="cover-logo-row" style="margin-bottom:20px;">
+            <div class="cover-logo">MB</div>
+            <span class="pill pill-dark">MBHMS v1.0 · Sẵn sàng bàn giao &amp; Demo</span>
+          </div>
+          <h1 class="closing-title">Trân trọng cảm ơn!<br />Kính mời Hội đồng đặt câu hỏi</h1>
+          <p class="closing-sub">
+            Toàn bộ mã nguồn, tài liệu phân tích thiết kế, đặc tả API, hệ thống Cloud Live và Video hướng dẫn 6 bước đã được hoàn thiện và kiểm định 100%.
+          </p>
+          <dl class="handover-strip">
+            <div class="ho-card">
+              <dt>Mã nguồn &amp; Tài liệu</dt>
+              <dd class="mono" style="font-size:12px;">github.com/vothang4105/<br/>Boarding-House-Management</dd>
+            </div>
+            <div class="ho-card">
+              <dt>Cloud Demo Công khai</dt>
+              <dd class="mono" style="font-size:12px;">boarding-house-management-xi.vercel.app</dd>
+            </div>
+            <div class="ho-card">
+              <dt>API Swagger &amp; Postman</dt>
+              <dd>OpenAPI 3.0.4 (<code>86</code> endpoints) &amp; Collection Local/Cloud</dd>
+            </div>
+            <div class="ho-card">
+              <dt>Chất lượng Nghiệm thu</dt>
+              <dd>407/407 xUnit · 104/104 TC · 13/13 Live UAT · 8/8 AC</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="slide-foot">
+          <span class="foot-brand"><span class="brand-mark">MB</span> Mini Boarding House Management System (MBHMS v1.0)</span>
+          <span class="foot-num">14 / 14</span>
+        </div>
+      </section>
+
+      <div class="stage-progress"><div class="stage-progress-fill" id="progressFill"></div></div>
+    </div>
+  </main>
+
+  <!-- Presenter Notes Drawer -->
+  <aside class="notes-drawer" id="notesDrawer" aria-label="Ghi chú thuyết trình">
+    <div class="notes-header">
+      <h3>Ghi chú Thuyết trình</h3>
+      <span class="notes-timing" id="notesTiming">00:00 – 00:40</span>
+    </div>
+    <div class="notes-content" id="notesContent"></div>
+    <div class="notes-tip">
+      <strong>Phím tắt trình chiếu:</strong><br />
+      &bull; <span class="mono">&larr; / &rarr; / Space</span>: Chuyển slide<br />
+      &bull; <span class="mono">F</span>: Toàn màn hình · <span class="mono">N</span>: Bật/tắt Ghi chú<br />
+      &bull; <span class="mono">Ctrl + P</span>: Xuất PDF 16:9 (1 slide/trang)
+    </div>
+  </aside>
+
+  <!-- Bottom Floating Controls -->
+  <nav class="deck-controls" aria-label="Điều khiển trình chiếu">
+    <button class="ctrl-btn" id="btnPrev" type="button" title="Slide trước (←)">&larr; Trước</button>
+    <span class="ctrl-counter" id="slideCounter">01 / 14</span>
+    <button class="ctrl-btn" id="btnNext" type="button" title="Slide tiếp theo (→)">Sau &rarr;</button>
+    <span class="ctrl-sep"></span>
+    <button class="ctrl-btn" id="btnNotes" type="button" title="Bật/tắt Ghi chú thuyết trình (N)">Ghi chú (N)</button>
+    <button class="ctrl-btn" id="btnFull" type="button" title="Toàn màn hình (F)">Toàn màn hình</button>
+    <button class="ctrl-btn" id="btnPrint" type="button" title="Xuất PDF 16:9 (Ctrl+P)">Xuất PDF</button>
+  </nav>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const counter = document.getElementById('slideCounter');
+      const progressFill = document.getElementById('progressFill');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnNotes = document.getElementById('btnNotes');
+      const btnFull = document.getElementById('btnFull');
+      const btnPrint = document.getElementById('btnPrint');
+      const notesTiming = document.getElementById('notesTiming');
+      const notesContent = document.getElementById('notesContent');
+      let current = 0;
+
+      function pad(n) { return String(n).padStart(2, '0'); }
+
+      function fitStage() {
+        const notesOpen = document.body.classList.contains('notes-open');
+        const availW = window.innerWidth - (notesOpen ? 392 : 32);
+        const availH = window.innerHeight - 80;
+        const scale = Math.min(availW / 1280, availH / 720, 1.35);
+        stage.style.transform = `scale(${Math.max(0.25, scale)})`;
+      }
+
+      function render(idx) {
+        current = Math.max(0, Math.min(slides.length - 1, idx));
+        slides.forEach((el, i) => el.classList.toggle('active', i === current));
+        counter.textContent = `${pad(current + 1)} / ${pad(slides.length)}`;
+        progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+        btnPrev.disabled = current === 0;
+        btnNext.disabled = current === slides.length - 1;
+        notesTiming.textContent = slides[current].dataset.time || '';
+        notesContent.textContent = slides[current].dataset.notes || '';
+        if (history.replaceState) {
+          history.replaceState(null, '', `#slide-${current + 1}`);
+        }
+      }
+
+      function toggleNotes() {
+        const open = document.body.classList.toggle('notes-open');
+        btnNotes.classList.toggle('active-toggle', open);
+        fitStage();
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+
+      btnPrev.addEventListener('click', () => render(current - 1));
+      btnNext.addEventListener('click', () => render(current + 1));
+      btnNotes.addEventListener('click', toggleNotes);
+      btnFull.addEventListener('click', toggleFullscreen);
+      btnPrint.addEventListener('click', () => window.print());
+
+      document.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+          e.preventDefault(); render(current + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault(); render(current - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault(); render(0);
+        } else if (e.key === 'End') {
+          e.preventDefault(); render(slides.length - 1);
+        } else if (e.key === 'n' || e.key === 'N') {
+          e.preventDefault(); toggleNotes();
+        } else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault(); toggleFullscreen();
+        }
+      });
+
+      window.addEventListener('resize', fitStage);
+      document.addEventListener('fullscreenchange', fitStage);
+
+      const m = window.location.hash.match(/#slide-(\d+)/);
+      const start = m ? Math.max(0, Math.min(slides.length - 1, parseInt(m[1], 10) - 1)) : 0;
+      render(start);
+      fitStage();
+    })();
+  </script>
+</body>
+</html>
